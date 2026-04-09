@@ -27,7 +27,7 @@
   --mono:          ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
   --header-h:      52px;
   --sidebar-w:     220px;
-  --reader-w:      420px;
+  --reader-w:      460px;
   --ease:          cubic-bezier(0.4, 0, 0.2, 1);
   --dur:           200ms;
 }
@@ -64,10 +64,10 @@ a:hover { text-decoration: underline; }
   z-index: 10;
 }
 .header-left { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.logo-mark { width: 28px; height: 28px; flex-shrink: 0; }
+.logo-mark { width: 34px; height: 34px; flex-shrink: 0; display: block; object-fit: contain; }
 .brand {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text);
   white-space: nowrap;
@@ -105,6 +105,14 @@ a:hover { text-decoration: underline; }
   background: var(--accent-dim); padding: 3px 10px;
   border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.2);
 }
+.header-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--bg-surface); border: 1px solid var(--border-strong);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.header-avatar svg { width: 16px; height: 16px; color: var(--muted); }
+
 .icon-btn {
   display: flex; align-items: center; justify-content: center;
   width: 30px; height: 30px; border-radius: 6px; border: none;
@@ -151,8 +159,10 @@ a:hover { text-decoration: underline; }
 .tree-group-chevron {
   width: 12px; height: 12px; flex-shrink: 0;
   transition: transform var(--dur) var(--ease); color: var(--faint);
+  transform: rotate(90deg);
 }
-.tree-group.collapsed .tree-group-chevron { transform: rotate(-90deg); }
+.tree-folder-icon { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted); opacity: 0.7; }
+.tree-group.collapsed .tree-group-chevron { transform: rotate(0deg); }
 .tree-group.collapsed .tree-group-items { display: none; }
 .tree-group-items { padding-left: 6px; }
 
@@ -173,14 +183,14 @@ a:hover { text-decoration: underline; }
 .graph-pane {
   flex: 1; position: relative; min-width: 0; overflow: hidden;
   background:
-    radial-gradient(ellipse 60% 50% at 50% 50%, rgba(56, 189, 248, 0.03), transparent),
-    var(--bg);
+    radial-gradient(ellipse 70% 60% at 50% 50%, rgba(56, 189, 248, 0.06), transparent),
+    var(--bg-surface);
 }
 .graph-pane svg { display: block; width: 100%; height: 100%; cursor: grab; }
 .graph-pane svg:active { cursor: grabbing; }
 
 .edge-line {
-  stroke: var(--faint); stroke-opacity: 0.12; stroke-width: 1px;
+  stroke: #38bdf8; stroke-opacity: 0.3; stroke-width: 1.2px;
   transition: stroke-opacity var(--dur) var(--ease), stroke var(--dur) var(--ease);
 }
 .edge-line.highlighted { stroke: var(--accent); stroke-opacity: 0.5; }
@@ -191,11 +201,11 @@ a:hover { text-decoration: underline; }
   transition: filter var(--dur) var(--ease), opacity var(--dur) var(--ease);
 }
 .node-circle.hovered  { filter: drop-shadow(0 0 6px currentColor); }
-.node-circle.selected { stroke: var(--text); stroke-width: 2px; filter: drop-shadow(0 0 8px currentColor); }
+.node-circle.selected { stroke: #ffffff; stroke-width: 2.5px; filter: drop-shadow(0 0 12px currentColor) drop-shadow(0 0 4px rgba(255,255,255,0.3)); }
 .node-circle.dimmed   { opacity: 0.15; }
 
 .node-label {
-  fill: var(--muted); font-size: 10px; font-family: var(--mono);
+  fill: var(--text-secondary); font-size: 9px; font-family: var(--mono);
   pointer-events: none; transition: opacity var(--dur) var(--ease);
 }
 .node-label.dimmed { opacity: 0.1; }
@@ -220,7 +230,17 @@ a:hover { text-decoration: underline; }
 .reader-empty svg { width: 48px; height: 48px; opacity: 0.35; }
 .reader-empty p { font-size: 13px; }
 
-.reader-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
+.reader-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; }
+
+.reader-overflow {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  width: 24px; height: 24px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0.5; transition: opacity .15s;
+}
+.reader-overflow:hover { opacity: 1; }
+.reader-overflow svg { width: 16px; height: 16px; }
 .reader-scroll::-webkit-scrollbar { width: 4px; }
 .reader-scroll::-webkit-scrollbar-track { background: transparent; }
 .reader-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
@@ -269,7 +289,8 @@ a:hover { text-decoration: underline; }
   overflow-x: auto; font-family: var(--mono); font-size: 12.5px;
   line-height: 1.6; color: #e2e8f0;
 }
-.reader-body pre code { padding: 0; background: none; border: none; border-radius: 0; font-size: inherit; }
+.reader-body pre code { padding: 0; background: none; border: none; border-radius: 0; font-size: inherit; color: #34d399; }
+.reader-body pre { color: #34d399; }
 .reader-body blockquote {
   margin: 12px 0; padding: 10px 14px;
   background: var(--accent2-dim); border-left: 3px solid var(--accent2);
@@ -298,13 +319,17 @@ a:hover { text-decoration: underline; }
 .linked-cards::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
 
 .linked-card {
-  flex-shrink: 0; width: 140px; padding: 10px;
+  flex-shrink: 0; width: 150px; padding: 10px;
   background: var(--bg-surface); border: 1px solid var(--border);
   border-radius: var(--radius-sm); cursor: pointer;
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 .linked-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
-.linked-card-color { width: 100%; height: 4px; border-radius: 2px; margin-bottom: 8px; }
+.linked-card-color {
+  width: 100%; height: 72px; border-radius: 6px; margin-bottom: 8px;
+  background-size: cover; background-position: center;
+  opacity: 0.8;
+}
 .linked-card-title {
   font-size: 12px; font-weight: 500; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px;
@@ -316,8 +341,8 @@ a:hover { text-decoration: underline; }
 
 /* ─── Ledger (git timeline) ─── */
 .app-ledger {
-  height: 32px; flex-shrink: 0;
-  display: flex; align-items: center; gap: 16px; padding: 0 16px;
+  height: 40px; flex-shrink: 0; position: relative;
+  display: flex; align-items: center; gap: 20px; padding: 0 24px;
   border-top: 1px solid var(--border); background: var(--bg);
   overflow-x: auto; white-space: nowrap;
 }
@@ -325,8 +350,19 @@ a:hover { text-decoration: underline; }
 .ledger-entry {
   font-size: 11px; color: var(--faint); font-family: var(--mono);
   display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  position: relative; z-index: 1;
 }
-.ledger-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.5; }
+.ledger-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); opacity: 0.7; flex-shrink: 0; }
+
+.app-ledger::before {
+  content: "";
+  position: absolute;
+  top: 50%; left: 16px; right: 16px;
+  height: 2px;
+  background: var(--border);
+  z-index: 0;
+}
+
 
 /* ─── Responsive ─── */
 @media (max-width: 1100px) { .reader-pane { width: 340px; } }

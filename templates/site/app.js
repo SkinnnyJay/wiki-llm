@@ -62,7 +62,7 @@
 
   function dirOf(path) { var i = path.lastIndexOf("/"); return i > 0 ? path.slice(0, i) : ""; }
   var dirs = Array.from(new Set(nodes.map(function (n) { return dirOf(n.path); }))).sort();
-  var palette = ["#38bdf8", "#a78bfa", "#34d399", "#fb923c", "#f472b6", "#facc15", "#22d3ee", "#e879f9", "#64748b"];
+  var palette = ["#38bdf8", "#a78bfa", "#7dd3fc", "#c4b5fd", "#22d3ee", "#818cf8", "#67e8f9", "#ddd6fe", "#38bdf8"];
   var dirColor = {};
   dirs.forEach(function (d, i) { dirColor[d] = palette[i % palette.length]; });
   function colorOf(n) { return dirColor[dirOf(n.path)] || palette[0]; }
@@ -107,9 +107,16 @@
           var chevronSvg = svgEl("svg", { class: "tree-group-chevron", viewBox: "0 0 12 12", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" });
           chevronSvg.appendChild(svgEl("path", { d: "M4 2l4 4-4 4" }));
 
+          var folderLabels = meta.folderLabels || {};
+          var friendlyName = folderLabels[dir] || dir.replace(/[-_]/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); })
+            .replace(/\bAi\s*Ml\b/gi, "AI/ML").replace(/\bAi\b/g, "AI").replace(/\bMl\b/g, "ML")
+            .replace(/\bLlm\b/g, "LLM").replace(/\bApi\b/g, "API").replace(/\bNlp\b/g, "NLP");
+          var folderSvg = svgEl("svg", { class: "tree-folder-icon", viewBox: "0 0 16 16", fill: "currentColor" });
+          folderSvg.appendChild(svgEl("path", { d: "M1.5 2A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5V5.5A1.5 1.5 0 0 0 14.5 4H7.414a1 1 0 0 1-.707-.293L5.854 2.854A2 2 0 0 0 4.44 2.1z" }));
           var lbl = el("div", { cls: "tree-group-label", onclick: function () { g.classList.toggle("collapsed"); } }, [
             chevronSvg,
-            el("span", { text: dir })
+            folderSvg,
+            el("span", { text: friendlyName })
           ]);
           g.appendChild(lbl);
         }
@@ -139,10 +146,10 @@
 
   var sim = d3
     .forceSimulation(nodes)
-    .force("link", d3.forceLink(simLinks).id(function (d) { return d.id; }).distance(70))
-    .force("charge", d3.forceManyBody().strength(-150))
+    .force("link", d3.forceLink(simLinks).id(function (d) { return d.id; }).distance(55))
+    .force("charge", d3.forceManyBody().strength(-100))
     .force("center", d3.forceCenter(w() / 2, h() / 2))
-    .force("collision", d3.forceCollide().radius(function (d) { return nodeR(d) + 4; }));
+    .force("collision", d3.forceCollide().radius(function (d) { return nodeR(d) + 3; }));
 
   function nodeR(d) { return 5 + Math.min(11, (d.degree || 0) * 0.8); }
 
@@ -237,7 +244,8 @@
     hdr.appendChild(el("div", { cls: "reader-title", text: d.title }));
 
     var metaRow = el("div", { cls: "reader-meta" });
-    metaRow.appendChild(el("span", { text: d.path }));
+    var today = new Date().toISOString().slice(0, 10);
+    metaRow.appendChild(el("span", { text: "Last updated: " + today }));
     metaRow.appendChild(el("span", { cls: "dot", text: "·" }));
     metaRow.appendChild(el("span", { text: uniqueLinked.length + " link" + (uniqueLinked.length !== 1 ? "s" : "") }));
     if (abs) {
@@ -252,6 +260,7 @@
       var fmEnd = md.indexOf("\n---", 3);
       if (fmEnd !== -1) md = md.slice(fmEnd + 4).trimStart();
     }
+    md = md.replace(/^#\s+.+\n+/, "");
     var dirty = marked.parse(md);
     var clean = typeof DOMPurify !== "undefined" ? DOMPurify.sanitize(dirty) : dirty;
     var bodyEl = document.getElementById("reader-body");
@@ -267,7 +276,8 @@
       section.appendChild(el("div", { cls: "linked-heading", text: "Linked pages" }));
       var cards = el("div", { cls: "linked-cards" });
       uniqueLinked.forEach(function (n) {
-        var colorBar = el("div", { cls: "linked-card-color", style: "background:" + colorOf(n) });
+        var c = colorOf(n);
+        var colorBar = el("div", { cls: "linked-card-color", style: "background:linear-gradient(135deg, " + c + "22 0%, #0f162988 40%, " + c + "33 100%), radial-gradient(circle at 30% 60%, " + c + "44, transparent 60%), var(--bg-surface)" });
         var title = el("div", { cls: "linked-card-title", text: n.title });
         var path = el("div", { cls: "linked-card-path", text: n.path });
         var card = el("div", { cls: "linked-card", "data-id": n.id, onclick: function () { selectNode(n); } }, [colorBar, title, path]);
@@ -283,8 +293,10 @@
     var ledgerEl = document.getElementById("app-ledger");
     var entries = data.ledger || [];
     if (!entries.length) { ledgerEl.classList.add("empty"); return; }
-    entries.forEach(function (c) {
-      var dot = el("span", { cls: "ledger-dot" });
+    var dotSizes = [12, 8, 10, 7, 11, 9, 8, 10, 7, 12];
+    entries.forEach(function (c, i) {
+      var sz = dotSizes[i % dotSizes.length];
+      var dot = el("span", { cls: "ledger-dot", style: "width:" + sz + "px;height:" + sz + "px" });
       var txt = el("span", { text: c.date + " — " + c.subject });
       ledgerEl.appendChild(el("div", { cls: "ledger-entry" }, [dot, txt]));
     });
