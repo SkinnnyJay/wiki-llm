@@ -1,41 +1,15 @@
 # tests/test_skill_evals.py
-"""Agent-driven skill smoke evals (claude -p). Gated: RUN_CLAUDE_TESTS=1."""
+"""Agent skill smoke tests via **Claude Code** CLI (`claude -p`). Gated: ``RUN_CLAUDE_TESTS=1``.
+
+Scenarios: ``skill_eval_cases.SKILL_EVALS`` (shared with ``test_skill_evals_codex.py``).
+Optional Codex mirror: ``test_skill_evals_codex.py`` + ``RUN_CODEX_SKILL_EVALS=1``.
+"""
 
 from __future__ import annotations
 
 import pytest
 
-SKILL_EVALS = [
-    {
-        "skill": "wiki-query",
-        "prompt": (
-            "You are in the llm-wiki vault. Answer in 2 sentences: what do we know about "
-            "authentication or OAuth? You must cite at least one path under wiki/ (e.g. wiki/auth.md)."
-        ),
-        "budget_usd": "0.50",
-        "timeout": 120,
-        "check_output": ["wiki/"],
-    },
-    {
-        "skill": "wiki-status",
-        "prompt": (
-            "Run shell from repo: llm-wiki validate  (vault is LLM_WIKI_VAULT). "
-            "Reply with one word: OK or FAIL plus one line of stderr if any."
-        ),
-        "budget_usd": "0.35",
-        "timeout": 90,
-        "check_output": ["ok"],
-    },
-    {
-        "skill": "wiki-session-memory",
-        "prompt": (
-            "Run: llm-wiki memory list   from the vault. Reply with the first line of output only."
-        ),
-        "budget_usd": "0.25",
-        "timeout": 60,
-        "check_output": [],
-    },
-]
+from tests.skill_eval_cases import SKILL_EVALS
 
 
 @pytest.mark.claude
@@ -45,7 +19,7 @@ def test_skill_eval_smoke(case, seeded_vault, claude_runner):
     r = claude_runner(
         prompt=case["prompt"],
         vault=seeded_vault,
-        budget_usd=case["budget_usd"],
+        budget_usd=case.get("budget_usd"),
         timeout=case["timeout"],
         output_format="text",
     )
