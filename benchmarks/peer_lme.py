@@ -10,7 +10,11 @@ from typing import Any
 from lib.config_loader import deep_merge
 from lib.metrics import MetricsRecorder
 
-from benchmarks.bench_harness import build_benchmark_record_meta, config_hash, ndcg_at_k
+from benchmarks.bench_harness import (
+    RetrievalScorer,
+    build_benchmark_record_meta,
+    config_hash,
+)
 from benchmarks.lme_bench import _load_lme_data
 from benchmarks.peers import (
     dimensions_to_jsonable,
@@ -24,10 +28,6 @@ from benchmarks.peers.registry import default_peer_cache_root
 def _avg(xs: list[float]) -> float:
     return round(sum(xs) / max(len(xs), 1), 4)
 
-
-def recall_at_k_rankings(rankings: list[int], correct_indices: set[int], k: int) -> float:
-    top = set(rankings[:k])
-    return 1.0 if correct_indices & top else 0.0
 
 
 def run_lme_peers(
@@ -81,8 +81,7 @@ def run_lme_peers(
                 raise RuntimeError(f"peer {peer_id} unavailable (strict): {h.reason}")
             continue
 
-        recall_vals = {k: [] for k in (1, 3, 5, 10)}
-        ndcg_vals = {k: [] for k in (1, 3, 5, 10)}
+        scorer = RetrievalScorer()
         failures: list[dict[str, Any]] = []
         roundtrip_last: bool | None = None
 
@@ -115,25 +114,9 @@ def run_lme_peers(
                 if isinstance(adapter, Mem0PeerAdapter):
                     roundtrip_last = adapter.last_roundtrip_ok()
 
-                seen_i: set[int] = set()
-                rank_indices: list[int] = []
-                for sid in ordered_sids:
-                    if sid in corpus_sids:
-                        i = corpus_sids.index(sid)
-                        if i not in seen_i:
-                            seen_i.add(i)
-                            rank_indices.append(i)
-                for i in range(len(corpus_sids)):
-                    if i not in seen_i:
-                        rank_indices.append(i)
-
-                for kk in (1, 3, 5, 10):
-                    recall_vals[kk].append(
-                        recall_at_k_rankings(rank_indices, gold_idx, kk)
-                    )
-                    ndcg_vals[kk].append(ndcg_at_k(rank_indices, gold_idx, kk))
-
-                hit = recall_vals[5][-1] > 0
+                rank_indices, gold_idx, hit = scorer.score(
+                    ordered_sids, corpus_sids, set(gold)
+                )
                 if not hit:
                     failures.append(
                         {
@@ -181,12 +164,7 @@ def run_lme_peers(
             "questions": len(data),
             "elapsed_s": round(elapsed, 2),
             "config_hash": config_hash(cfg_run),
-            "recall_at_1": _avg(recall_vals[1]),
-            "recall_at_3": _avg(recall_vals[3]),
-            "recall_at_5": _avg(recall_vals[5]),
-            "recall_at_10": _avg(recall_vals[10]),
-            "ndcg_at_5": _avg(ndcg_vals[5]),
-            "ndcg_at_10": _avg(ndcg_vals[10]),
+            **scorer.summary(),
             "failures": len(failures),
         }
 

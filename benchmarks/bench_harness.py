@@ -18,6 +18,7 @@ import time
 import urllib.error
 import urllib.request
 from collections import Counter
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -56,6 +57,67 @@ def ndcg_at_k(
 def recall_at_k(rankings: list[int], correct_indices: set[int], k: int) -> float:
     top = set(rankings[:k])
     return 1.0 if correct_indices & top else 0.0
+@dataclass
+class RetrievalScorer:
+    """Accumulates recall@k / nDCG@k over the *retrieved* order.
+
+    Both runners built a full-corpus permutation: the retrieved ids first, then
+    every remaining corpus index appended. That padding made recall@k
+    unconditionally 1.0 whenever the corpus fit inside k -- a retriever that
+    returned nothing still scored a perfect 1.0, and the convomem suite (top_k=5
+    over a single-session fixture) could not fail. Unretrieved documents are now
+    simply absent, so "ranked last" and "not retrieved" stop being the same thing.
+    """
+
+    ks: tuple[int, ...] = (1, 3, 5, 10)
+    recall: dict[int, list[float]] = field(default_factory=dict)
+    ndcg: dict[int, list[float]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not self.recall:
+            self.recall = {k: [] for k in self.ks}
+        if not self.ndcg:
+            self.ndcg = {k: [] for k in self.ks}
+
+    @staticmethod
+    def rank_indices(ordered_ids: list[str], corpus_ids: list[str]) -> list[int]:
+        """Retrieved ids as corpus indices, de-duplicated, order preserved.
+
+        Uses a dict instead of `corpus_ids.index(...)` inside the loop, which was
+        an O(n^2) scan per question over haystacks of several hundred sessions.
+        """
+        position = {sid: i for i, sid in enumerate(corpus_ids)}
+        out: list[int] = []
+        seen: set[int] = set()
+        for sid in ordered_ids:
+            idx = position.get(sid)
+            if idx is not None and idx not in seen:
+                seen.add(idx)
+                out.append(idx)
+        return out
+
+    def score(
+        self, ordered_ids: list[str], corpus_ids: list[str], gold_ids: set[str]
+    ) -> tuple[list[int], set[int], bool]:
+        ranks = self.rank_indices(ordered_ids, corpus_ids)
+        gold = {i for i, sid in enumerate(corpus_ids) if sid in gold_ids}
+        for k in self.ks:
+            self.recall[k].append(recall_at_k(ranks, gold, k))
+            self.ndcg[k].append(ndcg_at_k(ranks, gold, k))
+        hit = bool(self.recall[5] and self.recall[5][-1] > 0)
+        return ranks, gold, hit
+
+    def summary(self) -> dict[str, float]:
+        def avg(xs: list[float]) -> float:
+            return round(sum(xs) / len(xs), 4) if xs else 0.0
+
+        out: dict[str, float] = {}
+        for k in self.ks:
+            out[f"recall_at_{k}"] = avg(self.recall[k])
+        for k in (5, 10):
+            out[f"ndcg_at_{k}"] = avg(self.ndcg[k])
+        return out
+
 
 
 def reciprocal_rank_fusion_weighted(

@@ -26,6 +26,7 @@ from lib.config_loader import deep_merge, load_config, save_config
 
 from benchmarks.bench_harness import (
     PersistentCLIPool,
+    RetrievalScorer,
     _resolve_auto_invoke,
     append_repo_benchmark_runs_jsonl,
     build_benchmark_record_meta,
@@ -33,7 +34,6 @@ from benchmarks.bench_harness import (
     config_hash,
     ensure_vault_config,
     get_benchmark_search_fn,
-    ndcg_at_k,
     reciprocal_rank_fusion_weighted,
     record_benchmark_metrics,
     rerank_paths_cross_encoder,
@@ -145,8 +145,7 @@ def run_lme(
     comp = get_compressor(compressor_name, cfg_run)
     all_ratios: list[float] = []
 
-    recall_vals = {k: [] for k in (1, 3, 5, 10)}
-    ndcg_vals = {k: [] for k in (1, 3, 5, 10)}
+    scorer = RetrievalScorer()
     failures: list[dict] = []
     failure_bucket_counts: dict[str, int] = {"P": 0, "R": 0, "M": 0, "L": 0}
     llm_adaptive_skips = 0
@@ -549,25 +548,7 @@ def run_lme(
         gold_in_n_fetch = _gold_sid_in_paths(paths_before_llm[:n_fetch], gold, path_to_sid)
 
         ordered_sids = paths_to_session_order(paths, path_to_sid)
-        gold_idx = {i for i, sid in enumerate(corpus_sids) if sid in gold}
-
-        rank_indices: list[int] = []
-        seen_i: set[int] = set()
-        for sid in ordered_sids:
-            if sid in corpus_sids:
-                i = corpus_sids.index(sid)
-                if i not in seen_i:
-                    seen_i.add(i)
-                    rank_indices.append(i)
-        for i in range(len(corpus_sids)):
-            if i not in seen_i:
-                rank_indices.append(i)
-
-        for k in (1, 3, 5, 10):
-            recall_vals[k].append(recall_at_k(rank_indices, gold_idx, k))
-            ndcg_vals[k].append(ndcg_at_k(rank_indices, gold_idx, k))
-
-        hit = recall_vals[5][-1] > 0
+        rank_indices, gold_idx, hit = scorer.score(ordered_sids, corpus_sids, set(gold))
         if not hit:
             bucket = _classify_lme_failure(
                 gold,
@@ -619,12 +600,7 @@ def run_lme(
         "questions": len(data),
         "elapsed_s": round(elapsed, 2),
         "config_hash": config_hash(cfg_run),
-        "recall_at_1": _avg(recall_vals[1]),
-        "recall_at_3": _avg(recall_vals[3]),
-        "recall_at_5": _avg(recall_vals[5]),
-        "recall_at_10": _avg(recall_vals[10]),
-        "ndcg_at_5": _avg(ndcg_vals[5]),
-        "ndcg_at_10": _avg(ndcg_vals[10]),
+        **scorer.summary(),
         "failures": len(failures),
         "failure_bucket_counts": dict(failure_bucket_counts),
         "llm_adaptive_skips": llm_adaptive_skips,
@@ -705,10 +681,6 @@ def format_lme_failures_analysis(summary: dict[str, Any], *, max_question_chars:
 def _avg(xs: list[float]) -> float:
     return round(sum(xs) / max(len(xs), 1), 4)
 
-
-def recall_at_k(rankings: list[int], correct: set[int], k: int) -> float:
-    top = set(rankings[:k])
-    return 1.0 if correct & top else 0.0
 
 
 def complete_lme_derived_suite(
