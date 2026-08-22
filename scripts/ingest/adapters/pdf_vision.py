@@ -13,6 +13,7 @@ from typing import Any, ClassVar
 from lib.paths import raw_destination
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.pdf_policy import VISION_USD_PER_PAGE, estimate_vision_cost
 
 DEFAULT_MODEL = "claude-sonnet-4-5-20250929"
 DEFAULT_DPI = 300
@@ -147,8 +148,11 @@ def _vision_pdf_to_markdown(
     else:
         print(f"  Vision: processing {n} page(s) at {dpi} DPI…", file=sys.stderr)
 
-    est_cost = n * 0.02
-    print(f"  Estimated cost: ~${est_cost:.2f} ({n} pages × ~$0.02)", file=sys.stderr)
+    est_cost = estimate_vision_cost(n)
+    print(
+        f"  Estimated cost: ~${est_cost:.2f} ({n} pages x ~${VISION_USD_PER_PAGE})",
+        file=sys.stderr,
+    )
 
     client = anthropic.Anthropic()
     parts: list[str] = []
@@ -208,30 +212,6 @@ class PdfVisionAdapter(Adapter):
         path = ns.path.resolve()
         if not path.is_file():
             raise SystemExit(f"Not a file: {path}")
-
-        # Cost threshold: if estimated cost > pdf.max_cost_usd, fallback to pdf-marker
-        pdf_cfg = cfg.get("pdf", {})
-        max_cost = pdf_cfg.get("max_cost_usd")
-        if max_cost is not None:
-            from pdf2image import pdfinfo_from_path
-            info = pdfinfo_from_path(str(path))
-            total = info["Pages"]
-            n = total if ns.max_pages is None else min(total, ns.max_pages)
-            est = n * 0.02
-            if est > max_cost:
-                print(
-                    f"  [pdf] Estimated cost ${est:.2f} exceeds pdf.max_cost_usd=${max_cost:.2f}.\n"
-                    f"  Falling back to pdf-marker (free Surya OCR).\n"
-                    f"  To use Vision anyway, set pdf.max_cost_usd to null in config.json.",
-                    file=sys.stderr,
-                )
-                from ingest.adapters.pdf_marker import PdfMarkerAdapter
-                marker_argv = [str(ns.path)]
-                if ns.out:
-                    marker_argv += ["--out", str(ns.out)]
-                if ns.max_pages:
-                    marker_argv += ["--max-pages", str(ns.max_pages)]
-                return PdfMarkerAdapter().run(vault, cfg, marker_argv)
 
         md, pages = _vision_pdf_to_markdown(
             path,

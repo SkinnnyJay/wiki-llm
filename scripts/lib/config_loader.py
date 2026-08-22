@@ -50,7 +50,10 @@ DEFAULTS: dict[str, Any] = {
     },
     "ingestion_security": {
         "enabled": True,
-        "block_on_suspected": False,
+        # Fail closed on suspected prompt injection. The scaffolded template
+        # already shipped True; leaving DEFAULTS False meant the security posture
+        # flipped based on how the vault happened to be created.
+        "block_on_suspected": True,
         "log_to_raw_frontmatter": True,
         "llm_triage": False,
     },
@@ -84,6 +87,9 @@ DEFAULTS: dict[str, Any] = {
             "on_ingest": True,
             "on_research_loop": True,
             "timeout_seconds": 30,
+            # Read by lib.hooks; absent from DEFAULTS until now, so a vault that
+            # predated the template could never have it repaired by doctor --fix.
+            "allow_arbitrary_command": False,
         }
     },
     "pdf": {
@@ -91,8 +97,9 @@ DEFAULTS: dict[str, Any] = {
         # "pdf-marker" = Marker/Surya OCR (free, local, requires .venv-marker)
         "default_adapter": "pdf",
         # If estimated Vision cost exceeds this, auto-fallback to pdf-marker with a warning.
-        # Set to null to always use Vision regardless of cost.
-        "max_cost_usd": None,
+        # Set to null to always use Vision regardless of cost. Default matches the
+        # scaffolded template: an uncapped paid API is a poor default.
+        "max_cost_usd": 1.0,
     },
     "mcp": {
         "enabled": True,

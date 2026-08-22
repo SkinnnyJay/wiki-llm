@@ -37,6 +37,14 @@ def run_ingest(
     *,
     force_adapter: bool = False,
 ) -> IngestResult:
+    if adapter_id == "pdf":
+        from ingest.pdf_policy import resolve_pdf_adapter
+
+        pdf_path = next((Path(a) for a in argv if a and not a.startswith("-")), None)
+        choice = resolve_pdf_adapter(cfg, pdf_path)
+        if choice.adapter_id != adapter_id:
+            print(f"  [pdf] {choice.reason}; using {choice.adapter_id}.")
+            adapter_id = choice.adapter_id
     if not force_adapter and not integration_enabled(cfg, adapter_id):
         raise SystemExit(
             f"Adapter '{adapter_id}' is disabled in config.json integrations.{adapter_id}.enabled"
