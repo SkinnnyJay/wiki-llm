@@ -8,11 +8,14 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
-from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
-from lib.url_safety import safe_fetch, validate_https_api_host, validate_public_http_url
+from lib.url_safety import (
+    safe_fetch,
+    safe_request,
+    validate_https_api_host,
+    validate_public_http_url,
+)
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
@@ -59,9 +62,8 @@ class FirecrawlAdapter(Adapter):
         try:
             safe_fetch(ns.url, context="ingest firecrawl (preflight)", max_bytes=1024)
         except Exception as e:
-            # Policy violations are SystemExit; network errors still block ingest.
-            if isinstance(e, SystemExit):
-                raise
+            # NB: SystemExit derives from BaseException, so policy violations
+            # propagate past this handler on their own. Only network errors land here.
             raise SystemExit(f"ingest firecrawl (preflight): {e}") from e
 
         prefer_cli = slice_.get("prefer_cli", True)
@@ -121,19 +123,19 @@ class FirecrawlAdapter(Adapter):
             integration_name="integrations.firecrawl",
         )
         payload = json.dumps({"url": url, "formats": ["markdown"]}).encode()
-        req = Request(
-            f"{base.rstrip('/')}/v1/scrape",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "User-Agent": USER_AGENT,
-            },
-            method="POST",
-        )
         try:
-            with urlopen(req, timeout=120) as r:
-                data = json.loads(r.read().decode())
+            body, _final, _ct = safe_request(
+                f"{base.rstrip('/')}/v1/scrape",
+                method="POST",
+                data=payload,
+                context="ingest firecrawl",
+                timeout=120,
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+            )
+            data = json.loads(body.decode())
         except (HTTPError, URLError) as e:
             raise SystemExit(f"Firecrawl API request failed: {e}") from e
         return data.get("data", {}).get("markdown") or json.dumps(data, indent=2)

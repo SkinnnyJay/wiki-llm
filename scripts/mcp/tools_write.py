@@ -137,7 +137,7 @@ def tool_wiki_graph_build(mode: str = "links", out: str = "") -> dict[str, Any]:
         return no_vault()
     vault = require_vault()
     from lib.graphgen import build_graph_bundle
-    from lib.path_safety import resolve_under
+    from lib.path_safety import resolve_under_any
 
     m = str(mode).lower().strip()
     if m not in ("links", "knowledge"):
@@ -146,20 +146,10 @@ def tool_wiki_graph_build(mode: str = "links", out: str = "") -> dict[str, Any]:
     default_out = (vault / ".tmp" / "llm-wiki-graph").resolve()
     if (out or "").strip():
         candidate = Path(out)
-        out_dir = None
-        for root in (vault.resolve(), plugin_root().resolve()):
-            if candidate.is_absolute():
-                try:
-                    candidate.resolve().relative_to(root / ".tmp")
-                    out_dir = candidate.resolve()
-                    break
-                except ValueError:
-                    continue
-            else:
-                under = resolve_under(root / ".tmp", candidate)
-                if under is not None:
-                    out_dir = under
-                    break
+        out_dir = resolve_under_any(
+            (vault.resolve() / ".tmp", plugin_root().resolve() / ".tmp"),
+            candidate,
+        )
         if out_dir is None:
             return {
                 "success": False,

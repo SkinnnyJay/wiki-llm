@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from lib.path_safety import resolve_under, resolve_under_vault
+from lib.path_safety import resolve_under
 
 
 @pytest.fixture()
@@ -29,7 +29,7 @@ def vault(tmp_path: Path) -> Path:
     ],
 )
 def test_resolve_under_allows_inside(vault: Path, rel: str | Path) -> None:
-    p = resolve_under_vault(vault, rel)
+    p = resolve_under(vault, rel)
     assert p is not None
     assert p.is_file()
     assert p.name == "ok.md"
@@ -47,7 +47,7 @@ def test_resolve_under_allows_inside(vault: Path, rel: str | Path) -> None:
 def test_resolve_under_rejects_escape(vault: Path, rel: str, tmp_path: Path) -> None:
     # Ensure escape target exists next to vault parent
     assert (tmp_path / "secret.txt").is_file() or True
-    p = resolve_under_vault(vault, rel)
+    p = resolve_under(vault, rel)
     assert p is None
 
 
@@ -168,3 +168,88 @@ def test_wiki_read_page_denies_config(vault: Path, monkeypatch: pytest.MonkeyPat
     assert "wiki/" in str(out.get("error", "")).lower() or "refusing" in str(
         out.get("error", "")
     ).lower()
+
+
+class TestContainmentPolicy:
+    """One rule, with the absolute-path policy as an explicit argument.
+
+    `resolve_under` accepted an absolute path landing inside the root while
+    `raw_destination`/`raw_file_path` rejected absolute paths outright, and which
+    policy you got depended on which helper you happened to import.
+    """
+
+    def test_relative_inside_root_resolves(self, tmp_path: Path) -> None:
+        assert resolve_under(tmp_path, "a/b.md") == (tmp_path / "a" / "b.md").resolve()
+
+    def test_relative_escape_rejected(self, tmp_path: Path) -> None:
+        assert resolve_under(tmp_path, "../outside.md") is None
+
+    def test_absolute_inside_root_allowed_by_default(self, tmp_path: Path) -> None:
+        inside = tmp_path / "a" / "b.md"
+        assert resolve_under(tmp_path, inside) == inside.resolve()
+
+    def test_absolute_inside_root_rejected_when_policy_forbids(self, tmp_path: Path) -> None:
+        inside = tmp_path / "a" / "b.md"
+        assert resolve_under(tmp_path, inside, allow_absolute=False) is None
+
+    def test_absolute_outside_root_always_rejected(self, tmp_path: Path) -> None:
+        outside = tmp_path.parent / "elsewhere.md"
+        assert resolve_under(tmp_path, outside) is None
+        assert resolve_under(tmp_path, outside, allow_absolute=False) is None
+
+    def test_resolve_under_any_picks_the_containing_root(self, tmp_path: Path) -> None:
+        from lib.path_safety import resolve_under_any
+
+        a, b = tmp_path / "a", tmp_path / "b"
+        a.mkdir()
+        b.mkdir()
+        assert resolve_under_any((a, b), "x.md") == (a / "x.md").resolve()
+        assert resolve_under_any((a, b), b / "y.md") == (b / "y.md").resolve()
+        assert resolve_under_any((a, b), tmp_path / "z.md") is None
+
+    def test_resolve_under_any_symlinked_root_is_consistent(self, tmp_path: Path) -> None:
+        """The hand-rolled loop compared against an *unresolved* root, so a
+        symlinked directory gave different verdicts for absolute vs relative."""
+        real = tmp_path / "real"
+        real.mkdir()
+        link = tmp_path / "link"
+        link.symlink_to(real, target_is_directory=True)
+        from lib.path_safety import resolve_under_any
+
+        via_relative = resolve_under_any((link,), "f.md")
+        via_absolute = resolve_under_any((link,), link / "f.md")
+        assert via_relative == via_absolute is not None
+
+
+class TestRawSinks:
+    """The two most-used sinks had zero direct tests."""
+
+    def test_raw_destination_rejects_absolute(self, tmp_path: Path) -> None:
+        from lib.paths import raw_destination
+
+        with pytest.raises(SystemExit, match="absolute"):
+            raw_destination(tmp_path, tmp_path / "raw" / "x.md")
+
+    def test_raw_destination_rejects_escape(self, tmp_path: Path) -> None:
+        from lib.paths import raw_destination
+
+        with pytest.raises(SystemExit, match="escapes raw/"):
+            raw_destination(tmp_path, "../../x.md")
+
+    def test_raw_destination_accepts_nested_relative(self, tmp_path: Path) -> None:
+        from lib.paths import raw_destination
+
+        got = raw_destination(tmp_path, "a/b/c.md")
+        assert got == (tmp_path / "raw" / "a" / "b" / "c.md").resolve()
+
+    def test_raw_file_path_rejects_absolute(self, tmp_path: Path) -> None:
+        from lib.raw_markdown import raw_file_path
+
+        with pytest.raises(SystemExit, match="not absolute"):
+            raw_file_path(tmp_path, "/etc/passwd")
+
+    def test_raw_file_path_rejects_escape(self, tmp_path: Path) -> None:
+        from lib.raw_markdown import raw_file_path
+
+        with pytest.raises(SystemExit, match="escapes raw/"):
+            raw_file_path(tmp_path, "../secret.md")

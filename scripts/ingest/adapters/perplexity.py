@@ -6,11 +6,9 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
-from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
-from lib.url_safety import validate_https_api_host
+from lib.url_safety import safe_request, validate_https_api_host
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
@@ -69,19 +67,19 @@ class PerplexityAdapter(Adapter):
 
         model = ns.model or default_model
         payload = json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}]}).encode()
-        req = Request(
-            f"{base}/v1/sonar",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "User-Agent": USER_AGENT,
-            },
-            method="POST",
-        )
         try:
-            with urlopen(req, timeout=120) as r:
-                data = json.loads(r.read().decode())
+            body, _final, _ct = safe_request(
+                f"{base}/v1/sonar",
+                method="POST",
+                data=payload,
+                context="ingest perplexity",
+                timeout=120,
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+            )
+            data = json.loads(body.decode())
         except (HTTPError, URLError) as e:
             raise SystemExit(f"Perplexity request failed: {e}") from e
 

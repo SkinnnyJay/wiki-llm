@@ -207,3 +207,108 @@ def test_safe_fetch_rejects_blocked_peer(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr("lib.url_safety.socket.getaddrinfo", fake_gai)
     with pytest.raises(SystemExit, match="connected peer"):
         safe_fetch("https://example.com/x")
+
+
+class TestSafeRequestPolicy:
+    """The outbound policy must not be reachable only by wanting a GET.
+
+    `build_opener(ProxyHandler({}), ...)` lived inside `safe_fetch` with
+    `method="GET"` hardcoded, so the two requests that carry an API key used a
+    bare `urlopen` — an ambient proxy was refused for anonymous page fetches and
+    honoured for credentialed ones, the exact inversion of what the API-host
+    allowlist exists to prevent.
+    """
+
+    def test_safe_fetch_is_a_thin_get_wrapper(self) -> None:
+        from lib.url_safety import safe_fetch, safe_request
+
+        assert callable(safe_request)
+        assert safe_fetch.__doc__ and "safe_request" in safe_fetch.__doc__
+
+    @staticmethod
+    def _has_proxy_handler(opener) -> bool:
+        # build_opener drops a ProxyHandler({}) entirely: with an empty proxy map
+        # it registers no *_open methods, so no proxying can occur.
+        from urllib.request import ProxyHandler
+
+        return any(isinstance(h, ProxyHandler) for h in opener.handlers)
+
+    def test_ambient_proxy_is_ignored_by_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from lib.url_safety import ALLOW_AMBIENT_PROXY_ENV, build_safe_opener
+
+        monkeypatch.delenv(ALLOW_AMBIENT_PROXY_ENV, raising=False)
+        monkeypatch.setenv("HTTPS_PROXY", "http://corp.example:3128")
+        assert not self._has_proxy_handler(build_safe_opener())
+
+    @pytest.mark.parametrize("value", ["1", "true", "YES"])
+    def test_operator_can_opt_back_into_a_corporate_proxy(
+        self, monkeypatch: pytest.MonkeyPatch, value: str
+    ) -> None:
+        from lib.url_safety import ALLOW_AMBIENT_PROXY_ENV, build_safe_opener
+
+        monkeypatch.setenv("HTTPS_PROXY", "http://corp.example:3128")
+        monkeypatch.setenv(ALLOW_AMBIENT_PROXY_ENV, value)
+        assert self._has_proxy_handler(build_safe_opener())
+
+    @pytest.mark.parametrize("value", ["0", "false", "", "no"])
+    def test_opt_in_requires_an_affirmative_value(
+        self, monkeypatch: pytest.MonkeyPatch, value: str
+    ) -> None:
+        from lib.url_safety import ALLOW_AMBIENT_PROXY_ENV, build_safe_opener
+
+        monkeypatch.setenv("HTTPS_PROXY", "http://corp.example:3128")
+        monkeypatch.setenv(ALLOW_AMBIENT_PROXY_ENV, value)
+        assert not self._has_proxy_handler(build_safe_opener())
+
+    def test_non_get_never_follows_redirects(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Replaying a credentialed body to a new origin is the thing to prevent."""
+        from lib import url_safety
+
+        seen: list[tuple[str, str | None]] = []
+
+        class _Resp:
+            status = 302
+            headers = {"Location": "https://evil.example/steal", "Content-Type": "text/plain"}
+
+            def read(self, *_a):
+                return b""
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_a):
+                return False
+
+            def getcode(self):
+                return 302
+
+        class _Opener:
+            def open(self, req, timeout=None):
+                seen.append((req.full_url, req.get_method()))
+                return _Resp()
+
+        monkeypatch.setattr(url_safety, "build_safe_opener", lambda: _Opener())
+        monkeypatch.setattr(url_safety, "_assert_peer_allowed", lambda *a, **k: None)
+        monkeypatch.setattr(
+            url_safety, "validate_public_http_url", lambda u, context="URL": u
+        )
+        with pytest.raises(SystemExit):
+            url_safety.safe_request(
+                "https://api.example/v1", method="POST", data=b"{}", max_redirects=5
+            )
+        assert len(seen) == 1, f"POST followed a redirect: {seen}"
+        assert seen[0][1] == "POST"
+
+
+class TestCredentialedAdaptersUseThePolicy:
+    @pytest.mark.parametrize(
+        "module", ["ingest.adapters.perplexity", "ingest.adapters.web_firecrawl"]
+    )
+    def test_no_bare_urlopen_for_api_calls(self, module: str) -> None:
+        import importlib
+        import inspect
+
+        mod = importlib.import_module(module)
+        src = inspect.getsource(mod)
+        assert "safe_request(" in src, f"{module} must route through the policy"
+        assert "urlopen(" not in src, f"{module} still calls urlopen directly"

@@ -328,7 +328,7 @@ def resolve_storage_path(vault: Path, cfg: dict[str, Any], key: StorageKey) -> P
 
     Paths must stay under the vault (absolute outside-vault paths raise ValueError).
     """
-    from lib.path_safety import resolve_under_vault
+    from lib.path_safety import resolve_under
 
     storage = storage_paths(cfg)
     defaults = dict(DEFAULTS.get("storage") or {})
@@ -336,7 +336,7 @@ def resolve_storage_path(vault: Path, cfg: dict[str, Any], key: StorageKey) -> P
     if raw is None:
         raw = defaults.get(key)
     rel = str(raw or "").strip() or str(defaults.get(key) or key)
-    resolved = resolve_under_vault(vault, rel)
+    resolved = resolve_under(vault, rel)
     if resolved is None:
         raise ValueError(
             f"storage.{key} escapes vault ({rel!r}); use a vault-relative path"

@@ -10,15 +10,14 @@ from typing import Any
 
 def raw_file_path(vault: Path, relative: str | Path) -> Path:
     """Resolve vault/raw/<relative>; reject escapes."""
+    from lib.path_safety import resolve_under
+
     rel = Path(relative)
     if rel.is_absolute():
         raise SystemExit("Path must be relative to raw/, not absolute")
-    raw_root = (vault / "raw").resolve()
-    dest = (raw_root / rel).resolve()
-    try:
-        dest.relative_to(raw_root)
-    except ValueError:
-        raise SystemExit(f"Path escapes raw/: {rel.as_posix()}") from None
+    dest = resolve_under((vault / "raw").resolve(), rel, allow_absolute=False)
+    if dest is None:
+        raise SystemExit(f"Path escapes raw/: {rel.as_posix()}")
     return dest
 
 

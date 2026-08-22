@@ -22,11 +22,11 @@ def _utc_now() -> str:
 
 
 def memory_dir(vault: Path, cfg: dict[str, Any]) -> Path:
-    from lib.path_safety import resolve_under_vault
+    from lib.path_safety import resolve_under
 
     mem = cfg.get("memory") or {}
     rel = (mem.get("dir") or "raw/memory").strip().strip("/") or "raw/memory"
-    resolved = resolve_under_vault(vault, rel)
+    resolved = resolve_under(vault, rel)
     if resolved is None:
         raise ValueError(
             f"memory.dir escapes vault ({rel!r}); use a path under the vault "

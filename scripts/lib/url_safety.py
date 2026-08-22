@@ -7,7 +7,7 @@ import logging
 import os
 import socket
 from email.message import Message
-from typing import Protocol, cast, runtime_checkable
+from typing import Any, Protocol, cast, runtime_checkable
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
 from urllib.request import (
@@ -253,9 +253,29 @@ def _assert_peer_allowed(resp: _FetchResponse, *, context: str, url: str) -> Non
         )
 
 
-def safe_fetch(
+ALLOW_AMBIENT_PROXY_ENV = "LLM_WIKI_ALLOW_AMBIENT_PROXY"
+
+
+def build_safe_opener() -> Any:
+    """Opener carrying the outbound policy: no ambient proxy, no auto-redirect.
+
+    Proxying hands URL routing to another process and defeats the post-connect
+    peer verification, so ``HTTP(S)_PROXY`` is ignored by default. Operators who
+    must egress through a corporate proxy can set
+    ``LLM_WIKI_ALLOW_AMBIENT_PROXY=1``; peer verification is then best-effort.
+    """
+    handlers: list[Any] = []
+    if os.environ.get(ALLOW_AMBIENT_PROXY_ENV, "").strip().lower() not in ("1", "true", "yes"):
+        handlers.append(ProxyHandler({}))
+    handlers += [HTTPHandler(), HTTPSHandler(), _NoRedirect()]
+    return build_opener(*handlers)
+
+
+def safe_request(
     url: str,
     *,
+    method: str = "GET",
+    data: bytes | None = None,
     context: str = "URL",
     timeout: float = DEFAULT_FETCH_TIMEOUT_S,
     max_redirects: int = DEFAULT_MAX_REDIRECTS,
@@ -264,7 +284,14 @@ def safe_fetch(
     headers: dict[str, str] | None = None,
 ) -> tuple[bytes, str, str]:
     """
-    Fetch ``url`` with SSRF checks on the initial URL and every redirect hop.
+    Send ``url`` under the outbound policy, with SSRF checks on every hop.
+
+    The policy used to be reachable only by wanting a GET, so the two requests
+    that carry an API key bypassed it entirely — an ambient proxy was refused for
+    anonymous page fetches and honoured for credentialed ones.
+
+    A non-GET never follows redirects: replaying a credentialed body to a new
+    origin is exactly what the redirect re-validation exists to prevent.
 
     Does not follow redirects automatically: each Location is re-validated.
     After connect, re-checks the peer IP when available (DNS rebinding mitigation).
@@ -277,18 +304,18 @@ def safe_fetch(
         raise ValueError("safe_fetch max_redirects cannot be negative")
     if max_bytes <= 0:
         raise ValueError("safe_fetch max_bytes must be greater than zero")
+    if method.upper() != "GET":
+        max_redirects = 0
 
     current = validate_public_http_url(url, context=context)
     hdrs = {"User-Agent": user_agent}
     if headers:
         hdrs.update(headers)
 
-    # Do not honor HTTP(S)_PROXY from the ambient process environment: proxying
-    # hands URL routing to another process and defeats direct peer verification.
-    opener = build_opener(ProxyHandler({}), HTTPHandler(), HTTPSHandler(), _NoRedirect())
+    opener = build_safe_opener()
 
     for hop in range(max_redirects + 1):
-        req = Request(current, headers=hdrs, method="GET")
+        req = Request(current, headers=hdrs, data=data, method=method)
         try:
             with cast(_FetchResponse, opener.open(req, timeout=timeout)) as resp:
                 _assert_peer_allowed(resp, context=context, url=current)
@@ -337,3 +364,26 @@ def safe_fetch(
             raise
 
     raise SystemExit(f"{context}: too many redirects (max {max_redirects})")
+
+
+def safe_fetch(
+    url: str,
+    *,
+    context: str = "URL",
+    timeout: float = DEFAULT_FETCH_TIMEOUT_S,
+    max_redirects: int = DEFAULT_MAX_REDIRECTS,
+    max_bytes: int = DEFAULT_MAX_BYTES,
+    user_agent: str = DEFAULT_USER_AGENT,
+    headers: dict[str, str] | None = None,
+) -> tuple[bytes, str, str]:
+    """GET ``url`` under the outbound policy. See :func:`safe_request`."""
+    return safe_request(
+        url,
+        method="GET",
+        context=context,
+        timeout=timeout,
+        max_redirects=max_redirects,
+        max_bytes=max_bytes,
+        user_agent=user_agent,
+        headers=headers,
+    )

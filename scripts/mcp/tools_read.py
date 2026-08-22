@@ -136,9 +136,9 @@ def tool_wiki_read_page(path: str, max_chars: int = 0) -> dict[str, Any]:
     if not vault_ok():
         return no_vault()
     vault = require_vault()
-    from lib.path_safety import resolve_under_vault
+    from lib.path_safety import resolve_under
 
-    full = resolve_under_vault(vault, path)
+    full = resolve_under(vault, path)
     if full is None:
         return {"error": "Path escapes vault"}
     try:
@@ -240,10 +240,10 @@ def tool_wiki_check_duplicate(content: str = "", path: str = "") -> dict[str, An
         return no_vault()
     vault = require_vault()
     from ingest.dedup import check_duplicate, content_hash, strip_llm_wiki_keys
-    from lib.path_safety import resolve_under_vault
+    from lib.path_safety import resolve_under
 
     if path:
-        p = resolve_under_vault(vault, path)
+        p = resolve_under(vault, path)
         if p is None:
             return {"error": "Path escapes vault"}
         if not p.is_file():

@@ -35,14 +35,14 @@ def raw_destination(vault: Path, relative: Path | str) -> Path:
     Resolve vault/raw/<relative>, ensuring the result stays under raw/.
     Rejects absolute paths and .. sequences that escape raw/.
     """
+    from lib.path_safety import resolve_under
+
     rel = Path(relative)
     if rel.is_absolute():
         raise SystemExit("--out must be a relative path under llm-wiki/raw/ (absolute paths are not allowed)")
     raw_root = (vault / "raw").resolve()
     raw_root.mkdir(parents=True, exist_ok=True)
-    dest = (raw_root / rel).resolve()
-    try:
-        dest.relative_to(raw_root)
-    except ValueError:
-        raise SystemExit(f"Output path escapes raw/: {rel.as_posix()}") from None
+    dest = resolve_under(raw_root, rel, allow_absolute=False)
+    if dest is None:
+        raise SystemExit(f"Output path escapes raw/: {rel.as_posix()}")
     return dest
