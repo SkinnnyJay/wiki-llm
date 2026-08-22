@@ -541,6 +541,14 @@ def cmd_build_site(args: argparse.Namespace) -> int:
         print("--open requires --serve or --serve-background.", file=sys.stderr)
         return 2
     cfg = load_config(vault)
+    if (cfg.get("viewer") or {}).get("og_base_url"):
+        # The value used to fill an `og` block on every node that nothing read.
+        # Say so rather than silently ignoring a configured key.
+        print(
+            "Note: viewer.og_base_url is set but the static viewer does not emit "
+            "Open Graph metadata; the value is unused.",
+            file=sys.stderr,
+        )
     serve = options.serve
     serve_bg = options.serve_background
     if serve and serve_bg:

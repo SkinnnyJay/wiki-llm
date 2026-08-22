@@ -44,7 +44,6 @@ def collect_wiki(vault: Path, cfg: dict[str, Any]) -> dict[str, Any]:
     wiki = vault / "wiki"
     if not wiki.is_dir():
         return {"nodes": [], "edges": [], "ledger": []}
-    base_url = (cfg.get("viewer") or {}).get("og_base_url") or ""
     nodes: list[dict[str, Any]] = []
     edges: list[dict[str, Any]] = []
     for path in sorted(wiki.rglob("*.md")):
@@ -55,14 +54,12 @@ def collect_wiki(vault: Path, cfg: dict[str, Any]) -> dict[str, Any]:
         fm, body = _simple_frontmatter(text)
         title = _title(fm, body, rel)
         node_id = rel
-        url = f"{base_url.rstrip('/')}/{rel}" if base_url else ""
         nodes.append(
             {
                 "id": node_id,
                 "path": rel,
                 "title": title,
                 "markdown": text,
-                "og": {"title": title, "description": body[:280].replace("\n", " "), "url": url},
             }
         )
         for m in WIKILINK.finditer(body):
@@ -79,10 +76,13 @@ def collect_wiki(vault: Path, cfg: dict[str, Any]) -> dict[str, Any]:
 def wiki_data_meta(vault: Path, cfg: dict[str, Any]) -> dict[str, Any]:
     viewer = cfg.get("viewer") or {}
     persona = cfg.get("persona") or {}
+    labels = viewer.get("folder_labels")
     return {
         "vaultAbsolutePath": str(vault.resolve()),
         "openFileScheme": viewer.get("open_file_scheme") or "file",
-        "ogBaseUrl": viewer.get("og_base_url") or "",
+        # app.js has always read meta.folderLabels; nothing ever wrote it, so the
+        # lookup was permanently {} and only the regex heuristic ran.
+        "folderLabels": labels if isinstance(labels, dict) else {},
         "personaName": str(persona.get("name") or "Gennie"),
     }
 

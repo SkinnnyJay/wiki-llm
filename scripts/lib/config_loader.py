@@ -18,6 +18,9 @@ DEFAULTS: dict[str, Any] = {
     "viewer": {
         "enabled": True,
         "port": 8765,
+        # Optional display names for wiki/ subdirectories, consumed by the viewer
+        # sidebar (templates/site/app.js). Empty means "derive from the folder name".
+        "folder_labels": {},
         "og_base_url": "",
         "open_file_scheme": "file",
     },
