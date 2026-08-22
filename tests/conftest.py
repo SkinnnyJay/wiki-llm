@@ -17,6 +17,12 @@ REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
+# `benchmarks` is a top-level package imported by several test modules. Without
+# the repo root on sys.path those files could only be collected as part of a full
+# run, when some earlier module happened to add it -- so running them in isolation
+# (`pytest tests/test_peer_benchmarks.py`) failed with ModuleNotFoundError.
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 from lib.claude_env import strip_anthropic_api_credentials
 
 LLM_WIKI = REPO / "scripts" / "llm_wiki.py"

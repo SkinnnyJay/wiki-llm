@@ -21,7 +21,6 @@ from benchmarks.peers import (
     get_peer_adapter,
     merge_dimension_scores,
 )
-from benchmarks.peers.mem0_adapter import Mem0PeerAdapter
 from benchmarks.peers.registry import default_peer_cache_root
 
 
@@ -64,10 +63,13 @@ def run_lme_peers(
         cap = adapter.capabilities()
 
         if not h.ok:
+            # heavy_deps is static metadata: a peer does not become lightweight
+            # just because it was skipped. This previously hardcoded False, which
+            # scored a skipped heavy peer as if it had no dependency burden.
             ds = merge_dimension_scores(
                 peer_id,
                 cap,
-                heavy_deps=False,
+                heavy_deps=cap.heavy_deps,
                 roundtrip_ok=None,
                 recall_ran=False,
             )
@@ -101,7 +103,7 @@ def run_lme_peers(
                 run_cache = default_peer_cache_root(cfg_run) / peer_id / f"q_{idx:05d}"
                 run_cache.mkdir(parents=True, exist_ok=True)
 
-                ordered_sids = adapter.ingest_and_query(
+                query_result = adapter.ingest_and_query(
                     sessions=sessions,
                     session_ids=session_ids,
                     dates=dates,
@@ -111,8 +113,8 @@ def run_lme_peers(
                     run_cache=run_cache,
                 )
 
-                if isinstance(adapter, Mem0PeerAdapter):
-                    roundtrip_last = adapter.last_roundtrip_ok()
+                ordered_sids = query_result.ranked_session_ids
+                roundtrip_last = query_result.roundtrip_ok
 
                 rank_indices, gold_idx, hit = scorer.score(
                     ordered_sids, corpus_sids, set(gold)
@@ -135,7 +137,7 @@ def run_lme_peers(
                     merge_dimension_scores(
                         peer_id,
                         cap,
-                        heavy_deps=peer_id == "mem0",
+                        heavy_deps=cap.heavy_deps,
                         roundtrip_ok=roundtrip_last,
                         recall_ran=False,
                     )
@@ -147,7 +149,7 @@ def run_lme_peers(
             continue
 
         elapsed = time.monotonic() - t0
-        heavy = peer_id == "mem0"
+        heavy = cap.heavy_deps
         ds = merge_dimension_scores(
             peer_id,
             cap,

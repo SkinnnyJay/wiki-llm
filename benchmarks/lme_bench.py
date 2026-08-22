@@ -36,6 +36,7 @@ from benchmarks.bench_harness import (
     get_benchmark_search_fn,
     reciprocal_rank_fusion_weighted,
     record_benchmark_metrics,
+    rerank_backend_available,
     rerank_paths_cross_encoder,
     rerank_paths_llm,
     write_benchmark_run_sidecar,
@@ -325,28 +326,18 @@ def run_lme(
                 resolved = _resolve_auto_invoke(api_key)
                 if resolved:
                     invoke = resolved
-            cli_mode = invoke in ("claude_cli", "codex_cli", "custom_cli")
             cross_encoder_mode = invoke == "cross_encoder"
             env_on = str(os.environ.get("LLM_WIKI_BENCHMARK_LLM", "")).lower() in (
                 "1",
                 "true",
                 "yes",
             )
-            if cross_encoder_mode:
-                try:
-                    import sentence_transformers  # noqa: F401
-                    can_run = True
-                except ImportError:
-                    can_run = False
-            elif invoke == "anthropic_api":
-                can_run = bool(api_key)
-            elif invoke == "openai_api":
-                can_run = bool(api_key)
-            elif invoke == "custom_cli":
-                ca = rl.get("cli_argv")
-                can_run = isinstance(ca, list) and len(ca) > 0
-            else:
-                can_run = cli_mode
+            _cli_argv = rl.get("cli_argv")
+            can_run = rerank_backend_available(
+                invoke,
+                api_key=api_key,
+                cli_argv=_cli_argv if isinstance(_cli_argv, list) else None,
+            )
             want_llm = bool(rl.get("enabled")) or (
                 bool(rl.get("benchmark_auto", False)) and can_run
             ) or (env_on and can_run)

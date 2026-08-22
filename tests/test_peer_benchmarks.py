@@ -37,7 +37,7 @@ def test_get_peer_supermemory_uses_configured_headless_bridge(monkeypatch) -> No
         n_fetch=5,
         run_idx=0,
         run_cache=None,
-    ) == ["S0"]
+    ).ranked_session_ids == ["S0"]
 
 
 def test_peer_bridge_does_not_interpret_shell_control_operators(monkeypatch, tmp_path: Path) -> None:
@@ -59,7 +59,7 @@ def test_peer_bridge_does_not_interpret_shell_control_operators(monkeypatch, tmp
         run_cache=None,
     )
 
-    assert result == ["S0"]
+    assert result.ranked_session_ids == ["S0"]
     assert not marker.exists()
 
 
@@ -130,3 +130,54 @@ def test_run_lme_peers_skips_supermemory(tmp_path: Path) -> None:
 def test_registry_unknown_peer() -> None:
     a = get_peer_adapter("not-a-real-peer", cfg=DEFAULTS)
     assert a.health().ok is False
+
+
+class TestPeerQueryResultContract:
+    """Per-question signals must be returned by the call that produced them.
+
+    mem0's data-integrity signal travelled on a mutable adapter field read
+    afterwards through `isinstance(adapter, Mem0PeerAdapter)`. That field outlived
+    its call: if the query raised before setting it, the error path scored the
+    *previous* question's roundtrip. `heavy_deps` was likewise `peer_id == "mem0"`
+    written twice in a file that does not own peers.
+    """
+
+    def test_result_carries_the_ranking_and_the_signal(self) -> None:
+        from benchmarks.peers.base import PeerQueryResult
+
+        r = PeerQueryResult(ranked_session_ids=["a", "b"], roundtrip_ok=True)
+        assert r.ranked_session_ids == ["a", "b"]
+        assert r.roundtrip_ok is True
+
+    def test_signal_defaults_to_unknown_not_false(self) -> None:
+        from benchmarks.peers.base import PeerQueryResult
+
+        assert PeerQueryResult(ranked_session_ids=[]).roundtrip_ok is None
+
+    def test_result_is_immutable(self) -> None:
+        import dataclasses
+
+        from benchmarks.peers.base import PeerQueryResult
+
+        r = PeerQueryResult(ranked_session_ids=[])
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            r.roundtrip_ok = True  # type: ignore[misc]
+
+    def test_mem0_no_longer_exposes_a_mutable_signal_field(self) -> None:
+        from benchmarks.peers.mem0_adapter import Mem0PeerAdapter
+
+        assert not hasattr(Mem0PeerAdapter, "last_roundtrip_ok")
+
+    def test_heavy_deps_is_declared_by_the_peer(self) -> None:
+        from benchmarks.peers.base import PeerCapabilities
+        from benchmarks.peers.mem0_adapter import Mem0PeerAdapter
+
+        assert PeerCapabilities(peer_id="x").heavy_deps is False
+        assert Mem0PeerAdapter(cache_root=None).capabilities().heavy_deps is True
+
+    def test_runner_no_longer_downcasts_to_a_concrete_adapter(self) -> None:
+        from pathlib import Path as _P
+
+        src = (_P(__file__).resolve().parent.parent / "benchmarks" / "peer_lme.py").read_text()
+        assert "Mem0PeerAdapter" not in src
+        assert 'peer_id == "mem0"' not in src

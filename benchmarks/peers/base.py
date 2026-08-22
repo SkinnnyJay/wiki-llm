@@ -28,6 +28,9 @@ class PeerCapabilities:
     requires_network: bool = False
     license_hint: str = ""
     verbatim_ingest: bool = False
+    #: Pulls in a large dependency tree. Was `peer_id == "mem0"` written twice in
+    #: peer_lme.py -- peer knowledge duplicated in a file that does not own peers.
+    heavy_deps: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -54,6 +57,21 @@ class DimensionScores:
         return round(sum(present) / len(present), 2)
 
 
+@dataclass(frozen=True)
+class PeerQueryResult:
+    """One question's ranking, plus any per-question signal the rubric consumes.
+
+    `ingest_and_query` returned a bare list, so mem0's data-integrity signal had
+    to travel on a mutable adapter field (`_last_roundtrip_ok`) read afterwards
+    through an `isinstance(adapter, Mem0PeerAdapter)` downcast in the runner. That
+    field outlived the call that produced it: if the query raised before setting
+    it, the error path scored the *previous* question's roundtrip.
+    """
+
+    ranked_session_ids: list[str]
+    roundtrip_ok: bool | None = None
+
+
 @runtime_checkable
 class PeerAdapter(Protocol):
     """Ingest LME haystack text and answer with ranked session ids."""
@@ -77,10 +95,11 @@ class PeerAdapter(Protocol):
         n_fetch: int,
         run_idx: int,
         run_cache: Any,
-    ) -> list[str]:
+    ) -> "PeerQueryResult":
         """
         Index the haystack for one LME question, then search.
 
-        Returns haystack_session_ids in best-first order (may be truncated).
+        Returns the haystack_session_ids in best-first order (may be truncated),
+        plus any per-question signal the rubric needs.
         """
         ...

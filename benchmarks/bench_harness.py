@@ -1290,6 +1290,39 @@ def rerank_paths_cross_encoder(
     return reranked + tail
 
 
+
+def rerank_backend_available(
+    invoke: str, *, api_key: str = "", cli_argv: list[str] | None = None
+) -> bool:
+    """Can this rerank backend actually run here?
+
+    `_resolve_auto_invoke` checks `shutil.which` before picking a CLI, but an
+    *explicit* `invoke: claude_cli` skipped that check entirely, so `can_run` was
+    True on a host without the binary. The run then reported `llm_invoked: true`
+    for a rerank that raised OSError and fell straight back to the input order --
+    and failure bucket "L" ("LLM/env cannot run") became unreachable in exactly
+    the case it exists to describe.
+    """
+    import shutil
+
+    invoke = (invoke or "").strip().lower()
+    if invoke == "claude_cli":
+        return bool(shutil.which("claude"))
+    if invoke == "codex_cli":
+        return bool(shutil.which("codex"))
+    if invoke == "custom_cli":
+        if not (isinstance(cli_argv, list) and cli_argv):
+            return False
+        return bool(shutil.which(str(cli_argv[0])) or Path(str(cli_argv[0])).is_file())
+    if invoke in ("anthropic_api", "openai_api"):
+        return bool(api_key)
+    if invoke == "cross_encoder":
+        import importlib.util
+
+        return importlib.util.find_spec("sentence_transformers") is not None
+    return False
+
+
 def _resolve_auto_invoke(api_key: str) -> str | None:
     """Pick the best available rerank backend: CLIs first (free), then APIs."""
     import shutil

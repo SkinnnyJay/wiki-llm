@@ -8,7 +8,7 @@ import shlex
 import subprocess
 from typing import Any, cast
 
-from benchmarks.peers.base import PeerCapabilities, PeerHealth
+from benchmarks.peers.base import PeerCapabilities, PeerHealth, PeerQueryResult
 
 EXTERNAL_PEER_TIMEOUT_SECONDS = 600
 
@@ -52,7 +52,7 @@ class ExternalCmdPeerAdapter:
         n_fetch: int,
         run_idx: int,
         run_cache: object,
-    ) -> list[str]:
+    ) -> PeerQueryResult:
         cmd = os.environ.get(self._env_var, "").strip()
         payload = {
             "sessions": sessions,
@@ -89,8 +89,8 @@ class ExternalCmdPeerAdapter:
         out = cast(dict[str, object], decoded)
         ids = out.get("ranked_session_ids") or out.get("session_ids") or []
         if not isinstance(ids, list):
-            return []
-        return [str(x) for x in ids]
+            return PeerQueryResult(ranked_session_ids=[])
+        return PeerQueryResult(ranked_session_ids=[str(x) for x in ids])
 
 
 class UnavailablePeerAdapter:
@@ -116,5 +116,5 @@ class UnavailablePeerAdapter:
         n_fetch: int,
         run_idx: int,
         run_cache: object,
-    ) -> list[str]:
+    ) -> PeerQueryResult:
         raise RuntimeError(self._reason)

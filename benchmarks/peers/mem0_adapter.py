@@ -6,7 +6,7 @@ import os
 from typing import Any
 
 from benchmarks.bench_harness import session_markdown_body
-from benchmarks.peers.base import PeerCapabilities, PeerHealth
+from benchmarks.peers.base import PeerCapabilities, PeerHealth, PeerQueryResult
 
 
 class Mem0PeerAdapter:
@@ -15,7 +15,6 @@ class Mem0PeerAdapter:
     def __init__(self, *, cache_root: Any) -> None:
         self._cache_root = cache_root
         self._memory = None
-        self._last_roundtrip_ok: bool | None = None
 
     def _get_memory(self) -> Any:
         if self._memory is None:
@@ -45,6 +44,7 @@ class Mem0PeerAdapter:
 
     def capabilities(self) -> PeerCapabilities:
         return PeerCapabilities(
+            heavy_deps=True,
             peer_id=self.peer_id,
             display_name="mem0",
             python_sdk=True,
@@ -66,7 +66,7 @@ class Mem0PeerAdapter:
         n_fetch: int,
         run_idx: int,
         run_cache: Any,
-    ) -> list[str]:
+    ) -> PeerQueryResult:
         memory = self._get_memory()
         bench_uid = f"lme_q_{run_idx:05d}"
         bodies: dict[str, str] = {}
@@ -134,8 +134,5 @@ class Mem0PeerAdapter:
             except Exception:
                 roundtrip_ok = None
 
-        self._last_roundtrip_ok = roundtrip_ok
-        return ranked
+        return PeerQueryResult(ranked_session_ids=ranked, roundtrip_ok=roundtrip_ok)
 
-    def last_roundtrip_ok(self) -> bool | None:
-        return self._last_roundtrip_ok
