@@ -6,22 +6,17 @@ import argparse
 import json
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import webbrowser
-from dataclasses import dataclass
-from http.client import HTTPResponse
 from pathlib import Path
-from secrets import token_urlsafe
 from typing import cast
-from urllib.error import URLError
-from urllib.request import urlopen
 
 SCRIPT_DIR = Path(__file__).resolve().parent.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import lib.background_service as bgsvc
 from ingest import security as secscan
 from ingest.config import integration_config
 from ingest.registry import adapter_map, run_ingest
@@ -62,145 +57,68 @@ from cli.arguments import (
     required_text,
 )
 
-VIEWER_HTTP_PID_NAME = ".viewer-http.pid"
-VIEWER_HTTP_IDENTITY_NAME = ".viewer-http.identity"
-VIEWER_HTTP_RECORD_VERSION = 1
-VIEWER_HTTP_IDENTITY_TOKEN_BYTES = 24
-VIEWER_HTTP_IDENTITY_TIMEOUT_SECONDS = 0.5
+VIEWER_KIND = "viewer"
+#: Legacy artefacts from the two-file scheme (a PID record plus a separate
+#: identity token). Both lived inside wiki/.og/, which `teardown` deletes, so a
+#: rebuild could orphan a running server. Kept only to detect and clean them up.
+LEGACY_VIEWER_FILES = (".viewer-http.pid", ".viewer-http.identity")
 
 
-@dataclass(frozen=True)
-class ViewerHttpRecord:
-    pid: int
-    port: int
-    token: str
+def _legacy_viewer_paths(og_dir: Path) -> tuple[Path, ...]:
+    return tuple(og_dir / name for name in LEGACY_VIEWER_FILES)
 
 
-def _viewer_pid_path(og_dir: Path) -> Path:
-    return og_dir / VIEWER_HTTP_PID_NAME
-
-
-def _viewer_identity_path(og_dir: Path) -> Path:
-    return og_dir / VIEWER_HTTP_IDENTITY_NAME
-
-
-def _read_viewer_record(pid_path: Path) -> ViewerHttpRecord | None:
-    """Read a versioned viewer record; legacy PID-only files return ``None``."""
-    try:
-        raw_value = cast(object, json.loads(pid_path.read_text(encoding="utf-8")))
-    except (OSError, ValueError, json.JSONDecodeError):
-        return None
-    if not isinstance(raw_value, dict):
-        return None
-    raw = cast(dict[str, object], raw_value)
-    if not isinstance(raw, dict) or raw.get("version") != VIEWER_HTTP_RECORD_VERSION:
-        return None
-    pid, port, token = raw.get("pid"), raw.get("port"), raw.get("token")
-    if (
-        isinstance(pid, int)
-        and pid > 0
-        and isinstance(port, int)
-        and 0 < port <= 65535
-        and isinstance(token, str)
-        and token
-    ):
-        return ViewerHttpRecord(pid=pid, port=port, token=token)
-    return None
-
-
-def _viewer_identity_matches(og_dir: Path, record: ViewerHttpRecord) -> bool:
-    """Confirm that a PID record still names the local viewer we launched."""
-    url = f"http://127.0.0.1:{record.port}/{VIEWER_HTTP_IDENTITY_NAME}"
-    try:
-        with cast(HTTPResponse, urlopen(url, timeout=VIEWER_HTTP_IDENTITY_TIMEOUT_SECONDS)) as response:
-            return response.status == 200 and response.read().decode("utf-8") == record.token
-    except (OSError, URLError, UnicodeDecodeError, ValueError):
-        return False
-
-
-def _remove_viewer_record(og_dir: Path) -> None:
-    for path in (_viewer_pid_path(og_dir), _viewer_identity_path(og_dir)):
+def _clear_legacy_viewer_files(og_dir: Path) -> None:
+    for path in _legacy_viewer_paths(og_dir):
         try:
             path.unlink()
         except OSError:
             pass
 
 
-def _pid_is_running(pid: int) -> bool:
-    if pid <= 0:
-        return False
-    if sys.platform == "win32":
-        try:
-            import ctypes
-
-            k = ctypes.windll.kernel32
-            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-            h = k.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
-            if not h:
-                return False
-            k.CloseHandle(h)
-            return True
-        except Exception:
-            return False
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    else:
-        return True
-
-
-def _terminate_pid(pid: int) -> bool:
-    if sys.platform == "win32":
-        r = subprocess.run(
-            ["taskkill", "/PID", str(pid), "/F"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        return r.returncode == 0
-    try:
-        os.kill(pid, signal.SIGTERM)
-        return True
-    except ProcessLookupError:
-        return False
+def _viewer_state(vault: Path, port: int) -> bgsvc.ServiceState:
+    og_dir = vault / "wiki" / ".og"
+    return bgsvc.resolve_state(
+        vault,
+        VIEWER_KIND,
+        host="127.0.0.1",
+        port=port,
+        legacy_present=bgsvc.legacy_files_present(*_legacy_viewer_paths(og_dir)),
+    )
 
 
 def cmd_stop_viewer_http(vault: Path) -> int:
-    """Stop background http.server recorded in ``wiki/.og/.viewer-http.pid``."""
+    """Stop the background viewer recorded for this vault."""
     og_dir = vault / "wiki" / ".og"
-    pid_path = _viewer_pid_path(og_dir)
-    if not pid_path.is_file():
-        print(
-            "No background viewer recorded for this vault "
-            f"(expected wiki/.og/{VIEWER_HTTP_PID_NAME}).",
-            file=sys.stderr,
-        )
-        return 1
-    record = _read_viewer_record(pid_path)
+    record = bgsvc.read_record(vault, VIEWER_KIND)
     if record is None:
-        _remove_viewer_record(og_dir)
-        print(
-            "Removed legacy or invalid viewer record without terminating a process; "
-            "restart the viewer if it is still running.",
-            file=sys.stderr,
-        )
+        if bgsvc.legacy_files_present(*_legacy_viewer_paths(og_dir)):
+            _clear_legacy_viewer_files(og_dir)
+            print(
+                "Removed a legacy viewer record without terminating a process; "
+                "restart the viewer if it is still running.",
+                file=sys.stderr,
+            )
+            return 1
+        print("No background viewer recorded for this vault.", file=sys.stderr)
         return 1
-    if not _pid_is_running(record.pid):
-        _remove_viewer_record(og_dir)
+
+    if not bgsvc.pid_is_running(record.pid):
+        bgsvc.remove_record(vault, VIEWER_KIND)
         print(f"Removed stale viewer record (process {record.pid} was not running).")
         return 0
-    if not _viewer_identity_matches(og_dir, record):
-        _remove_viewer_record(og_dir)
+
+    if Path(record.vault).resolve() != vault.resolve():
         print(
-            "Removed stale viewer record without terminating process "
-            f"{record.pid}: its loopback identity did not match.",
+            f"Refusing to stop PID {record.pid}: its record names a different vault "
+            f"({record.vault}).",
             file=sys.stderr,
         )
         return 1
-    if _terminate_pid(record.pid):
-        _remove_viewer_record(og_dir)
+
+    if bgsvc.terminate_pid(record.pid):
+        bgsvc.remove_record(vault, VIEWER_KIND)
+        _clear_legacy_viewer_files(og_dir)
         print(f"Stopped viewer HTTP server (PID {record.pid}).")
         return 0
     print(f"Could not stop process {record.pid}.", file=sys.stderr)
@@ -473,6 +391,10 @@ def cmd_teardown(args: argparse.Namespace) -> int:
         if options.dry_run:
             print(f"Would remove {og}")
         else:
+            # Stop the viewer first: it serves this directory, and its record used
+            # to live inside it, so removing the tree orphaned a running process.
+            if bgsvc.read_record(vault, VIEWER_KIND) is not None:
+                cmd_stop_viewer_http(vault)
             shutil.rmtree(og, ignore_errors=True)
             print(f"Removed {og}")
     return 0
@@ -534,23 +456,22 @@ def _serve_viewer_http(og_dir: Path, port: int, *, background: bool, open_browse
         return 1
     url = f"http://127.0.0.1:{port}/"
     if background:
-        pid_path = _viewer_pid_path(og_dir)
-        if pid_path.is_file():
-            old_record = _read_viewer_record(pid_path)
-            if (
-                old_record
-                and _pid_is_running(old_record.pid)
-                and _viewer_identity_matches(og_dir, old_record)
-            ):
-                print(
-                    f"Background viewer already running (PID {old_record.pid}). "
-                    f"Stop with: llm-wiki build-og --stop-serving",
-                    file=sys.stderr,
-                )
-                return 1
-            _remove_viewer_record(og_dir)
-        token = token_urlsafe(VIEWER_HTTP_IDENTITY_TOKEN_BYTES)
-        _viewer_identity_path(og_dir).write_text(token, encoding="utf-8")
+        vault = og_dir.parent.parent
+        state = _viewer_state(vault, port)
+        if state.status == "running" and state.record is not None:
+            print(
+                f"Background viewer already running (PID {state.record.pid}). "
+                "Stop with: llm-wiki build-og --stop-serving",
+                file=sys.stderr,
+            )
+            return 1
+        if state.status == "foreign_port":
+            print(f"Refusing to start: {state.detail}", file=sys.stderr)
+            return 1
+        if state.status in ("stale", "legacy_record"):
+            bgsvc.remove_record(vault, VIEWER_KIND)
+            _clear_legacy_viewer_files(og_dir)
+
         popen_kw: dict = {
             "args": [sys.executable, "-m", "http.server", str(port)],
             "cwd": str(og_dir),
@@ -565,20 +486,17 @@ def _serve_viewer_http(og_dir: Path, port: int, *, background: bool, open_browse
             popen_kw["start_new_session"] = True
         proc = subprocess.Popen(**popen_kw)
         try:
-            pid_path.write_text(
-                json.dumps(
-                    {
-                        "version": VIEWER_HTTP_RECORD_VERSION,
-                        "pid": proc.pid,
-                        "port": port,
-                        "token": token,
-                    }
-                )
-                + "\n",
-                encoding="utf-8",
+            bgsvc.write_record(
+                vault,
+                bgsvc.make_record(
+                    VIEWER_KIND, pid=proc.pid, host="127.0.0.1", port=port, vault=vault
+                ),
             )
         except OSError as e:
-            print(f"Warning: could not write {pid_path}: {e}", file=sys.stderr)
+            # An unrecorded child is unmanageable — do not leave it running.
+            proc.terminate()
+            print(f"Could not record the viewer process, stopped it: {e}", file=sys.stderr)
+            return 1
         print(
             f"Serving viewer → {url} (PID {proc.pid}; stop: llm-wiki build-og --stop-serving)",
         )

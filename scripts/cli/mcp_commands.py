@@ -16,6 +16,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import lib.background_service as bgsvc
 from lib.config_loader import load_config
 from lib.mcp_cli import cli_exit_if_mcp_disabled
 from lib.paths import plugin_root, resolve_vault
@@ -39,6 +40,26 @@ def mcp_host_of(args: argparse.Namespace) -> str | None:
     """`mcp start --host H` (sub-parser) wins over `mcp --host H start` (parent)."""
     got = getattr(args, "mcp_start_host", None) or getattr(args, "mcp_host", None)
     return str(got) if got else None
+
+
+MCP_KIND = "mcp-http"
+
+
+def _report_mcp_state(state: "bgsvc.ServiceState", url: str) -> int | None:
+    """Return an exit code when the state is already decided, else None.
+
+    A bare "is the port bound?" probe reported success for a foreign process and,
+    worse, for our own server running against a *different vault* — so
+    `llm-wiki --vault A mcp start` could exit 0 while every subsequent tool call
+    operated on vault B.
+    """
+    if state.status == "running":
+        print(f"MCP HTTP already listening — {url}")
+        return 0
+    if state.status == "foreign_port":
+        print(f"Refusing to start: {state.detail}", file=sys.stderr)
+        return 1
+    return None
 
 
 def _mcp_tcp_listening(
@@ -88,9 +109,10 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
     host = str(host)
 
     url = f"http://{host}:{port}/"
-    if _mcp_tcp_listening(host, port):
-        print(f"MCP HTTP already listening — {url}")
-        return 0
+    state = bgsvc.resolve_state(vault, MCP_KIND, host=host, port=port)
+    decided = _report_mcp_state(state, url)
+    if decided is not None:
+        return decided
 
     lock_path = vault / ".mcp-sse-start.lock"
     lock_fd = open(lock_path, "a+", encoding="utf-8")
@@ -110,10 +132,13 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
             import fcntl
 
             fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX)
-        # Another concurrent `mcp start` may have finished while we waited for the lock.
-        if _mcp_tcp_listening(host, port):
-            print(f"MCP HTTP already listening — {url}")
-            return 0
+        # Another concurrent `mcp start` may have finished while we waited.
+        state = bgsvc.resolve_state(vault, MCP_KIND, host=host, port=port)
+        decided = _report_mcp_state(state, url)
+        if decided is not None:
+            return decided
+        if state.status == "stale":
+            bgsvc.remove_record(vault, MCP_KIND)
 
         root = plugin_root()
         script = root / "scripts" / "llm_wiki.py"
@@ -159,6 +184,15 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
         deadline = time.monotonic() + MCP_START_TIMEOUT_SECONDS
         while time.monotonic() < deadline:
             if _mcp_tcp_listening(host, port):
+                try:
+                    bgsvc.write_record(
+                        vault,
+                        bgsvc.make_record(
+                            MCP_KIND, pid=proc.pid, host=host, port=port, vault=vault
+                        ),
+                    )
+                except OSError as e:
+                    print(f"Warning: could not record the MCP process: {e}", file=sys.stderr)
                 print(f"Started MCP HTTP in background — {url}")
                 print(f"Log: {log_path}")
                 return 0
