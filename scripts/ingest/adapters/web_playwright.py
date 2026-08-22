@@ -10,7 +10,7 @@ from lib.paths import raw_destination
 from lib.url_safety import validate_public_http_url
 
 from ingest.adapters.url import _strip_html
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 
 def _playwright_import_ok() -> bool:
@@ -28,10 +28,15 @@ class PlaywrightAdapter(Adapter):
         "requires: pip install playwright && playwright install chromium"
     )
 
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "integration_keys": [],
-        "notes": "Python playwright package; same raw/ markdown shape as url and firecrawl.",
-    }
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        setup_hint=(
+            "pip install playwright && playwright install chromium  |  "
+            "Optional: Playwright MCP in Cursor/Claude for interactive browsing "
+            "(separate from vault MCP)"
+        ),
+        requires=("playwright", "chromium"),
+        notes="Same raw/ markdown shape as url and firecrawl.",
+    )
 
     @classmethod
     def setup_checks(cls, cfg_slice: dict[str, Any]) -> list[str]:

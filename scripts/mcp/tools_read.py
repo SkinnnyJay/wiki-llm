@@ -13,6 +13,7 @@ from mcp.ctx import (
     cached_md_counts,
     get_cfg,
     get_search,
+    get_search_selection,
     mcp_cfg,
     metrics_recorder_for_read,
     no_vault,
@@ -38,11 +39,10 @@ def tool_wiki_status() -> dict[str, Any]:
     mcp_slice = get_cfg().get("mcp") or {}
     kg_cfg = get_cfg().get("knowledge_graph") or {}
     idx = get_search().index_status()
-    configured_sb = mcp_slice.get("search_backend", "fts5")
-    active_sb = idx.get("backend", "?")
-    fallback = (configured_sb == "chromadb" and active_sb == "grep") or (
-        configured_sb == "hybrid" and active_sb == "fts5"
-    )
+    selection = get_search_selection()
+    configured_sb = selection.requested if selection else mcp_slice.get("search_backend", "fts5")
+    active_sb = selection.active if selection else idx.get("backend", "?")
+    fallback = bool(selection and selection.fell_back)
     sw = storage_warnings(vault, get_cfg())
     out: dict[str, Any] = {
         "vault_path": str(vault),
@@ -61,6 +61,8 @@ def tool_wiki_status() -> dict[str, Any]:
 
 def tool_wiki_doctor() -> dict[str, Any]:
     """Run the same non-mutating checks as ``llm-wiki doctor``."""
+    if not vault_ok():
+        return no_vault()
     vault = require_vault()
     return doctor_report(vault)
 
@@ -228,6 +230,8 @@ def tool_wiki_find_related(page_path: str, limit: int = 5) -> dict[str, Any]:
 
 def tool_wiki_search_index_status() -> dict[str, Any]:
     """Show search index stats."""
+    if not vault_ok():
+        return no_vault()
     return get_search().index_status()
 
 def tool_wiki_check_duplicate(content: str = "", path: str = "") -> dict[str, Any]:

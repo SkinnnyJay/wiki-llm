@@ -34,7 +34,7 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -195,14 +195,16 @@ class PdfMineruAdapter(Adapter):
         "PDF → markdown via MinerU (OpenDataLab, AGPL, VLM+OCR, LaTeX/HTML tables)"
     )
 
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "notes": (
-            "Requires: python3 -m venv .venv-mineru && "
-            ".venv-mineru/bin/uv pip install 'mineru[all]'. "
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        setup_hint=(
+            "python3 -m venv .venv-mineru && .venv-mineru/bin/uv pip install 'mineru[all]'"
+        ),
+        requires=("mineru[all] (isolated .venv-mineru)",),
+        notes=(
             "Downloads ~2-4GB model weights on first run. No API key needed. "
             "See: https://github.com/opendatalab/MinerU"
         ),
-    }
+    )
 
     @classmethod
     def setup_checks(cls, cfg_slice: dict[str, Any]) -> list[str]:

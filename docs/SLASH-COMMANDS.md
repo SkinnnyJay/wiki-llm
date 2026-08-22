@@ -32,6 +32,7 @@ In **Claude Code**, each **`/llm-wiki:<name>`** slash command uses the **same pr
 | `/llm-wiki:integrations` | [`commands/integrations.md`](../commands/integrations.md) | Optional integrations (Firecrawl, Playwright, keys, adapters). |
 | `/llm-wiki:query` | [`commands/query.md`](../commands/query.md) | Answer from the wiki with citations; optional write-back to `wiki/`. |
 | `/llm-wiki:lint` | [`commands/lint.md`](../commands/lint.md) | Wiki health — orphans, gaps, contradictions (**wiki-lint**). |
+| `/llm-wiki:compile` | [`commands/compile.md`](../commands/compile.md) | Knowledge CI gates after a wiki merge — lint, claims, KG conflicts. |
 | `/llm-wiki:research` | [`commands/research.md`](../commands/research.md) | Ad-hoc topic research → `raw/` → `wiki/` (**wiki-research**). |
 | `/llm-wiki:research-loop` | [`commands/research-loop.md`](../commands/research-loop.md) | Batch tasks from `research-tasks.json` / YAML (**wiki-research-loop**). |
 | `/llm-wiki:build-og` | [`commands/build-og.md`](../commands/build-og.md) | Static viewer + `wiki-data.json` under `wiki/.og/` (`llm-wiki build-site`). |

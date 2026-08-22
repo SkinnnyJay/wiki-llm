@@ -23,6 +23,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from ingest import security as secscan
+from ingest.config import integration_config
 from ingest.registry import adapter_map, run_ingest
 from lib import git as vgit
 from lib.config_loader import load_config, resolve_storage_path, save_config
@@ -208,7 +209,7 @@ def cmd_stop_viewer_http(vault: Path) -> int:
 
 def cmd_sync_agent_docs(args: argparse.Namespace) -> int:
     """Regenerate AGENTS.md / rules from docs/AGENTS.shared.md (plugin repo only)."""
-    from sync_agent_docs import sync_agent_docs, verify_agent_docs
+    from lib.agent_docs import sync_agent_docs, verify_agent_docs
 
     root = plugin_root()
     if getattr(args, "check", False):
@@ -1012,24 +1013,25 @@ def _set_integration_key(env_var: str, key_value: str) -> None:
     os.environ[env_var] = key_value
 
 
-# Map adapter id → the env var name it uses (for the wizard)
-_INTEGRATION_ENV: dict[str, str] = {
-    "firecrawl": "FIRECRAWL_API_KEY",
-    "perplexity": "PERPLEXITY_API_KEY",
-    "hackernews": "",          # no key needed
-    "url": "",                 # no key needed
-    "youtube": "",             # no key needed
-    "twitter": "TWITTER_AUTH_TOKEN",
-    "brave": "BRAVE_SEARCH_API_KEY",
-}
+# Adapter metadata is owned by the adapter classes (Adapter.META). These two
+# dicts used to be a hand-maintained shadow copy of the same facts and had already
+# drifted: `pdf` declared ANTHROPIC_API_KEY but was missing here, so
+# `integrations set-key pdf` returned 1; `playwright` had a hint but no env entry.
+def _integration_env(adapter_id: str) -> str | None:
+    """Env var this adapter reads, or None when it needs no key."""
+    cls = adapter_map().get(adapter_id)
+    return cls.META.api_key_env if cls else None
 
-_INTEGRATION_HINT: dict[str, str] = {
-    "firecrawl": "Get key: https://firecrawl.dev/app/api-keys  |  Or: npm install -g firecrawl-cli && firecrawl login",
-    "playwright": "pip install playwright && playwright install chromium  |  Optional: Playwright MCP in Cursor/Claude for interactive browsing (separate from vault MCP)",
-    "perplexity": "Get key: https://www.perplexity.ai/settings/api",
-    "twitter": "Get auth_token cookie from browser DevTools → Application → Cookies → auth_token  |  Install: npm install -g @steipete/bird  |  Zero-config for public tweets (no token needed)",
-    "brave": "Get free key: https://api.search.brave.com  |  Modes: web | news | llm-context (RAG) | answers",
-}
+
+def _integration_hint(adapter_id: str) -> str:
+    cls = adapter_map().get(adapter_id)
+    if not cls:
+        return ""
+    return cls.META.setup_hint or cls.META.notes
+
+
+def _adapters_needing_keys() -> list[str]:
+    return sorted(i for i, c in adapter_map().items() if c.META.api_key_env)
 
 
 def cmd_integrations(args: argparse.Namespace) -> int:
@@ -1041,7 +1043,7 @@ def cmd_integrations(args: argparse.Namespace) -> int:
 
     if sub == "status":
         for cls in adapter_map().values():
-            slice_ = integrations.get(cls.id) or {}
+            slice_ = integration_config(cfg, cls.id)
             en = slice_.get("enabled", True) if cls.id in integrations else True
             warns = cls.setup_checks(slice_)
             w = "; ".join(warns) if warns else "ok"
@@ -1051,7 +1053,7 @@ def cmd_integrations(args: argparse.Namespace) -> int:
     if sub == "validate":
         bad = False
         for cls in adapter_map().values():
-            slice_ = integrations.get(cls.id) or {}
+            slice_ = integration_config(cfg, cls.id)
             for w in cls.setup_checks(slice_):
                 print(f"{cls.id}: {w}")
                 bad = True
@@ -1060,9 +1062,19 @@ def cmd_integrations(args: argparse.Namespace) -> int:
     if sub == "set-key":
         adapter_id = required_text(options.adapter, "adapter")
         key_value = required_text(options.key_value, "key_value")
-        env_var = _INTEGRATION_ENV.get(adapter_id)
+        if adapter_id not in adapter_map():
+            print(
+                f"Unknown adapter '{adapter_id}'. Known: {sorted(adapter_map())}",
+                file=sys.stderr,
+            )
+            return 1
+        env_var = _integration_env(adapter_id)
         if not env_var:
-            print(f"No env var known for '{adapter_id}'. Known: {[k for k,v in _INTEGRATION_ENV.items() if v]}")
+            print(
+                f"Adapter '{adapter_id}' needs no API key. "
+                f"Adapters that do: {_adapters_needing_keys()}",
+                file=sys.stderr,
+            )
             return 1
         try:
             _set_integration_key(env_var, key_value)
@@ -1090,13 +1102,13 @@ def cmd_integrations(args: argparse.Namespace) -> int:
             return 1
 
         for cls in sorted(adapter_map().values(), key=lambda c: c.id):
-            slice_ = integrations.get(cls.id) or {}
+            slice_ = integration_config(cfg, cls.id)
             warns = cls.setup_checks(slice_)
             status = f"{ok_mark()} ok" if not warns else f"{fail_mark()} " + warns[0]
-            env_var = _INTEGRATION_ENV.get(cls.id, "")
+            env_var = _integration_env(cls.id) or ""
             print(f"  {cls.id:14}  {status}")
             if warns and env_var:
-                hint = _INTEGRATION_HINT.get(cls.id, "")
+                hint = _integration_hint(cls.id)
                 if hint:
                     print(f"               {hint}")
                 raw_setting = settings_env.get(env_var, "")
@@ -1117,7 +1129,7 @@ def cmd_integrations(args: argparse.Namespace) -> int:
                     print(f"               {ok_mark()} Saved to ~/.claude/settings.json")
                     changed = True
             elif warns and not env_var:
-                hint = _INTEGRATION_HINT.get(cls.id, "")
+                hint = _integration_hint(cls.id)
                 if hint:
                     print(f"               {hint}")
             elif not warns:

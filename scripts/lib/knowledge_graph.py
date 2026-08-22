@@ -95,6 +95,21 @@ def _today() -> str:
     return datetime.now().strftime("%Y-%m-%d")
 
 
+
+def _fact_key_of(triple: dict[str, Any]) -> str:
+    """Fact key for a stored row, back-filling rows written before the split.
+
+    `id` used to be both the content hash of (s,p,o) and the row identity, so the
+    JSON store silently accumulated multiple rows sharing one `id` after an
+    invalidate-then-re-add. `fact_key` now addresses the fact; `id` stays for
+    backward compatibility with callers that echo it.
+    """
+    key = triple.get("fact_key")
+    if isinstance(key, str) and key:
+        return key
+    return str(triple.get("id") or "")
+
+
 class JSONFileKG:
     def __init__(self, vault: Path, cfg: dict[str, Any] | None = None):
         import threading
@@ -123,11 +138,12 @@ class JSONFileKG:
             tid = _triple_id(subject, predicate, object_)
 
             for t in data["triples"]:
-                if t.get("id") == tid and not t.get("valid_until"):
+                if _fact_key_of(t) == tid and not t.get("valid_until"):
                     return tid
 
             triple: dict[str, Any] = {
                 "id": tid,
+                "fact_key": tid,
                 "s": subject,
                 "p": predicate,
                 "o": object_,
@@ -186,7 +202,7 @@ class JSONFileKG:
             tid = _triple_id(subject, predicate, object_)
             found = False
             for t in data["triples"]:
-                if t.get("id") == tid and not t.get("valid_until"):
+                if _fact_key_of(t) == tid and not t.get("valid_until"):
                     t["valid_until"] = ended or _today()
                     found = True
             if found:
@@ -228,7 +244,9 @@ class JSONFileKG:
             data = _load_kg(self._path)
             added = 0
 
-            existing_ids = {t["id"] for t in data["triples"]}
+            existing_ids = {
+                _fact_key_of(t) for t in data["triples"] if not t.get("valid_until")
+            }
 
             wikilink_re = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
 

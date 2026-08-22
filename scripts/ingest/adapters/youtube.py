@@ -6,16 +6,16 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 
 class YoutubeAdapter(Adapter):
     id: ClassVar[str] = "youtube"
     label: ClassVar[str] = "YouTube transcript (install youtube-transcript-api)"
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "requires": ["pip package youtube-transcript-api"],
-        "notes": "Optional api_key_env if you wrap a paid transcript API later.",
-    }
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        requires=("youtube-transcript-api",),
+        notes="Optional api_key_env if you wrap a paid transcript API later.",
+    )
 
     def run(self, vault: Path, cfg: dict[str, Any], argv: list[str]) -> IngestResult:
         try:

@@ -29,7 +29,7 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 # ---------------------------------------------------------------------------
 # Dependency check
@@ -143,13 +143,14 @@ class PdfMarkitdownAdapter(Adapter):
         "PDF → markdown via MarkItDown (Microsoft, MIT, fast, digital PDFs only)"
     )
 
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "notes": (
-            "Requires: pip install 'markitdown[pdf]' (already in main venv). "
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        setup_hint="pip install 'markitdown[pdf]' (already in the main venv)",
+        requires=("markitdown[pdf]",),
+        notes=(
             "Extracts embedded text only — no OCR. Best for born-digital PDFs. "
             "See: https://github.com/microsoft/markitdown"
         ),
-    }
+    )
 
     @classmethod
     def setup_checks(cls, cfg_slice: dict[str, Any]) -> list[str]:

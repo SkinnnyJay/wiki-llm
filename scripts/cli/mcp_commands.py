@@ -30,6 +30,17 @@ MCP_START_POLL_INTERVAL_SECONDS = 0.15
 MCP_LOCK_RETRY_SECONDS = 0.05
 
 
+def mcp_port_of(args: argparse.Namespace) -> int | None:
+    """`mcp start --port N` (sub-parser) wins over `mcp --port N start` (parent)."""
+    return getattr(args, "mcp_start_port", None) or getattr(args, "mcp_port", None)
+
+
+def mcp_host_of(args: argparse.Namespace) -> str | None:
+    """`mcp start --host H` (sub-parser) wins over `mcp --host H start` (parent)."""
+    got = getattr(args, "mcp_start_host", None) or getattr(args, "mcp_host", None)
+    return str(got) if got else None
+
+
 def _mcp_tcp_listening(
     host: str,
     port: int,
@@ -70,10 +81,10 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
         return blocked
 
     mcp_cfg = cfg.get("mcp") or {}
-    port = getattr(args, "mcp_port", None)
+    port = mcp_port_of(args)
     if port is None:
         port = int(mcp_cfg.get("port") or DEFAULT_MCP_HTTP_PORT)
-    host = getattr(args, "mcp_host", None) or mcp_cfg.get("host") or "127.0.0.1"
+    host = mcp_host_of(args) or mcp_cfg.get("host") or "127.0.0.1"
     host = str(host)
 
     url = f"http://{host}:{port}/"
@@ -205,10 +216,10 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     if str(transport).lower() == "sse":
         from mcp_sse import run_sse_server
 
-        port = getattr(args, "mcp_port", None)
+        port = mcp_port_of(args)
         if port is None:
             port = int((cfg.get("mcp") or {}).get("port") or DEFAULT_MCP_HTTP_PORT)
-        host = getattr(args, "mcp_host", None) or (cfg.get("mcp") or {}).get("host") or "127.0.0.1"
+        host = mcp_host_of(args) or (cfg.get("mcp") or {}).get("host") or "127.0.0.1"
         run_sse_server(vault, port=int(port), host=str(host))
         return 0
     from mcp_server import main as mcp_main

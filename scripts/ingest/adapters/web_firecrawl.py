@@ -14,7 +14,7 @@ from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 from lib.url_safety import safe_fetch, validate_https_api_host, validate_public_http_url
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 _FIRECRAWL_API_HOSTS = frozenset({"api.firecrawl.dev"})
 
@@ -26,8 +26,14 @@ class FirecrawlAdapter(Adapter):
         "(requires FIRECRAWL_API_KEY)"
     )
 
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        api_key_env="FIRECRAWL_API_KEY",
+        setup_hint=(
+            "Get key: https://firecrawl.dev/app/api-keys  |  "
+            "Or: npm install -g firecrawl-cli && firecrawl login"
+        ),
+    )
     CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "api_key_env": "FIRECRAWL_API_KEY",
         "api_base_url": "https://api.firecrawl.dev",
         "prefer_cli": True,
     }

@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 # Public proxy API — no auth, works for any public tweet.
 _FXTW_API = "https://api.fxtwitter.com"
@@ -162,29 +162,32 @@ class TwitterAdapter(Adapter):
         "Fetch tweet/thread (bird CLI preferred, FxTwitter API fallback — "
         "zero config for public tweets)"
     )
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "api_key_env": "TWITTER_AUTH_TOKEN",
-        "prefer_cli": True,
-        "_notes": (
-            "Install bird: npm install -g @steipete/bird  "
-            "Auth: export TWITTER_AUTH_TOKEN=<token>  "
-            "FxTwitter API works zero-config for single public tweets."
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        api_key_env="TWITTER_AUTH_TOKEN",
+        setup_hint=(
+            "Get auth_token cookie from browser DevTools -> Application -> Cookies -> "
+            "auth_token  |  Install: npm install -g @steipete/bird  |  "
+            "Zero-config for public tweets (no token needed)"
         ),
+    )
+    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
+        "prefer_cli": True,
     }
 
     @classmethod
     def setup_checks(cls, cfg_slice: dict[str, Any]) -> list[str]:
         import os
 
+        env_name = cfg_slice.get("api_key_env") or cls.META.api_key_env or "TWITTER_AUTH_TOKEN"
         has_cli = bool(shutil.which("bird"))
-        has_token = bool(os.environ.get("TWITTER_AUTH_TOKEN"))
+        has_token = bool(os.environ.get(env_name))
         if not has_cli:
             return [
                 "Optional: npm install -g @steipete/bird for threads/search/timeline "
                 "(FxTwitter API works zero-config for basic public tweets)"
             ]
         if not has_token:
-            return ["Set TWITTER_AUTH_TOKEN to enable bird CLI auth (timeline/bookmarks require it)"]
+            return [f"Set {env_name} to enable bird CLI auth (timeline/bookmarks require it)"]
         return []
 
     def run(self, vault: Path, cfg: dict[str, Any], argv: list[str]) -> IngestResult:

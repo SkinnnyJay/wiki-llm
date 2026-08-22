@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -89,27 +90,24 @@ def test_fact_conflicts() -> None:
 def test_kg_add_fact_check(vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import cli.ops_commands as oc
 
-    class Args:
-        vault = str(vault)
-        kg_sub = "add"
-        subject = "Auth"
-        predicate = "uses"
-        object = "OAuth"
-        valid_from = None
-        source = None
+    # NB: use argparse.Namespace, not a local `class Args`. A class body does not
+    # close over the enclosing function's locals, so `vault = str(vault)` inside a
+    # class resolved `vault` to the module-global pytest fixture *function* and the
+    # test silently ran against a directory named after its repr.
+    def _add(obj: str) -> argparse.Namespace:
+        return argparse.Namespace(
+            vault=str(vault),
+            kg_sub="add",
+            subject="Auth",
+            predicate="uses",
+            object=obj,
+            valid_from=None,
+            source=None,
+            json_out=False,
+        )
 
-    assert oc.cmd_kg(Args()) == 0
-
-    class Args2:
-        vault = str(vault)
-        kg_sub = "add"
-        subject = "Auth"
-        predicate = "uses"
-        object = "SAML"
-        valid_from = None
-        source = None
-
-    assert oc.cmd_kg(Args2()) == 1
+    assert oc.cmd_kg(_add("OAuth")) == 0
+    assert oc.cmd_kg(_add("SAML")) == 1
 
 
 def test_compile_pipeline(vault: Path) -> None:

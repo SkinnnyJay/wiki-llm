@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 DEFAULT_MODEL = "claude-sonnet-4-5-20250929"
 DEFAULT_DPI = 300
@@ -184,13 +184,14 @@ class PdfVisionAdapter(Adapter):
     id: ClassVar[str] = "pdf"
     label: ClassVar[str] = "PDF → markdown via Claude Vision (Anthropic API)"
 
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "api_key_env": "ANTHROPIC_API_KEY",
-        "notes": (
-            "Requires: pip install pdf2image anthropic; brew install poppler (macOS). "
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        api_key_env="ANTHROPIC_API_KEY",
+        setup_hint=(
+            "pip install pdf2image anthropic; brew install poppler (macOS)  |  "
             "See skills/references/ingest-pdf.md"
         ),
-    }
+        requires=("pdf2image", "anthropic", "poppler"),
+    )
 
     @classmethod
     def setup_checks(cls, cfg_slice: dict[str, Any]) -> list[str]:

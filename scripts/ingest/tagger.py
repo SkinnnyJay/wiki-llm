@@ -53,11 +53,23 @@ def detect_tags(text: str, path: Path, cfg: dict[str, Any]) -> TagResult:
     return TagResult(tags=_normalise(tags), source="auto")
 
 
+class LlmTaggingUnavailable(RuntimeError):
+    """`ingestion_tagging.llm_detect` is on but no LLM tagger is implemented."""
+
+
 def detect_tags_llm(text: str, cfg: dict[str, Any]) -> list[str]:
-    """Call configured LLM for tag suggestions. Returns raw list."""
-    # Stub — full implementation requires LLM adapter integration.
-    # When ingestion_tagging.llm_detect is true, caller invokes this.
-    return []
+    """Suggest tags via an LLM. Not implemented yet — raises so the config knob
+    cannot silently do nothing.
+
+    `ingestion_tagging.llm_detect` ships in DEFAULTS and in both vault configs,
+    but nothing ever called this function, so enabling it produced no tags, no
+    warning, and no error. Callers should catch LlmTaggingUnavailable and degrade
+    to auto+manual tags with a visible message.
+    """
+    raise LlmTaggingUnavailable(
+        "ingestion_tagging.llm_detect is enabled but LLM tagging is not implemented; "
+        "falling back to auto + manual tags. Set it to false to silence this."
+    )
 
 
 def merge_tags(

@@ -7,16 +7,15 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 
 class FileAdapter(Adapter):
     id: ClassVar[str] = "file"
     label: ClassVar[str] = "Copy or read local file into raw/"
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "integration_keys": [],
-        "notes": "No API keys; enable in integrations.file if you use per-adapter gating.",
-    }
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        notes="No API keys; enable in integrations.file if you use per-adapter gating.",
+    )
 
     def run(self, vault: Path, cfg: dict[str, Any], argv: list[str]) -> IngestResult:
         p = ArgumentParser(prog="llm-wiki ingest file")

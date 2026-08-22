@@ -32,7 +32,7 @@ def cmd_check(args) -> int:
 
     if getattr(args, "plugin_repo", False):
         root = plugin_root()
-        from sync_agent_docs import verify_agent_docs
+        from lib.agent_docs import verify_agent_docs
 
         if verify_agent_docs(root, quiet=True) != 0:
             errs += 1

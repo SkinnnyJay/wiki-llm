@@ -192,9 +192,10 @@ class SetupArgs:
 
     @classmethod
     def from_namespace(cls, args: argparse.Namespace) -> SetupArgs:
+        # `setup --vault` (setup_vault) wins over the global `--vault`.
         return cls(
             root=_required_text(args, "root"),
-            vault=_optional_text(args, "vault"),
+            vault=_optional_text(args, "setup_vault") or _optional_text(args, "vault"),
             interactive=_required_bool(args, "interactive"),
             defaults=_required_bool(args, "defaults"),
         )

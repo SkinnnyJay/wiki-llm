@@ -15,7 +15,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 
 def test_verify_agent_docs_matches_shared():
-    from sync_agent_docs import verify_agent_docs
+    from lib.agent_docs import verify_agent_docs
 
     assert verify_agent_docs(REPO, quiet=True) == 0
 

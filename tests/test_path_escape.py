@@ -69,13 +69,11 @@ def test_grep_find_related_rejects_escape(vault: Path, tmp_path: Path) -> None:
 
 def _patch_mcp_vault(monkeypatch: pytest.MonkeyPatch, vault: Path, cfg: dict) -> None:
     """Point MCP runtime at a test vault (state lives in mcp.ctx)."""
-    import mcp_server as ms
     from mcp import ctx
 
+    # mcp.ctx is the single owner; mcp_server only proxies reads now.
     monkeypatch.setattr(ctx, "_vault", vault)
     monkeypatch.setattr(ctx, "_cfg", cfg)
-    monkeypatch.setattr(ms, "_vault", vault)
-    monkeypatch.setattr(ms, "_cfg", cfg)
 
 
 def test_mcp_check_duplicate_path_escape(vault: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

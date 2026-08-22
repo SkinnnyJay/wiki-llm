@@ -131,12 +131,13 @@ Network-heavy or niche keys are documented on each skill. Examples (not an exhau
 
 ## Session memory (`memory.enabled`)
 
-Session files live under **`raw/memory/`** (see **`memory.dir`** in `llm-wiki/config.json`). This is **not** configured via a dedicated env var — enable the feature in config and use hooks + **`llm-wiki memory …`**.
+Session files live under **`raw/memory/`** (see **`memory.dir`** in `llm-wiki/config.json`). The feature itself is enabled in config, not by an env var — use hooks + **`llm-wiki memory …`**. One env var does feed this path: **`LLM_WIKI_MESSAGE_PREVIEW`** (below).
 
 | Topic | Notes |
 |-------|--------|
 | **`memory recall` quality** | Uses the same search stack as the rest of the vault (**`mcp.search_backend`**: fts5 / grep / chromadb / hybrid). Keyword-heavy notes work well with **fts5**; vague or conceptual queries benefit from **chromadb** or **hybrid** (optional pip install). |
 | **Privacy / git** | If the vault is committed to git, **`raw/memory/*.md`** can be tracked like any other file. **Do not** store secrets, API keys, or private credentials in session notes — use gitignored tooling (e.g. `.claude/settings.local.json`) for keys instead. |
+| **`LLM_WIKI_MESSAGE_PREVIEW`** | Fallback text for **`llm-wiki memory log`** when neither **`--message-preview`** nor **`--message-preview-file`** is given. Read at `scripts/cli/ops_commands.py`. Hooks use it to pass the current turn's text without putting it on the command line. |
 | **`memory.max_sessions`** | When set to a **positive** integer, **`memory save`** and **`memory log`** automatically delete the **oldest** session files (by modification time) so the count stays at or below the cap. **`0`** means unlimited (no automatic deletion). |
 
 **Naming note:** Retrieval benchmark docs under **`docs/memory/benchmarks/`** are about **evaluation methodology** (LME, LoCoMo, etc.), not this session-memory feature — see that folder’s README.

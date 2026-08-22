@@ -49,11 +49,6 @@
       "default_count": 10,
       "_comment": "Brave Search API \u2014 best for RAG grounding. Modes: web | news | llm-context | answers. Free key: https://api.search.brave.com"
     },
-    "annas_archive": {
-      "enabled": false,
-      "api_key_env": "ANNAS_ARCHIVE_KEY",
-      "_comment": "Anna's Archive \u2014 fast ebook/paper downloads. Requires membership. https://annas-archive.org/account"
-    },
     "playwright": {
       "enabled": false,
       "_comment": "Headless Chromium fetch (pip install playwright && playwright install chromium). Same raw/ output shape as url/firecrawl."

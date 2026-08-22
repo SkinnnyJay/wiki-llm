@@ -15,19 +15,35 @@ permissions:
   contents: read
 
 jobs:
-  # Fail manual runs immediately when the secret is missing (no false-green skip).
-  require-secret-on-manual:
-    if: github.event_name == 'workflow_dispatch' && secrets.ANTHROPIC_API_KEY == ''
+  # `secrets` is NOT one of the contexts available to a job-level `if:` (only
+  # github, needs, vars, inputs). Referencing it there made this whole workflow
+  # fail to parse, so it never ran a single job. Read the secret through `env`,
+  # where it IS available, and publish the answer as a job output.
+  gate:
     runs-on: ubuntu-latest
+    outputs:
+      has-key: ${{ steps.probe.outputs.has-key }}
     steps:
-      - name: ANTHROPIC_API_KEY required
+      - id: probe
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          echo "workflow_dispatch requires repository secret ANTHROPIC_API_KEY" >&2
-          exit 1
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "has-key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-key=false" >> "$GITHUB_OUTPUT"
+            # A manual run that cannot possibly do work is a failure, not a skip.
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "workflow_dispatch requires repository secret ANTHROPIC_API_KEY" >&2
+              exit 1
+            fi
+            echo "ANTHROPIC_API_KEY absent - skill evals will be skipped." >&2
+          fi
 
   claude:
+    needs: gate
     # Skipped (not a green "passed without running") when the secret is absent.
-    if: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    if: needs.gate.outputs.has-key == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

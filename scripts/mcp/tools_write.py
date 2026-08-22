@@ -11,11 +11,12 @@ from lib.config_loader import load_config, save_config
 from lib.knowledge_graph import get_kg_backend
 from lib.metrics import get_metrics as factory_metrics
 from lib.paths import plugin_root
-from lib.search import get_search_backend
+from lib.search import select_search_backend
 
 from mcp.ctx import (
-    CONFIGURE_RESTART_KEYS,
+    configure_deny_description,
     configure_key_allowed,
+    configure_restart_required,
     get_cfg,
     get_search,
     mcp_cfg,
@@ -191,8 +192,7 @@ def tool_wiki_configure(key: str, value: str) -> dict[str, Any]:
             "success": False,
             "error": (
                 "Key not allowed by mcp.configure_allowlist "
-                "(empty allowlist denies mcp.*/security.*/storage.*/hooks.*, "
-                "memory.dir, benchmark path dirs)"
+                f"(empty allowlist denies {configure_deny_description()})"
             ),
             "key": key,
         }
@@ -212,14 +212,15 @@ def tool_wiki_configure(key: str, value: str) -> dict[str, Any]:
         save_config(vault, cfg)
         # Hot-reload in-process config so subsequent tools see the change.
         set_cfg(load_config(vault))
-        restart_required = key in CONFIGURE_RESTART_KEYS or key.startswith("mcp.sse_")
+        restart_required = configure_restart_required(key)
         # Refresh search/KG backends when relevant knobs change.
         if key.startswith("mcp.search") or key.startswith("knowledge_graph.") or key == "knowledge_graph":
             metrics = factory_metrics(vault, get_cfg())
             set_metrics(metrics)
-            search = get_search_backend(vault, get_cfg())
+            search, selection = select_search_backend(vault, get_cfg())
             search._metrics = metrics  # type: ignore[attr-defined]
-            set_search(search)
+            # Keep the stored selection in step, or wiki_status reports the old backend.
+            set_search(search, selection)
             kg = get_kg_backend(vault, get_cfg())
             kg._metrics = metrics  # type: ignore[attr-defined]
             set_kg(kg)

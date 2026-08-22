@@ -1,8 +1,10 @@
 """Shared MCP runtime state and vault helpers.
 
-Tool modules import from here. Tests that historically patched ``mcp_server._vault``
-should patch attributes on this module (or use ``mcp_server`` re-exports which
-alias the same names via ``mcp_server`` module-level assignment after initialize).
+This module is the single owner of MCP runtime state. ``mcp_server`` proxies reads
+of ``_vault``/``_cfg``/``_metrics``/``_search``/``_kg`` for backward compatibility
+but can no longer write them: it used to keep a writable copy synced in both
+directions, and the dispatch-time sync could revert a committed ``wiki_configure``.
+Patch attributes on *this* module.
 """
 from __future__ import annotations
 
@@ -19,35 +21,65 @@ from lib.knowledge_graph import get_kg_backend
 from lib.metrics import MetricsRecorder
 from lib.metrics import get_metrics as factory_metrics
 from lib.paths import resolve_vault
-from lib.search import get_search_backend
+from lib.search import BackendSelection, select_search_backend
 
 _vault: Path | None = None
 _cfg: dict[str, Any] = {}
 _metrics: Any = None
 _search: Any = None
 _kg: Any = None
+_search_selection: BackendSelection | None = None
 _state_lock = threading.RLock()
 
-_CONFIGURE_DENY_PREFIXES = (
+def _key_matches(rule: str, key: str) -> bool:
+    """A rule ending in '.' matches the namespace and its bare name; else exact.
+
+    The deny list used to be a prefix tuple *plus* a hand-written set repeating the
+    same five namespaces without their trailing dot. Editing one and not the other
+    silently opened a hole in a fail-closed allowlist.
+    """
+    if rule.endswith("."):
+        return key.startswith(rule) or key == rule[:-1]
+    return key == rule
+
+
+#: Namespaces and exact keys wiki_configure may never write. A trailing '.' means
+#: "this namespace and its bare name"; no trailing '.' means exact match only.
+_CONFIGURE_DENY_RULES: tuple[str, ...] = (
     "mcp.",
     "security.",
     "ingestion_security.",
     "storage.",
     "hooks.",
-)
-_CONFIGURE_DENY_EXACT = frozenset(
-    {
-        "mcp",
-        "security",
-        "ingestion_security",
-        "storage",
-        "hooks",
-        "memory.dir",
-        "benchmark.data_cache_dir",
-        "benchmark.results_dir",
-    }
+    "memory.dir",
+    "benchmark.data_cache_dir",
+    "benchmark.results_dir",
 )
 
+#: Keys whose new value only takes effect after the server restarts.
+_CONFIGURE_RESTART_RULES: tuple[str, ...] = (
+    "mcp.enabled",
+    "mcp.transport",
+    "mcp.port",
+    "mcp.host",
+    "mcp.sse_",  # sse_token, sse_require_loopback, sse_allow_empty_token
+)
+
+
+def configure_deny_description() -> str:
+    """Human-readable deny list, generated so the message cannot drift from the data."""
+    namespaces = [r[:-1] + ".*" for r in _CONFIGURE_DENY_RULES if r.endswith(".")]
+    exact = [r for r in _CONFIGURE_DENY_RULES if not r.endswith(".")]
+    return "/".join(namespaces) + ", " + ", ".join(exact)
+
+
+def configure_restart_required(key: str) -> bool:
+    """True when changing ``key`` needs a server restart to take effect."""
+    key = (key or "").strip()
+    return any(_key_matches(r, key) or key.startswith(r) for r in _CONFIGURE_RESTART_RULES)
+
+
+#: Backwards-compatible view; prefer configure_restart_required().
 CONFIGURE_RESTART_KEYS = frozenset(
     {
         "mcp.enabled",
@@ -56,6 +88,7 @@ CONFIGURE_RESTART_KEYS = frozenset(
         "mcp.host",
         "mcp.sse_token",
         "mcp.sse_require_loopback",
+        "mcp.sse_allow_empty_token",
     }
 )
 
@@ -89,16 +122,24 @@ def get_cfg() -> dict[str, Any]:
 
 def set_cfg(cfg: dict[str, Any]) -> None:
     global _cfg
-    _cfg = cfg
+    with _state_lock:
+        _cfg = cfg
 
 
 def get_search() -> Any:
     return _search
 
 
-def set_search(search: Any) -> None:
-    global _search
-    _search = search
+def set_search(search: Any, selection: BackendSelection | None = None) -> None:
+    global _search, _search_selection
+    with _state_lock:
+        _search = search
+        _search_selection = selection
+
+
+def get_search_selection() -> BackendSelection | None:
+    """Why the active backend is the one in use (None before initialize)."""
+    return _search_selection
 
 
 def get_kg() -> Any:
@@ -107,7 +148,8 @@ def get_kg() -> Any:
 
 def set_kg(kg: Any) -> None:
     global _kg
-    _kg = kg
+    with _state_lock:
+        _kg = kg
 
 
 def get_metrics() -> Any:
@@ -116,11 +158,12 @@ def get_metrics() -> Any:
 
 def set_metrics(metrics: Any) -> None:
     global _metrics
-    _metrics = metrics
-    if _search is not None:
-        _search._metrics = metrics  # type: ignore[attr-defined]
-    if _kg is not None:
-        _kg._metrics = metrics  # type: ignore[attr-defined]
+    with _state_lock:
+        _metrics = metrics
+        if _search is not None:
+            _search._metrics = metrics  # type: ignore[attr-defined]
+        if _kg is not None:
+            _kg._metrics = metrics  # type: ignore[attr-defined]
 
 
 def state_lock() -> threading.RLock:
@@ -134,21 +177,14 @@ def mcp_cfg() -> McpConfig:
 def configure_key_allowed(key: str, rules: list[Any]) -> bool:
     """Allowlist for wiki_configure (fail closed for trust/path knobs)."""
     key = (key or "").strip()
-    is_sensitive = key in _CONFIGURE_DENY_EXACT or any(
-        key.startswith(p) for p in _CONFIGURE_DENY_PREFIXES
-    )
+    is_sensitive = any(_key_matches(r, key) for r in _CONFIGURE_DENY_RULES)
     if not rules:
         return not is_sensitive
     for r in rules:
         if not isinstance(r, str):
             continue
         r = r.strip()
-        if not r:
-            continue
-        if r.endswith("."):
-            if key.startswith(r) or key == r[:-1]:
-                return True
-        elif key == r:
+        if r and _key_matches(r, key):
             return True
     return False
 
@@ -222,7 +258,7 @@ def init_runtime(
     vault_override: str | Path | None = None,
 ) -> Path:
     """Load vault config and backends into module state. Returns vault path."""
-    global _vault, _cfg, _metrics, _search, _kg
+    global _vault, _cfg, _metrics, _search, _kg, _search_selection
     override: str | None
     if vault is not None:
         override = str(vault)
@@ -230,12 +266,17 @@ def init_runtime(
         override = str(vault_override)
     else:
         override = None
-    _vault = resolve_vault(override=override)
-    os.environ["LLM_WIKI_VAULT"] = str(_vault.resolve())
-    _cfg = load_config(_vault)
-    _metrics = factory_metrics(_vault, _cfg)
-    _search = get_search_backend(_vault, _cfg)
-    _search._metrics = _metrics  # type: ignore[attr-defined]
-    _kg = get_kg_backend(_vault, _cfg)
-    _kg._metrics = _metrics  # type: ignore[attr-defined]
-    return _vault
+    vault_path = resolve_vault(override=override)
+    os.environ["LLM_WIKI_VAULT"] = str(vault_path.resolve())
+    cfg = load_config(vault_path)
+    metrics = factory_metrics(vault_path, cfg)
+    search, selection = select_search_backend(vault_path, cfg)
+    search._metrics = metrics  # type: ignore[attr-defined]
+    kg = get_kg_backend(vault_path, cfg)
+    kg._metrics = metrics  # type: ignore[attr-defined]
+    # Build everything first, then publish under the lock, so no reader can observe
+    # a refreshed _cfg next to a stale _search/_kg.
+    with _state_lock:
+        _vault, _cfg, _metrics, _search, _kg = vault_path, cfg, metrics, search, kg
+        _search_selection = selection
+    return vault_path

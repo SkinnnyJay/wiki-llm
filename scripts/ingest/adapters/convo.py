@@ -9,16 +9,15 @@ from typing import Any, ClassVar
 from lib.convo_miner import process_convo_file
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 
 class ConvoAdapter(Adapter):
     id: ClassVar[str] = "convo"
     label: ClassVar[str] = "Normalize chat export / transcript to markdown (exchange pairs)"
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "integration_keys": [],
-        "notes": "Enable integrations.convo in config.json to use.",
-    }
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        notes="Enable integrations.convo in config.json to use.",
+    )
 
     def run(self, vault: Path, cfg: dict[str, Any], argv: list[str]) -> IngestResult:
         p = ArgumentParser(prog="llm-wiki ingest convo")

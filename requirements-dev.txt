@@ -2,3 +2,5 @@
 pytest>=9,<10
 basedpyright>=1.39
 ruff>=0.16,<0.17
+# Workflow-contract tests parse .github/workflows/*.yml
+PyYAML>=6,<7

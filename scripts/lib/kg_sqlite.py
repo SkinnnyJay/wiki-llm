@@ -45,10 +45,18 @@ class SQLiteKG:
                 )
                 """
             )
+            # `id` is the content hash of (s,p,o). Making it the PRIMARY KEY meant an
+            # invalidated row kept occupying the key, so re-asserting a fact that had
+            # been invalidated — the documented correction workflow — raised
+            # IntegrityError. Row identity and fact identity are now separate:
+            # `fact_key` addresses the fact, and a partial unique index declares the
+            # real invariant (at most one *open* version per fact).
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS triples (
-                    id TEXT PRIMARY KEY,
+                    rowid_pk INTEGER PRIMARY KEY AUTOINCREMENT,
+                    id TEXT NOT NULL,
+                    fact_key TEXT NOT NULL,
                     s TEXT NOT NULL,
                     p TEXT NOT NULL,
                     o TEXT NOT NULL,
@@ -58,9 +66,50 @@ class SQLiteKG:
                 )
                 """
             )
+            self._migrate_legacy_triples(conn)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_s ON triples(s)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_o ON triples(o)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_valid ON triples(valid_from, valid_until)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_fact ON triples(fact_key)")
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_triples_active_fact "
+                "ON triples(fact_key) WHERE valid_until IS NULL"
+            )
+
+    @staticmethod
+    def _migrate_legacy_triples(conn: sqlite3.Connection) -> None:
+        """Upgrade a v1 store (``id TEXT PRIMARY KEY``, no ``fact_key``) in place.
+
+        CREATE TABLE IF NOT EXISTS never alters an existing table, so a store
+        created before the split keeps the old shape until we rewrite it. The KG is
+        derived data, but rebuilding is expensive, so copy rather than drop.
+        """
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(triples)").fetchall()}
+        if not cols or "fact_key" in cols:
+            return
+        conn.execute("ALTER TABLE triples RENAME TO triples_legacy_v1")
+        conn.execute(
+            """
+            CREATE TABLE triples (
+                rowid_pk INTEGER PRIMARY KEY AUTOINCREMENT,
+                id TEXT NOT NULL,
+                fact_key TEXT NOT NULL,
+                s TEXT NOT NULL,
+                p TEXT NOT NULL,
+                o TEXT NOT NULL,
+                valid_from TEXT,
+                valid_until TEXT,
+                source TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
+            SELECT id, id, s, p, o, valid_from, valid_until, source FROM triples_legacy_v1
+            """
+        )
+        conn.execute("DROP TABLE triples_legacy_v1")
 
     def add_triple(
         self,
@@ -84,17 +133,19 @@ class SQLiteKG:
         vf = valid_from or _today()
         with self._conn() as conn:
             row = conn.execute(
-                "SELECT id FROM triples WHERE id = ? AND valid_until IS NULL",
+                "SELECT id FROM triples WHERE fact_key = ? AND valid_until IS NULL",
                 (tid,),
             ).fetchone()
             if row:
                 return tid
+            # Safe after an invalidate: the expired row keeps its own rowid_pk and
+            # the partial unique index only constrains rows with valid_until IS NULL.
             conn.execute(
                 """
-                INSERT INTO triples (id, s, p, o, valid_from, valid_until, source)
-                VALUES (?, ?, ?, ?, ?, NULL, ?)
+                INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
+                VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
                 """,
-                (tid, subject, predicate, object_, vf, source),
+                (tid, tid, subject, predicate, object_, vf, source),
             )
             for entity in (subject, object_):
                 conn.execute(
@@ -159,7 +210,7 @@ class SQLiteKG:
         end = ended or _today()
         with self._conn() as conn:
             cur = conn.execute(
-                "UPDATE triples SET valid_until = ? WHERE id = ? AND valid_until IS NULL",
+                "UPDATE triples SET valid_until = ? WHERE fact_key = ? AND valid_until IS NULL",
                 (end, tid),
             )
             return cur.rowcount > 0
@@ -214,7 +265,12 @@ class SQLiteKG:
         today = _today()
 
         with self._conn() as conn:
-            existing = {r[0] for r in conn.execute("SELECT id FROM triples").fetchall()}
+            existing = {
+                r[0]
+                for r in conn.execute(
+                    "SELECT fact_key FROM triples WHERE valid_until IS NULL"
+                ).fetchall()
+            }
             for rel, text in _walk_vault_md(vault):
                 fm, body = _parse_frontmatter(text)
                 tags = _tags_for_file(fm)
@@ -226,10 +282,10 @@ class SQLiteKG:
                     if tid not in existing:
                         conn.execute(
                             """
-                            INSERT INTO triples (id, s, p, o, valid_from, valid_until, source)
-                            VALUES (?, ?, ?, ?, ?, NULL, ?)
+                            INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
+                            VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
                             """,
-                            (tid, page_name, "tagged", tag_c, today, rel),
+                            (tid, tid, page_name, "tagged", tag_c, today, rel),
                         )
                         conn.execute(
                             "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
@@ -250,10 +306,10 @@ class SQLiteKG:
                     if tid not in existing:
                         conn.execute(
                             """
-                            INSERT INTO triples (id, s, p, o, valid_from, valid_until, source)
-                            VALUES (?, ?, ?, ?, ?, NULL, ?)
+                            INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
+                            VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
                             """,
-                            (tid, page_name, "links_to", target, today, rel),
+                            (tid, tid, page_name, "links_to", target, today, rel),
                         )
                         conn.execute(
                             "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
@@ -278,10 +334,10 @@ class SQLiteKG:
                         if tid not in existing:
                             conn.execute(
                                 """
-                                INSERT INTO triples (id, s, p, o, valid_from, valid_until, source)
-                                VALUES (?, ?, ?, ?, ?, NULL, ?)
+                                INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
+                                VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
                                 """,
-                                (tid, page_name, "mentions", ent_c, today, rel),
+                                (tid, tid, page_name, "mentions", ent_c, today, rel),
                             )
                             conn.execute(
                                 "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",

@@ -112,8 +112,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     ps = sub.add_parser("setup", help="Scaffold vault from templates")
     ps.add_argument("--root", default=".", help="Project root containing llm-wiki/")
+    # Distinct dest: a sub-parser sharing the parent's `vault` dest would clobber
+    # the parent's parsed value with its own default on argparse copy-back, so
+    # `llm-wiki --vault PATH setup` silently lost PATH.
     ps.add_argument(
         "--vault",
+        dest="setup_vault",
         metavar="PATH",
         help="Vault directory (default: <root>/llm-wiki). Same as: llm-wiki --vault PATH setup …",
     )
@@ -129,7 +133,6 @@ def build_parser() -> argparse.ArgumentParser:
     pt.set_defaults(func=cmd_teardown)
 
     pb = sub.add_parser("build-site", help="Emit wiki-data.json + static viewer")
-    pb.add_argument("--alias-build-og", action="store_true", help=argparse.SUPPRESS)
     _add_build_site_args(pb)
     pb.set_defaults(func=cmd_build_site)
     pbo = sub.add_parser("build-og", help="Alias for build-site")
@@ -513,16 +516,20 @@ def build_parser() -> argparse.ArgumentParser:
         "start",
         help="Ensure HTTP MCP (--transport sse) is listening; start in background if needed",
     )
+    # Distinct dests: sharing `mcp_port`/`mcp_host` with the parent `pmcp` made
+    # argparse copy-back clobber the parent's value with None, so
+    # `llm-wiki mcp --port N start` silently fell back to the config default.
+    # Both orderings are supported; the sub-parser value wins (see mcp_port_of).
     pmcp_start.add_argument(
         "--port",
-        dest="mcp_port",
+        dest="mcp_start_port",
         type=port_number,
         default=None,
         help="Port (default: config mcp.port or 8891)",
     )
     pmcp_start.add_argument(
         "--host",
-        dest="mcp_host",
+        dest="mcp_start_host",
         default=None,
         help="Bind address (default: config mcp.host or 127.0.0.1)",
     )
@@ -738,7 +745,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--json",
         dest="benchmark_compare_json",
         action="store_true",
-        help="Same as default (JSON output)",
+        help="No-op: `benchmark compare` always emits JSON. Accepted for compatibility.",
     )
 
     pbench_analyze = pbench_sub.add_parser(

@@ -321,11 +321,11 @@ def memory_recall(
     )
     if not session_id:
         return raw[:limit]
-    stems = set()
-    for part in [p.strip() for p in session_id.split(",") if p.strip()]:
-        for p in _session_paths(memory_dir(vault, cfg)):
-            if fnmatch.fnmatch(p.stem, part) or p.stem == part:
-                stems.add(p.stem)
+    stems = {
+        p.stem
+        for p in _session_paths(memory_dir(vault, cfg))
+        if _match_session_filter(p.stem, session_id)
+    }
     out: list[SearchResult] = []
     for r in raw:
         for stem in stems:
@@ -349,22 +349,19 @@ def memory_prune(
     mem_root = memory_dir(vault, cfg)
     if not mem_root.is_dir():
         return {"deleted": [], "dry_run": dry_run}
-    paths = _resolve_sessions(vault, cfg, session_id=session_id, tag=tag)
-    if not paths:
-        paths = _session_paths(mem_root)
+    # _resolve_sessions already returns every session when no filter is given, and
+    # an empty list when a filter matched nothing. Never widen an empty match to
+    # "all sessions" — that turns a typo in --session-id into a full wipe.
+    pool = _resolve_sessions(vault, cfg, session_id=session_id, tag=tag)
     to_delete: list[Path] = []
     if older_than_days is not None:
         cutoff = datetime.datetime.now(datetime.timezone.utc).timestamp() - older_than_days * 86400
-        pool = _resolve_sessions(vault, cfg, session_id=session_id, tag=tag) or _session_paths(mem_root)
         to_delete = [p for p in pool if p.stat().st_mtime < cutoff]
     elif keep is not None and keep >= 0:
-        pool = _resolve_sessions(vault, cfg, session_id=session_id, tag=tag) or _session_paths(mem_root)
         newest_first = sorted(pool, key=lambda p: p.stat().st_mtime, reverse=True)
-        if len(newest_first) > keep:
-            keep_set = set(newest_first[:keep])
-            to_delete = [p for p in pool if p not in keep_set]
+        to_delete = newest_first[keep:]
     elif session_id or tag:
-        to_delete = list(paths)
+        to_delete = list(pool)
     else:
         raise ValueError("memory prune: specify --older-than, --keep, or --session-id / --tag")
     deleted: list[str] = []

@@ -819,7 +819,6 @@ class HybridSearchBackend:
     def index_status(self) -> dict[str, Any]:
         return {
             "backend": "hybrid",
-            "chromadb_available": True,
             "fts": self._fts.index_status(),
             "chromadb": self._chroma.index_status(),
         }
@@ -834,39 +833,74 @@ class HybridSearchBackend:
 # Factory
 # ---------------------------------------------------------------------------
 
-def get_search_backend(vault: Path, cfg: dict[str, Any]) -> SearchBackend:
+#: Where each Chroma-dependent backend degrades to when Chroma is unusable.
+FALLBACK_BACKEND: dict[str, str] = {"chromadb": "grep", "hybrid": "fts5"}
+
+VALID_BACKENDS: frozenset[str] = frozenset({"fts5", "grep", "chromadb", "hybrid"})
+
+
+@dataclass(frozen=True)
+class BackendSelection:
+    """Why the active search backend is the one you got.
+
+    The factory knew whether Chroma was missing, broken, or simply not asked for,
+    logged it, and then discarded it — returning only an object. Two other call
+    sites re-derived the answer from ``(configured, active)`` pairs and a third
+    from an ``importlib.util.find_spec`` probe, so `doctor` could report
+    "chromadb available" while the factory had already degraded to grep at runtime.
+    """
+
+    requested: str
+    active: str
+    fallback_reason: str | None = None
+
+    @property
+    def fell_back(self) -> bool:
+        return self.fallback_reason is not None
+
+
+def select_search_backend(
+    vault: Path, cfg: dict[str, Any]
+) -> tuple[SearchBackend, BackendSelection]:
+    """Build the configured backend and report what actually happened."""
     import logging
 
     log = logging.getLogger("llm_wiki.search")
     mcp = _mapping_or_empty(cfg.get("mcp"))
-    backend_name = mcp.get("search_backend", "fts5")
-    if backend_name == "chromadb":
-        try:
-            from lib.search_chromadb import ChromaDBSearchBackend
+    requested = str(mcp.get("search_backend", "fts5"))
 
-            return ChromaDBSearchBackend(vault, cfg)
-        except ImportError:
-            log.warning(
-                "chromadb not installed; falling back to grep search. Install: pip install chromadb"
-            )
-            return GrepSearchBackend(vault)
-        except Exception as e:
-            log.warning("ChromaDB init failed (%s); falling back to grep.", e)
-            return GrepSearchBackend(vault)
-    if backend_name == "hybrid":
+    if requested in ("chromadb", "hybrid"):
+        fallback = FALLBACK_BACKEND[requested]
         try:
             from lib.search_chromadb import ChromaDBSearchBackend
 
             chroma = ChromaDBSearchBackend(vault, cfg)
-            return HybridSearchBackend(vault, cfg, chroma)
         except ImportError:
             log.warning(
-                "chromadb not installed; hybrid search requires chromadb. Falling back to fts5. Install: pip install chromadb"
+                "chromadb not installed; %s falling back to %s. Install: pip install chromadb",
+                requested,
+                fallback,
             )
-            return FTS5SearchBackend(vault, cfg)
+            backend = GrepSearchBackend(vault) if fallback == "grep" else FTS5SearchBackend(vault, cfg)
+            return backend, BackendSelection(requested, fallback, "chromadb-not-installed")
         except Exception as e:
-            log.warning("ChromaDB init failed (%s); hybrid falling back to fts5.", e)
-            return FTS5SearchBackend(vault, cfg)
-    if backend_name == "fts5":
-        return FTS5SearchBackend(vault, cfg)
-    return GrepSearchBackend(vault)
+            log.warning("ChromaDB init failed (%s); %s falling back to %s.", e, requested, fallback)
+            backend = GrepSearchBackend(vault) if fallback == "grep" else FTS5SearchBackend(vault, cfg)
+            return backend, BackendSelection(requested, fallback, "chromadb-init-failed")
+        if requested == "chromadb":
+            return chroma, BackendSelection(requested, "chromadb")
+        return HybridSearchBackend(vault, cfg, chroma), BackendSelection(requested, "hybrid")
+
+    if requested == "fts5":
+        return FTS5SearchBackend(vault, cfg), BackendSelection(requested, "fts5")
+    if requested == "grep":
+        return GrepSearchBackend(vault), BackendSelection(requested, "grep")
+
+    # An unrecognised name silently became grep and was reported as "no fallback".
+    log.warning("unknown mcp.search_backend %r; using grep.", requested)
+    return GrepSearchBackend(vault), BackendSelection(requested, "grep", "unknown-backend")
+
+
+def get_search_backend(vault: Path, cfg: dict[str, Any]) -> SearchBackend:
+    """Backwards-compatible wrapper; prefer select_search_backend()."""
+    return select_search_backend(vault, cfg)[0]

@@ -10,7 +10,7 @@ from urllib.error import URLError
 from lib.paths import raw_destination
 from lib.url_safety import DEFAULT_MAX_BYTES, safe_fetch
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 
 def _strip_html(s: str) -> str:
@@ -23,10 +23,9 @@ def _strip_html(s: str) -> str:
 class UrlAdapter(Adapter):
     id: ClassVar[str] = "url"
     label: ClassVar[str] = "Fetch URL to markdown-ish text in raw/"
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "integration_keys": [],
-        "notes": "Stdlib urllib; respect robots.txt and site terms; set a polite User-Agent.",
-    }
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        notes="Stdlib urllib; respect robots.txt and site terms; set a polite User-Agent.",
+    )
 
     def run(self, vault: Path, cfg: dict[str, Any], argv: list[str]) -> IngestResult:
         p = ArgumentParser(prog="llm-wiki ingest url")

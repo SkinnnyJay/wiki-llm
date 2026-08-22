@@ -12,7 +12,7 @@ from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 from lib.url_safety import validate_https_api_host
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 _PERPLEXITY_API_HOSTS = frozenset({"api.perplexity.ai"})
 
@@ -21,8 +21,11 @@ class PerplexityAdapter(Adapter):
     id: ClassVar[str] = "perplexity"
     label: ClassVar[str] = "Research prompt via Perplexity Sonar API (PERPLEXITY_API_KEY)"
 
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        api_key_env="PERPLEXITY_API_KEY",
+        setup_hint="Get key: https://www.perplexity.ai/settings/api",
+    )
     CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "api_key_env": "PERPLEXITY_API_KEY",
         "model": "sonar",
     }
 

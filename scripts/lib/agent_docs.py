@@ -7,7 +7,7 @@ From repo root, run:
 
 or:
 
-  python3 scripts/sync_agent_docs.py
+  python3 scripts/llm_wiki.py sync-agent-docs
 
 Updates:
   - rules/llm-wiki.mdc (Cursor rule body after YAML frontmatter)
@@ -129,7 +129,7 @@ def sync_agent_docs(repo: Path) -> int:
 
 
 def main() -> None:
-    repo = Path(__file__).resolve().parents[1]
+    repo = Path(__file__).resolve().parents[2]
     raise SystemExit(sync_agent_docs(repo))
 
 

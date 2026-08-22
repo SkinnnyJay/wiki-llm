@@ -10,9 +10,9 @@ from typing import Any
 
 from lib.config_loader import DEFAULTS, merge_missing_defaults, save_config
 from lib.paths import plugin_root
+from lib.search import FALLBACK_BACKEND, VALID_BACKENDS
 
 _SECRET_PARTS = ("secret", "token", "password", "api_key", "key_env")
-_VALID_BACKENDS = {"fts5", "grep", "chromadb", "hybrid"}
 
 
 def _check(name: str, status: str, message: str, **extra: Any) -> dict[str, Any]:
@@ -131,10 +131,10 @@ def doctor_report(vault: Path, *, fix: bool = False) -> dict[str, Any]:
             )
         )
         backend = mcp.get("search_backend", DEFAULTS["mcp"]["search_backend"])
-        if backend not in _VALID_BACKENDS:
+        if backend not in VALID_BACKENDS:
             checks.append(_check("search_backend", "error", f"unsupported backend: {backend!r}"))
-        elif backend in {"chromadb", "hybrid"} and importlib.util.find_spec("chromadb") is None:
-            fallback = "grep" if backend == "chromadb" else "fts5"
+        elif backend in FALLBACK_BACKEND and importlib.util.find_spec("chromadb") is None:
+            fallback = FALLBACK_BACKEND[backend]
             checks.append(
                 _check(
                     "search_backend",

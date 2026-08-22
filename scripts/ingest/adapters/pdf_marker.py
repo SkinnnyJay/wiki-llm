@@ -29,7 +29,7 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -277,14 +277,17 @@ class PdfMarkerAdapter(Adapter):
     id: ClassVar[str] = "pdf-marker"
     label: ClassVar[str] = "PDF → markdown via Marker/Surya OCR (free, local; optional LLM boost)"
 
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "notes": (
-            "Requires: python3 -m venv .venv-marker && .venv-marker/bin/pip install marker-pdf. "
-            "Downloads ~1.5GB model weights on first run. No API key needed for basic OCR. "
-            "Pass --use-llm to enable LLM-enhanced accuracy (Claude by default). "
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        setup_hint=(
+            "python3 -m venv .venv-marker && .venv-marker/bin/pip install marker-pdf  |  "
             "See skills/references/ingest-pdf-marker.md"
         ),
-    }
+        requires=("marker-pdf (isolated .venv-marker)",),
+        notes=(
+            "Downloads ~1.5GB model weights on first run. No API key needed for basic OCR. "
+            "Pass --use-llm to enable LLM-enhanced accuracy (Claude by default)."
+        ),
+    )
 
     @classmethod
     def setup_checks(cls, cfg_slice: dict[str, Any]) -> list[str]:

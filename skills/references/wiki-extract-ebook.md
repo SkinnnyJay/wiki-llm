@@ -105,8 +105,8 @@ python3 scripts/.tmp/extract_pdf.py /path/to/paper.pdf /tmp/paper-extracted.txt
 ### PDF (marker adapter — best for academic papers)
 
 ```bash
-# If marker is installed and configured in llm-wiki:
-llm-wiki ingest marker /path/to/paper.pdf \
+# Requires the isolated .venv-marker setup — see skills/references/ingest-pdf-marker.md
+llm-wiki ingest pdf-marker /path/to/paper.pdf \
   --out academic/<year>/<slug>.md
 ```
 

@@ -344,3 +344,39 @@ def skill_eval_runner(request: Any) -> Any:
     if backend == "claude":
         return request.getfixturevalue("claude_runner")
     pytest.skip(f"Unknown SKILL_EVAL_BACKEND={backend!r} (use codex or claude)")
+
+
+# ---------------------------------------------------------------------------
+# Repo-root pollution guard
+# ---------------------------------------------------------------------------
+# A test that shells out (or builds an args object) with a bogus `--vault` makes
+# the CLI resolve a path relative to the repo root and create it on first write.
+# That is how 45 directories named `<pytest_fixture(<function vault at 0x…>)>`
+# accumulated unnoticed: their only content is `.kg.json`, which is gitignored,
+# and git does not track empty directories, so `git status` stayed clean.
+_ROOT_SNAPSHOT_IGNORE = {
+    ".pytest_cache",
+    ".ruff_cache",
+    "__pycache__",
+    ".coverage",
+}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _no_repo_root_pollution() -> Any:
+    def _snapshot() -> set[str]:
+        try:
+            return {p.name for p in REPO.iterdir()} - _ROOT_SNAPSHOT_IGNORE
+        except OSError:  # pragma: no cover - repo root always readable in CI
+            return set()
+
+    before = _snapshot()
+    yield
+    created = sorted(_snapshot() - before)
+    if created:
+        raise AssertionError(
+            "tests created entries in the repo root: "
+            + ", ".join(repr(c) for c in created)
+            + " — a test is resolving a path against the repo root "
+            "(usually a bogus or unresolved --vault)."
+        )

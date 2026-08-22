@@ -131,7 +131,7 @@ Chain-of-thought prompting improves multi-step reasoning (Wei et al., 2022 — `
 | arXiv API returns no results | Try broader query; remove category filter |
 | DOI redirect loop | Try `https://unpaywall.org/<DOI>` for open-access version |
 | Semantic Scholar rate limit (429) | Wait 60s; S2 public API allows ~100 req/5min |
-| PDF only (no HTML) | Use `llm-wiki ingest marker <PDF_PATH>` if marker is installed |
+| PDF only (no HTML) | Use `llm-wiki ingest pdf-marker <PDF_PATH>` (see `skills/references/ingest-pdf-marker.md`) |
 
 ---
 

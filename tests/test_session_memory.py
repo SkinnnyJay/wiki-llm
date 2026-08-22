@@ -135,3 +135,72 @@ def test_raw_validate_skips_memory(tmp_path: Path) -> None:
     args = type("Args", (), {"vault": str(v), "path": "memory/sess.md", "autofix": False})()
     code = lw.cmd_raw_validate(args)
     assert code == 0
+
+
+def _seed(vault: Path, cfg: dict, names: list[str], tag: str = "work") -> None:
+    for n in names:
+        mem.memory_save(vault, cfg, n, summary=f"summary {n}", tags=[tag])
+
+
+def test_prune_non_matching_session_id_deletes_nothing(vault: Path) -> None:
+    """A filter that matches nothing must not widen to 'all sessions'."""
+    cfg = json.loads((vault / "config.json").read_text())
+    _seed(vault, cfg, ["sess-a", "sess-b", "sess-c"])
+    out = mem.memory_prune(vault, cfg, session_id="sess-typo-nomatch")
+    assert out["deleted"] == []
+    assert len(list(mem.memory_dir(vault, cfg).glob("*.md"))) == 3
+
+
+def test_prune_non_matching_tag_with_keep_deletes_nothing(vault: Path) -> None:
+    cfg = json.loads((vault / "config.json").read_text())
+    _seed(vault, cfg, ["sess-a", "sess-b", "sess-c"])
+    out = mem.memory_prune(vault, cfg, tag="no-such-tag", keep=1)
+    assert out["deleted"] == []
+    assert len(list(mem.memory_dir(vault, cfg).glob("*.md"))) == 3
+
+
+def test_prune_glob_deletes_only_matching(vault: Path) -> None:
+    cfg = json.loads((vault / "config.json").read_text())
+    _seed(vault, cfg, ["sess-a", "sess-b", "other-c"])
+    out = mem.memory_prune(vault, cfg, session_id="sess-*")
+    assert sorted(Path(p).stem for p in out["deleted"]) == ["sess-a", "sess-b"]
+    remaining = sorted(p.stem for p in mem.memory_dir(vault, cfg).glob("*.md"))
+    assert remaining == ["other-c"]
+
+
+def test_prune_keep_retains_newest_of_filtered_pool(vault: Path) -> None:
+    cfg = json.loads((vault / "config.json").read_text())
+    _seed(vault, cfg, ["sess-a", "sess-b", "sess-c"])
+    root = mem.memory_dir(vault, cfg)
+    for i, n in enumerate(["sess-a", "sess-b", "sess-c"]):
+        os.utime(root / f"{n}.md", (1_700_000_000 + i, 1_700_000_000 + i))
+    out = mem.memory_prune(vault, cfg, keep=1)
+    assert sorted(Path(p).stem for p in out["deleted"]) == ["sess-a", "sess-b"]
+    assert [p.stem for p in root.glob("*.md")] == ["sess-c"]
+
+
+def test_prune_dry_run_reports_without_unlinking(vault: Path) -> None:
+    cfg = json.loads((vault / "config.json").read_text())
+    _seed(vault, cfg, ["sess-a", "sess-b"])
+    out = mem.memory_prune(vault, cfg, session_id="sess-*", dry_run=True)
+    assert out["dry_run"] is True
+    assert len(out["deleted"]) == 2
+    assert len(list(mem.memory_dir(vault, cfg).glob("*.md"))) == 2
+
+
+def test_prune_requires_a_selector(vault: Path) -> None:
+    cfg = json.loads((vault / "config.json").read_text())
+    _seed(vault, cfg, ["sess-a"])
+    with pytest.raises(ValueError):
+        mem.memory_prune(vault, cfg)
+
+
+def test_recall_csv_filter_matches_multiple_stems(vault: Path) -> None:
+    cfg = json.loads((vault / "config.json").read_text())
+    mem.memory_save(vault, cfg, "sess-alpha", summary="alpha widget notes")
+    mem.memory_save(vault, cfg, "sess-beta", summary="beta widget notes")
+    mem.memory_save(vault, cfg, "other-one", summary="other widget notes")
+    hits = mem.memory_recall(vault, cfg, "widget", session_id="sess-alpha,sess-b*", limit=10)
+    stems = {r.path.split("/")[-1].removesuffix(".md") for r in hits}
+    assert stems <= {"sess-alpha", "sess-beta"}
+    assert "other-one" not in stems

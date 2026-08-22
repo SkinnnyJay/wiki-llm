@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 _BRAVE_API = "https://api.search.brave.com/res/v1"
 
@@ -134,11 +134,16 @@ class BraveSearchAdapter(Adapter):
     label: ClassVar[str] = (
         "Brave Search API — web/news/llm-context/answers modes (BRAVE_SEARCH_API_KEY)"
     )
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        api_key_env="BRAVE_SEARCH_API_KEY",
+        setup_hint=(
+            "Get free key: https://api.search.brave.com  |  "
+            "Modes: web | news | llm-context (RAG) | answers"
+        ),
+    )
     CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "api_key_env": "BRAVE_SEARCH_API_KEY",
         "default_mode": "llm-context",
         "default_count": 10,
-        "_notes": "Get free key: https://api.search.brave.com  Modes: web | news | llm-context | answers",
     }
 
     @classmethod

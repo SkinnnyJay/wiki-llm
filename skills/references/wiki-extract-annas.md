@@ -146,7 +146,7 @@ Once downloaded, pass to **wiki-extract-ebook**:
 python3 scripts/.tmp/extract_epub.py /tmp/annas-<md5>.epub raw/books/<slug>/full.md
 
 # For PDF:
-llm-wiki ingest marker /tmp/annas-<md5>.pdf --out books/<slug>/full.md
+llm-wiki ingest pdf-marker /tmp/annas-<md5>.pdf --out books/<slug>/full.md
 # Or PyMuPDF:
 python3 scripts/.tmp/extract_pdf.py /tmp/annas-<md5>.pdf /tmp/extracted.txt
 ```

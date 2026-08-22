@@ -125,48 +125,24 @@ def _parse_args() -> argparse.Namespace:
     return args
 
 
-# Compatibility aliases — same objects as mcp.ctx (tests may patch either).
-_vault = _ctx._vault
-_cfg = _ctx._cfg
-_metrics = _ctx._metrics
-_search = _ctx._search
-_kg = _ctx._kg
+# ``mcp.ctx`` is the single owner of runtime state. This module used to keep a
+# writable *copy* of the five globals plus bidirectional sync helpers, and
+# ``_sync_aliases_to_ctx()`` ran at dispatch time without holding ``state_lock``.
+# Under the threaded SSE server that let a request thread write a pre-configure
+# snapshot back over a ``wiki_configure`` that had already committed and returned
+# success. Reads are still proxied for compatibility; writes are gone.
+_MIRRORED_STATE = ("_vault", "_cfg", "_metrics", "_search", "_kg")
 
 
-def _sync_aliases_from_ctx() -> None:
-    global _vault, _cfg, _metrics, _search, _kg
-    _vault = _ctx._vault
-    _cfg = _ctx._cfg
-    _metrics = _ctx._metrics
-    _search = _ctx._search
-    _kg = _ctx._kg
-
-
-def _sync_aliases_to_ctx() -> None:
-    """Push mcp_server aliases into ctx (for tests that patch this module)."""
-    _ctx._vault = _vault
-    _ctx._cfg = _cfg
-    _ctx._metrics = _metrics
-    _ctx._search = _search
-    _ctx._kg = _kg
+def __getattr__(name: str) -> Any:
+    """Read-only view of ctx state for legacy ``mcp_server._vault``-style access."""
+    if name in _MIRRORED_STATE:
+        return getattr(_ctx, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _require_vault() -> Path:
     return _ctx.require_vault()
-
-
-def _no_vault() -> dict[str, Any]:
-    return _ctx.no_vault()
-
-
-def _vault_ok() -> bool:
-    _sync_aliases_to_ctx()
-    return _ctx.vault_ok()
-
-
-def _mcp_cfg() -> Any:
-    _sync_aliases_to_ctx()
-    return _ctx.mcp_cfg()
 
 
 def initialize(
@@ -180,7 +156,6 @@ def initialize(
     non-zero exit behavior.
     """
     if _ctx._vault is not None and (vault is None or _ctx._vault.resolve() == vault.resolve()):
-        _sync_aliases_from_ctx()
         return mcp_enabled(_ctx._cfg)
 
     if vault is not None:
@@ -188,14 +163,12 @@ def initialize(
     else:
         args = _parse_args()
         _ctx.init_runtime(vault_override=args.vault)
-    _sync_aliases_from_ctx()
     return mcp_enabled(_ctx._cfg)
 
 
 def set_metrics(metrics: Any) -> None:
     """Replace the active metrics recorder (primarily for embedding and tests)."""
     _ctx.set_metrics(metrics)
-    _sync_aliases_from_ctx()
 
 
 def build_active_tools(
@@ -208,7 +181,6 @@ def build_active_tools(
 
 
 def get_active_tools() -> dict[str, dict[str, Any]]:
-    _sync_aliases_to_ctx()
     return build_active_tools(_ctx._cfg, TOOLS)
 
 
@@ -355,7 +327,6 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
 
         _t0 = time.monotonic()
         try:
-            _sync_aliases_to_ctx()
             result = active[tool_name]["handler"](**tool_args)
             _elapsed = round((time.monotonic() - _t0) * 1000, 1)
             metrics = _ctx.get_metrics()

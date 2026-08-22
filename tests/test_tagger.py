@@ -75,3 +75,61 @@ def test_rebuild_tag_index(tmp_path):
     data = json.loads((raw / ".tags.json").read_text())
     assert len(data["auth"]) == 2
     assert len(data["billing"]) == 1
+
+
+def test_llm_detect_knob_is_not_silently_inert(tmp_path, capsys):
+    """`ingestion_tagging.llm_detect` shipped in DEFAULTS and both vault configs
+    but nothing ever called detect_tags_llm, so enabling it did nothing at all —
+    no tags, no warning, no error."""
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    _sys.path.insert(0, str(_Path(__file__).parent.parent / "scripts"))
+    from lib.ingest_finish import post_ingest
+
+    vault = tmp_path / "v"
+    (vault / "raw").mkdir(parents=True)
+    (vault / "wiki").mkdir()
+    cfg = {
+        "ingestion_security": {"enabled": False},
+        "ingestion_dedup": {"enabled": False},
+        "ingestion_tagging": {"enabled": True, "auto_detect": True, "llm_detect": True},
+    }
+    md = vault / "raw" / "doc.md"
+    md.write_text("# Doc\n\nbody\n", encoding="utf-8")
+    assert post_ingest(vault, cfg, md) == 0
+    err = capsys.readouterr().err
+    assert "llm_detect" in err and "not implemented" in err
+
+
+def test_llm_detect_off_produces_no_warning(tmp_path, capsys):
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    _sys.path.insert(0, str(_Path(__file__).parent.parent / "scripts"))
+    from lib.ingest_finish import post_ingest
+
+    vault = tmp_path / "v"
+    (vault / "raw").mkdir(parents=True)
+    (vault / "wiki").mkdir()
+    cfg = {
+        "ingestion_security": {"enabled": False},
+        "ingestion_dedup": {"enabled": False},
+        "ingestion_tagging": {"enabled": True, "auto_detect": True, "llm_detect": False},
+    }
+    md = vault / "raw" / "doc.md"
+    md.write_text("# Doc\n\nbody\n", encoding="utf-8")
+    assert post_ingest(vault, cfg, md) == 0
+    assert "llm_detect" not in capsys.readouterr().err
+
+
+def test_detect_tags_llm_raises_rather_than_returning_empty():
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    _sys.path.insert(0, str(_Path(__file__).parent.parent / "scripts"))
+    import pytest as _pytest
+    from ingest.tagger import LlmTaggingUnavailable, detect_tags_llm
+
+    with _pytest.raises(LlmTaggingUnavailable):
+        detect_tags_llm("body", {})

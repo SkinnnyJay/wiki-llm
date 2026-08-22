@@ -139,3 +139,76 @@ def test_post_ingest_skips_kg_when_auto_update_off(tmp_path, capsys):
     md.write_text("# Solo\n\n[[x]]\n", encoding="utf-8")
     assert post_ingest(vault, cfg, md) == 0
     assert "KG: auto-update" not in capsys.readouterr().out
+
+
+def test_security_key_absent_when_scanning_disabled(tmp_path):
+    """A disabled scanner must not stamp an affirmative 'low_risk' provenance claim.
+
+    Six agent-facing prompts read llm_wiki_security.prompt_injection as a trust
+    signal, so 'absent' must mean 'unscanned', never 'scanned and clean'.
+    """
+    from lib.ingest_finish import post_ingest
+
+    vault, cfg = _make_vault(tmp_path)
+    cfg["ingestion_security"]["enabled"] = False
+    md = vault / "raw" / "unscanned.md"
+    md.write_text("# Unscanned\n\nbody\n", encoding="utf-8")
+    assert post_ingest(vault, cfg, md) == 0
+    text = md.read_text()
+    assert "llm_wiki_security" not in text
+    assert "low_risk" not in text
+    # the stages that DID run still report
+    assert "llm_wiki_content_hash:" in text
+    assert "llm_wiki_tags:" in text
+
+
+def test_content_hash_key_absent_when_dedup_disabled(tmp_path):
+    from lib.ingest_finish import post_ingest
+
+    vault, cfg = _make_vault(tmp_path)
+    cfg["ingestion_dedup"]["enabled"] = False
+    md = vault / "raw" / "nohash.md"
+    md.write_text("# No hash\n\nbody\n", encoding="utf-8")
+    assert post_ingest(vault, cfg, md) == 0
+    text = md.read_text()
+    assert "llm_wiki_content_hash" not in text
+
+
+def test_tag_keys_absent_when_tagging_disabled(tmp_path):
+    from lib.ingest_finish import post_ingest
+
+    vault, cfg = _make_vault(tmp_path)
+    cfg["ingestion_tagging"]["enabled"] = False
+    md = vault / "raw" / "notags.md"
+    md.write_text("# No tags\n\nbody\n", encoding="utf-8")
+    assert post_ingest(vault, cfg, md) == 0
+    text = md.read_text()
+    assert "llm_wiki_tags" not in text
+    assert "llm_wiki_tags_source" not in text
+
+
+def test_all_stages_disabled_leaves_body_untouched(tmp_path):
+    from lib.ingest_finish import post_ingest
+
+    vault, cfg = _make_vault(tmp_path)
+    cfg["ingestion_security"]["enabled"] = False
+    cfg["ingestion_dedup"]["enabled"] = False
+    cfg["ingestion_tagging"]["enabled"] = False
+    md = vault / "raw" / "plain.md"
+    original = "# Plain\n\nbody\n"
+    md.write_text(original, encoding="utf-8")
+    assert post_ingest(vault, cfg, md) == 0
+    assert md.read_text() == original
+
+
+def test_hash_written_when_dedup_enabled_is_indexable(tmp_path):
+    """An empty hash value could never match dedup's own ^llm_wiki_content_hash:\\s*(\\S+)."""
+    import re
+
+    from lib.ingest_finish import post_ingest
+
+    vault, cfg = _make_vault(tmp_path)
+    md = vault / "raw" / "indexed.md"
+    md.write_text("# Indexed\n\nbody\n", encoding="utf-8")
+    assert post_ingest(vault, cfg, md) == 0
+    assert re.search(r"^llm_wiki_content_hash:\s*(\S+)", md.read_text(), re.M)

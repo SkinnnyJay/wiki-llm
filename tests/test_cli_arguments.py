@@ -451,3 +451,57 @@ def test_parser_rejects_invalid_scalar_contracts(command: list[str]) -> None:
         parser.parse_args(command)
 
     assert exc_info.value.code == 2
+
+
+class TestParserDestCollisions:
+    """A sub-parser sharing a parent's dest clobbers it on argparse copy-back."""
+
+    def test_global_vault_survives_setup_subparser(self) -> None:
+        from cli.arguments import SetupArgs
+
+        ns = build_parser().parse_args(["--vault", "/X", "setup"])
+        assert SetupArgs.from_namespace(ns).vault == "/X"
+
+    def test_setup_vault_flag_still_works(self) -> None:
+        from cli.arguments import SetupArgs
+
+        ns = build_parser().parse_args(["setup", "--vault", "/X"])
+        assert SetupArgs.from_namespace(ns).vault == "/X"
+
+    def test_setup_vault_wins_over_global(self) -> None:
+        from cli.arguments import SetupArgs
+
+        ns = build_parser().parse_args(["--vault", "/A", "setup", "--vault", "/B"])
+        assert SetupArgs.from_namespace(ns).vault == "/B"
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["mcp", "--port", "9000", "start"],
+            ["mcp", "start", "--port", "9000"],
+            ["mcp", "--port", "9000"],
+        ],
+    )
+    def test_mcp_port_resolves_in_either_position(self, argv: list[str]) -> None:
+        from cli.mcp_commands import mcp_port_of
+
+        assert mcp_port_of(build_parser().parse_args(argv)) == 9000
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["mcp", "--host", "0.0.0.0", "start"],
+            ["mcp", "start", "--host", "0.0.0.0"],
+        ],
+    )
+    def test_mcp_host_resolves_in_either_position(self, argv: list[str]) -> None:
+        from cli.mcp_commands import mcp_host_of
+
+        assert mcp_host_of(build_parser().parse_args(argv)) == "0.0.0.0"
+
+    def test_mcp_port_absent_is_none(self) -> None:
+        from cli.mcp_commands import mcp_host_of, mcp_port_of
+
+        ns = build_parser().parse_args(["mcp", "start"])
+        assert mcp_port_of(ns) is None
+        assert mcp_host_of(ns) is None

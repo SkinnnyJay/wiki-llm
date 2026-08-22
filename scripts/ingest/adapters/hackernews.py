@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 
-from ingest.base import Adapter, IngestResult
+from ingest.base import Adapter, AdapterMeta, IngestResult
 
 HN_API = "https://hacker-news.firebaseio.com/v0"
 _ITEM_URL = re.compile(r"https?://news\.ycombinator\.com/item\?id=(\d+)", re.IGNORECASE)
@@ -55,15 +55,14 @@ def _get_json(url: str) -> Any:
 class HackerNewsAdapter(Adapter):
     id: ClassVar[str] = "hackernews"
     label: ClassVar[str] = "Fetch HN top stories or one item (id/URL) via Firebase API"
-    CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {
-        "integration_keys": [],
-        "notes": (
+    META: ClassVar[AdapterMeta] = AdapterMeta(
+        notes=(
             "Uses https://hacker-news.firebaseio.com/v0/ (no API key). "
             "topstories.json is the top ~500 story ids by rank — not identical to the visible "
             "front page order on news.ycombinator.com. "
             "--depth comments issues many sequential HTTP requests; expect tens of seconds."
         ),
-    }
+    )
 
     def run(self, vault: Path, cfg: dict[str, Any], argv: list[str]) -> IngestResult:
         p = ArgumentParser(prog="llm-wiki ingest hackernews")

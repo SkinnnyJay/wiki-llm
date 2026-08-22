@@ -21,11 +21,19 @@ from lib.hooks import maybe_play_sound
 
 def _build_llm_wiki_frontmatter(
     security: dict[str, Any] | None,
-    tags: list[str],
-    tags_source: str,
-    hash_str: str,
+    tags: list[str] | None,
+    tags_source: str | None,
+    hash_str: str | None,
 ) -> str:
-    """Render merged llm_wiki_* YAML block. If security is None, omit llm_wiki_security (sidecar mode)."""
+    """Render the merged ``llm_wiki_*`` block, emitting only stages that actually ran.
+
+    ``None`` means exactly one thing for every stage: the stage did not run, so
+    emit no key. Previously ``security`` was pre-seeded with a fabricated
+    ``low_risk`` result, so a vault with ``ingestion_security.enabled = false``
+    stamped an affirmative "scanned and clean" provenance claim onto content that
+    was never scanned — a claim six agent-facing prompts read as a trust signal.
+    ``hash_str`` and ``tags_source`` had the same problem via ``""`` and ``"auto"``.
+    """
     lines: list[str] = []
     if security is not None:
         lines.extend(
@@ -35,18 +43,21 @@ def _build_llm_wiki_frontmatter(
                 f"  signals: {json.dumps(security['signals'])}",
             ]
         )
-    lines.extend(
-        [
-            f"llm_wiki_tags: {json.dumps(tags)}",
-            f"llm_wiki_tags_source: {tags_source!r}",
-            f"llm_wiki_content_hash: {hash_str}",
-        ]
-    )
+    if tags is not None:
+        lines.append(f"llm_wiki_tags: {json.dumps(tags)}")
+        lines.append(f"llm_wiki_tags_source: {tags_source!r}")
+    if hash_str is not None:
+        lines.append(f"llm_wiki_content_hash: {hash_str}")
+    if not lines:
+        return ""
     return "---\n" + "\n".join(lines) + "\n---\n\n"
 
 
 def _inject_merged_frontmatter(clean_body: str, fm_block: str) -> str:
     """Prepend merged llm_wiki frontmatter, preserving any existing author frontmatter."""
+    if not fm_block:
+        # Every stage disabled — leave the body exactly as ingested.
+        return clean_body
     if clean_body.startswith("---\n"):
         # Existing author frontmatter — insert llm_wiki block after it
         end = clean_body.find("\n---", 3)
@@ -87,7 +98,7 @@ def post_ingest(
     sec_cfg = cfg.get("ingestion_security") or {}
     dedup_cfg = cfg.get("ingestion_dedup") or {}
     tag_cfg = cfg.get("ingestion_tagging") or {}
-    hash_str = ""
+    hash_str: str | None = None
     if dedup_cfg.get("enabled", True):
         hash_str = content_hash(clean_body)
 
@@ -106,7 +117,8 @@ def post_ingest(
                 return 2
 
     # Step 4 — security scan (pure text, no file I/O)
-    security_result: dict[str, Any] | None = {"prompt_injection": "low_risk", "signals": []}
+    # None until a scan actually runs; also None in sidecar mode (key omitted either way).
+    security_result: dict[str, Any] | None = None
     write_security_to_frontmatter = sec_cfg.get("log_to_raw_frontmatter", True)
     if force_security or sec_cfg.get("enabled", False):
         scan = secscan.scan_text(clean_body)
@@ -130,8 +142,8 @@ def post_ingest(
             security_result = None  # omit llm_wiki_security from merged FM
 
     # Step 5 — tag detection
-    tags: list[str] = []
-    tags_source = "auto"
+    tags: list[str] | None = None
+    tags_source: str | None = None
     if tag_cfg.get("enabled", True):
         try:
             tag_path = output_path.relative_to(vault)
@@ -139,10 +151,18 @@ def post_ingest(
             tag_path = output_path
         auto_result = detect_tags(clean_body, tag_path, cfg) if tag_cfg.get("auto_detect", True) else None
         auto_tags = auto_result.tags if auto_result else []
+        llm_tags: list[str] = []
+        if tag_cfg.get("llm_detect", False):
+            from ingest.tagger import LlmTaggingUnavailable, detect_tags_llm
+
+            try:
+                llm_tags = detect_tags_llm(clean_body, cfg)
+            except LlmTaggingUnavailable as exc:
+                print(f"TAGGING: {exc}", file=sys.stderr)
         merged = merge_tags(
             auto=auto_tags,
             manual=manual_tags or [],
-            llm=[],  # LLM-suggested tags are not wired through post_ingest (only auto + manual)
+            llm=llm_tags,
         )
         tags = merged.tags
         tags_source = merged.source
