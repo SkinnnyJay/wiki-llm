@@ -117,3 +117,26 @@ def test_title_with_yaml_special_characters_is_quoted_safely():
     fm = doc.split("---")[1]
     line = [ln for ln in fm.splitlines() if ln.startswith("hn_title:")][0]
     assert line == 'hn_title: "He said: \\"no\\" — really"'
+
+
+def test_interleaved_tag_and_entity_reassembles_as_literal_text():
+    """Document real behavior: an inline tag interleaved with an escaped
+    sequence can reassemble on unescape into tag-looking text. This is
+    acceptable because these files are plain-text evidence, never rendered
+    as HTML, and fixing it would destroy legitimate markup discussion."""
+    item = {"children": [
+        {"id": 1, "author": "b", "text": '&lt;<a href="http://e.com">l</a>b&gt;',
+         "children": [{"id": 2, "author": "c", "text": "reply", "children": []}]}
+    ]}
+    doc = build_discussion_document(STORY, item)
+    assert "<lb>" in doc
+
+
+def test_article_document_ok_but_empty_extraction():
+    """When fetch succeeds (ok status) but extraction finds nothing
+    (video page, SPA shell, etc.), the fallback message must not claim
+    retrieval failed."""
+    doc = build_article_document(STORY, "<p></p>", {}, "ok")
+    assert "no readable text could be extracted" in doc
+    assert "fetch status: ok" in doc
+    assert "was not retrieved" not in doc
