@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from lib.raw_markdown import validate_raw_markdown  # conftest puts scripts/ on sys.path
+
 from benchmarks.hn.documents import (
     build_article_document,
     build_discussion_document,
     sanitize_raw_body,
 )
-from lib.raw_markdown import validate_raw_markdown  # conftest puts scripts/ on sys.path
 
 STORY = {
     "objectID": "49402741",
