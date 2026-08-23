@@ -137,10 +137,6 @@ EXTRA_COST_NOTICES: tuple[tuple[str, str], ...] = (
 )
 
 
-def tier_for_item(markers: object) -> list[Tier]:
-    """Tiers whose marker appears in *markers* (any container supporting ``in``)."""
-    return [t for t in TIERS if t.marker in markers]  # type: ignore[operator]
-
 
 def gate_tier(tier: Tier, env: Mapping[str, str] | None = None) -> tuple[str, str] | None:
     """Decide whether a test carrying *tier*'s marker may run.

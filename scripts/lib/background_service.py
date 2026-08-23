@@ -25,7 +25,7 @@ import subprocess
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 RECORD_VERSION = 2
 IDENTITY_TOKEN_BYTES = 24
@@ -228,10 +228,3 @@ def describe(state: ServiceState) -> str:
 def legacy_files_present(*paths: Path) -> bool:
     return any(p.exists() for p in paths)
 
-
-def as_dict(state: ServiceState) -> dict[str, Any]:
-    return {
-        "status": state.status,
-        "detail": state.detail,
-        "record": asdict(state.record) if state.record else None,
-    }
