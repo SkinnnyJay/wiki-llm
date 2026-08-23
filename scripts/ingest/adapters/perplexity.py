@@ -11,6 +11,7 @@ from lib.paths import raw_destination
 from lib.url_safety import safe_request, validate_https_api_host
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.emit import RawEmission, emit_raw
 
 _PERPLEXITY_API_HOSTS = frozenset({"api.perplexity.ai"})
 
@@ -102,6 +103,8 @@ class PerplexityAdapter(Adapter):
 
         stem = (ns.out and ns.out.stem) or "perplexity-query"
         dest = raw_destination(vault, ns.out or Path(f"research/{stem}.md"))
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text("".join(lines), encoding="utf-8")
-        return IngestResult(dest, f"Wrote {dest.relative_to(vault)}")
+        return emit_raw(
+            vault,
+            dest.relative_to(vault / "raw"),
+            RawEmission(body="".join(lines), source=str(prompt), backend="perplexity-api"),
+        )

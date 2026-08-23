@@ -13,6 +13,7 @@ from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.emit import RawEmission, emit_raw
 
 _BRAVE_API = "https://api.search.brave.com/res/v1"
 
@@ -226,6 +227,8 @@ class BraveSearchAdapter(Adapter):
         slug = query.lower().replace(" ", "_")[:50]
         default_out = Path(f"research/brave_{mode}_{slug}.md")
         dest = raw_destination(vault, ns.out or default_out)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(md, encoding="utf-8")
-        return IngestResult(dest, f"Wrote {dest.relative_to(vault)}")
+        return emit_raw(
+            vault,
+            dest.relative_to(vault / "raw"),
+            RawEmission(body=md, source=str(ns.query), backend="brave-api"),
+        )

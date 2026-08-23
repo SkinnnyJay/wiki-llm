@@ -11,6 +11,7 @@ from lib.url_safety import validate_public_http_url
 
 from ingest.adapters.url import _strip_html
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.emit import RawEmission, emit_raw
 
 
 def _playwright_import_ok() -> bool:
@@ -97,6 +98,8 @@ class PlaywrightAdapter(Adapter):
             slug = urlparse(ns.url).netloc.replace(":", "_") + ".md"
             dest = raw_destination(vault, Path("playwright") / slug)
 
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(md, encoding="utf-8")
-        return IngestResult(dest, f"Wrote {dest.relative_to(vault)}")
+        return emit_raw(
+            vault,
+            dest.relative_to(vault / "raw"),
+            RawEmission(body=md, source=str(ns.url), backend="playwright"),
+        )

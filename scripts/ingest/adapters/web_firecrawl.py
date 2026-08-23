@@ -8,8 +8,8 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 
-from lib.paths import raw_destination
 from lib.url_safety import (
     safe_fetch,
     safe_request,
@@ -18,6 +18,7 @@ from lib.url_safety import (
 )
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.emit import RawEmission, emit_raw
 
 _FIRECRAWL_API_HOSTS = frozenset({"api.firecrawl.dev"})
 
@@ -69,15 +70,33 @@ class FirecrawlAdapter(Adapter):
         prefer_cli = slice_.get("prefer_cli", True)
         has_cli = bool(shutil.which("firecrawl"))
 
+        degraded: str | None = None
         if prefer_cli and has_cli:
+            backend = "firecrawl-cli"
             md = self._fetch_via_cli(ns.url)
         else:
-            md = self._fetch_via_api(ns.url, slice_)
+            backend = "firecrawl-api"
+            md, degraded = self._fetch_via_api(ns.url, slice_)
 
-        dest = raw_destination(vault, ns.out or Path("firecrawl/page.md"))
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(f"# {ns.url}\n\n{md}\n", encoding="utf-8")
-        return IngestResult(dest, f"Wrote {dest.relative_to(vault)}")
+        if ns.out:
+            rel = Path(ns.out)
+        else:
+            # A fixed `firecrawl/page.md` meant every --out-less ingest overwrote
+            # the previous one, and post_ingest then re-pointed the dedup index at
+            # only the latest body. Slug the host like url/playwright do.
+            slug = urlparse(ns.url).netloc.replace(":", "_") or "page"
+            rel = Path("firecrawl") / f"{slug}.md"
+
+        return emit_raw(
+            vault,
+            rel,
+            RawEmission(
+                body=f"# {ns.url}\n\n{md}\n",
+                source=ns.url,
+                backend=backend,
+                degraded=degraded,
+            ),
+        )
 
     def _fetch_via_cli(self, url: str) -> str:
         """Use the locally installed firecrawl CLI to scrape a URL."""
@@ -107,7 +126,7 @@ class FirecrawlAdapter(Adapter):
                 pass
         return output
 
-    def _fetch_via_api(self, url: str, slice_: dict[str, Any]) -> str:
+    def _fetch_via_api(self, url: str, slice_: dict[str, Any]) -> tuple[str, str | None]:
         """Fall back to the Firecrawl REST API when CLI is unavailable."""
         env_name = slice_.get("api_key_env") or "FIRECRAWL_API_KEY"
         api_key = os.environ.get(env_name)
@@ -138,4 +157,9 @@ class FirecrawlAdapter(Adapter):
             data = json.loads(body.decode())
         except (HTTPError, URLError) as e:
             raise SystemExit(f"Firecrawl API request failed: {e}") from e
-        return data.get("data", {}).get("markdown") or json.dumps(data, indent=2)
+        markdown = (data.get("data") or {}).get("markdown")
+        if markdown:
+            return markdown, None
+        # Keep the payload (it is often the API's error object) but stop calling
+        # it a successful scrape.
+        return json.dumps(data, indent=2), "firecrawl API returned no markdown field"

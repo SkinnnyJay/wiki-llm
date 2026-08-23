@@ -7,6 +7,7 @@ from typing import Any, ClassVar
 from lib.paths import raw_destination
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.emit import RawEmission, emit_raw
 
 
 class YoutubeAdapter(Adapter):
@@ -39,6 +40,8 @@ class YoutubeAdapter(Adapter):
         text = "\n".join(f"{x['text']}" for x in tr)
         md = f"# YouTube transcript\n\nVideo: `{vid}`\n\n---\n\n{text}\n"
         dest = raw_destination(vault, ns.out or Path(f"youtube/{vid}.md"))
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(md, encoding="utf-8")
-        return IngestResult(dest, f"Wrote {dest.relative_to(vault)}")
+        return emit_raw(
+            vault,
+            dest.relative_to(vault / "raw"),
+            RawEmission(body=md, source=str(ns.url), backend="youtube-transcript"),
+        )

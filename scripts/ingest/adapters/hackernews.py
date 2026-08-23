@@ -14,6 +14,7 @@ from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.emit import RawEmission, emit_raw
 
 HN_API = "https://hacker-news.firebaseio.com/v0"
 _ITEM_URL = re.compile(r"https?://news\.ycombinator\.com/item\?id=(\d+)", re.IGNORECASE)
@@ -150,6 +151,8 @@ class HackerNewsAdapter(Adapter):
                     who = c.get("by") or "?"
                     lines.append(f"- **{who}:** {text}\n\n")
         dest = raw_destination(vault, ns.out)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text("\n".join(lines), encoding="utf-8")
-        return IngestResult(dest, f"Wrote {dest.relative_to(vault)}")
+        return emit_raw(
+            vault,
+            dest.relative_to(vault / "raw"),
+            RawEmission(body="\n".join(lines), source=str("hacker-news"), backend="hn-firebase"),
+        )

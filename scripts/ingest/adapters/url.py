@@ -11,6 +11,7 @@ from lib.paths import raw_destination
 from lib.url_safety import DEFAULT_MAX_BYTES, safe_fetch
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.emit import RawEmission, emit_raw
 
 
 def _strip_html(s: str) -> str:
@@ -49,11 +50,18 @@ class UrlAdapter(Adapter):
 
             slug = urlparse(final_url).netloc.replace(":", "_") + ".md"
             dest = raw_destination(vault, Path("url") / slug)
-        dest.parent.mkdir(parents=True, exist_ok=True)
+        degraded: str | None = None
         if "html" in ct.lower():
             text = _strip_html(body)
+            if not text.strip():
+                # web_playwright already guarded this; url wrote a header-only
+                # document and reported plain success.
+                degraded = "no text extracted after HTML strip (page may be empty or blocked)"
             md = f"# Source\n\nURL: {final_url}\n\n---\n\n{text}\n"
         else:
             md = f"# Source\n\nURL: {final_url}\n\n---\n\n{body}\n"
-        dest.write_text(md, encoding="utf-8")
-        return IngestResult(dest, f"Wrote {dest.relative_to(vault)}")
+        return emit_raw(
+            vault,
+            dest.relative_to(vault / "raw"),
+            RawEmission(body=md, source=str(final_url), backend="urllib", degraded=degraded),
+        )
