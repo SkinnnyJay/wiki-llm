@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import re
 import time
 from datetime import datetime
 from pathlib import Path
@@ -237,75 +236,32 @@ class JSONFileKG:
         }
 
     def rebuild(self, vault: Path) -> dict[str, Any]:
-        """Rebuild KG from vault files: extract entities from wikilinks + frontmatter tags."""
-        from lib.search import _parse_frontmatter, _tags_for_file, _walk_vault_md
+        """Persist every fact the vault yields. Extraction lives in kg_extract."""
+        from lib.kg_extract import iter_vault_facts
 
         with self._lock:
             data = _load_kg(self._path)
             added = 0
-
-            existing_ids = {
+            # Keyed on ACTIVE facts: an expired row must not block re-assertion,
+            # or rebuild could never restore something a user had invalidated.
+            existing = {
                 _fact_key_of(t) for t in data["triples"] if not t.get("valid_until")
             }
+            today = _today()
 
-            wikilink_re = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
-
-            from lib.entity_aliases import canonicalize_entity
-
-            for rel, text in _walk_vault_md(vault):
-                fm, body = _parse_frontmatter(text)
-                tags = _tags_for_file(fm)
-                page_name = canonicalize_entity(Path(rel).stem, self._cfg)
-
-                for tag in tags:
-                    tag_c = canonicalize_entity(str(tag), self._cfg)
-                    tid = _triple_id(page_name, "tagged", tag_c)
-                    if tid not in existing_ids:
-                        data["triples"].append({
-                            "id": tid, "s": page_name, "p": "tagged", "o": tag_c,
-                            "valid_from": _today(), "source": rel,
-                        })
-                        existing_ids.add(tid)
-                        added += 1
-                    for entity in (page_name, tag_c):
-                        if entity not in data["entities"]:
-                            data["entities"][entity] = {"first_seen": _today()}
-
-                for m in wikilink_re.finditer(body):
-                    target = canonicalize_entity(m.group(1).strip(), self._cfg)
-                    if not target:
-                        continue
-                    tid = _triple_id(page_name, "links_to", target)
-                    if tid not in existing_ids:
-                        data["triples"].append({
-                            "id": tid, "s": page_name, "p": "links_to", "o": target,
-                            "valid_from": _today(), "source": rel,
-                        })
-                        existing_ids.add(tid)
-                        added += 1
-                    for entity in (page_name, target):
-                        if entity not in data["entities"]:
-                            data["entities"][entity] = {"first_seen": _today()}
-
-                kg_cfg = (self._cfg.get("knowledge_graph") or {}) if self._cfg else {}
-                if kg_cfg.get("entity_detection", True):
-                    from lib.entity_detector import extract_entities
-
-                    for ent in extract_entities(body, cfg=self._cfg or {}):
-                        ent_c = canonicalize_entity(ent, self._cfg)
-                        if ent_c == page_name:
-                            continue
-                        tid = _triple_id(page_name, "mentions", ent_c)
-                        if tid not in existing_ids:
-                            data["triples"].append({
-                                "id": tid, "s": page_name, "p": "mentions", "o": ent_c,
-                                "valid_from": _today(), "source": rel,
-                            })
-                            existing_ids.add(tid)
-                            added += 1
-                        for e2 in (page_name, ent_c):
-                            if e2 not in data["entities"]:
-                                data["entities"][e2] = {"first_seen": _today()}
+            for fact in iter_vault_facts(vault, self._cfg):
+                tid = _triple_id(fact.s, fact.p, fact.o)
+                if tid not in existing:
+                    data["triples"].append({
+                        "id": tid, "fact_key": tid,
+                        "s": fact.s, "p": fact.p, "o": fact.o,
+                        "valid_from": today, "source": fact.source,
+                    })
+                    existing.add(tid)
+                    added += 1
+                for entity in (fact.s, fact.o):
+                    if entity not in data["entities"]:
+                        data["entities"][entity] = {"first_seen": today}
 
             _save_kg(self._path, data)
             return {"added": added, "total_triples": len(data["triples"]), "entities": len(data["entities"])}

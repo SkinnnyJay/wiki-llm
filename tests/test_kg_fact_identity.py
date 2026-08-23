@@ -112,3 +112,65 @@ def test_legacy_v1_store_is_migrated_in_place(tmp_path: Path) -> None:
     kg.invalidate("Alice", "works_at", "Acme")
     kg.add_triple("Alice", "works_at", "Acme")
     assert len([r for r in kg.all_triples() if not r.get("valid_until")]) == 2
+
+
+class TestSharedExtraction:
+    """Extraction is backend-independent; only persistence differs.
+
+    `JSONFileKG.rebuild` and `SQLiteKG.rebuild` were the same ~155-line algorithm
+    written twice, and had already drifted: the JSON copy registered entities on
+    every encounter while the SQLite copy registered them only when the triple was
+    new, so `stats()["entities"]` disagreed after a second rebuild of an unchanged
+    vault.
+    """
+
+    CFG = {"knowledge_graph": {"entity_detection": False}}
+
+    def _seed(self, root: Path) -> Path:
+        (root / "wiki").mkdir(parents=True)
+        (root / "wiki" / "topic.md").write_text(
+            "---\ntags: auth, oauth\n---\n# Topic\n\nSee [[other]] and [[third]].\n",
+            encoding="utf-8",
+        )
+        (root / "wiki" / "other.md").write_text(
+            "---\ntags: auth\n---\n# Other\n\nSee [[topic]].\n", encoding="utf-8"
+        )
+        (root / "wiki" / "third.md").write_text("# Third\n", encoding="utf-8")
+        return root
+
+    def test_extractor_yields_the_expected_facts(self, tmp_path: Path) -> None:
+        from lib.kg_extract import iter_vault_facts
+
+        v = self._seed(tmp_path / "v")
+        facts = {(f.s, f.p, f.o) for f in iter_vault_facts(v, self.CFG)}
+        assert ("topic", "tagged", "auth") in facts
+        assert ("topic", "links_to", "other") in facts
+        assert ("other", "links_to", "topic") in facts
+
+    def test_backends_agree_on_facts_and_entities(self, tmp_path: Path) -> None:
+        a = self._seed(tmp_path / "a")
+        b = self._seed(tmp_path / "b")
+        kj, ks = JSONFileKG(a, self.CFG), SQLiteKG(b, self.CFG)
+        kj.rebuild(a)
+        ks.rebuild(b)
+        fj = {(t["s"], t["p"], t["o"]) for t in kj.all_triples()}
+        fs = {(t["s"], t["p"], t["o"]) for t in ks.all_triples()}
+        assert fj == fs
+        assert kj.stats()["entities"] == ks.stats()["entities"]
+
+    @pytest.mark.parametrize("kind,cls", BACKENDS, ids=[b[0] for b in BACKENDS])
+    def test_second_rebuild_adds_nothing(self, kind, cls, tmp_path: Path) -> None:
+        v = self._seed(tmp_path / kind)
+        kg = cls(v, self.CFG)
+        first = kg.rebuild(v)
+        entities_after_first = kg.stats()["entities"]
+        second = kg.rebuild(v)
+        assert first["added"] > 0
+        assert second["added"] == 0
+        assert kg.stats()["entities"] == entities_after_first
+
+    def test_neither_backend_reimplements_the_walk(self) -> None:
+        for name in ("knowledge_graph.py", "kg_sqlite.py"):
+            src = (REPO / "scripts" / "lib" / name).read_text(encoding="utf-8")
+            assert "_walk_vault_md" not in src, f"{name} still walks the vault itself"
+            assert "iter_vault_facts" in src, f"{name} does not use the shared extractor"

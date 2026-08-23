@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import re
 import sqlite3
 import time
 from datetime import datetime
@@ -10,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from lib.config_loader import resolve_storage_path
-from lib.search import _parse_frontmatter, _tags_for_file, _walk_vault_md
 
 
 def _triple_id(s: str, p: str, o: str) -> str:
@@ -258,97 +256,40 @@ class SQLiteKG:
         }
 
     def rebuild(self, vault: Path) -> dict[str, Any]:
-        from lib.entity_aliases import canonicalize_entity
+        """Persist every fact the vault yields. Extraction lives in kg_extract."""
+        from lib.kg_extract import iter_vault_facts
 
-        wikilink_re = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
         added = 0
         today = _today()
 
         with self._conn() as conn:
+            # Active facts only: an expired row must not block re-assertion.
             existing = {
                 r[0]
                 for r in conn.execute(
                     "SELECT fact_key FROM triples WHERE valid_until IS NULL"
                 ).fetchall()
             }
-            for rel, text in _walk_vault_md(vault):
-                fm, body = _parse_frontmatter(text)
-                tags = _tags_for_file(fm)
-                page_name = canonicalize_entity(Path(rel).stem, self._cfg)
-
-                for tag in tags:
-                    tag_c = canonicalize_entity(str(tag), self._cfg)
-                    tid = _triple_id(page_name, "tagged", tag_c)
-                    if tid not in existing:
-                        conn.execute(
-                            """
-                            INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
-                            VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
-                            """,
-                            (tid, tid, page_name, "tagged", tag_c, today, rel),
-                        )
-                        conn.execute(
-                            "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
-                            (page_name, today),
-                        )
-                        conn.execute(
-                            "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
-                            (tag_c, today),
-                        )
-                        existing.add(tid)
-                        added += 1
-
-                for m in wikilink_re.finditer(body):
-                    target = canonicalize_entity(m.group(1).strip(), self._cfg)
-                    if not target:
-                        continue
-                    tid = _triple_id(page_name, "links_to", target)
-                    if tid not in existing:
-                        conn.execute(
-                            """
-                            INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
-                            VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
-                            """,
-                            (tid, tid, page_name, "links_to", target, today, rel),
-                        )
-                        conn.execute(
-                            "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
-                            (page_name, today),
-                        )
-                        conn.execute(
-                            "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
-                            (target, today),
-                        )
-                        existing.add(tid)
-                        added += 1
-
-                kg_cfg = (self._cfg.get("knowledge_graph") or {}) if self._cfg else {}
-                if kg_cfg.get("entity_detection", True):
-                    from lib.entity_detector import extract_entities
-
-                    for ent in extract_entities(body, cfg=self._cfg or {}):
-                        ent_c = canonicalize_entity(ent, self._cfg)
-                        if ent_c == page_name:
-                            continue
-                        tid = _triple_id(page_name, "mentions", ent_c)
-                        if tid not in existing:
-                            conn.execute(
-                                """
-                                INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
-                                VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
-                                """,
-                                (tid, tid, page_name, "mentions", ent_c, today, rel),
-                            )
-                            conn.execute(
-                                "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
-                                (page_name, today),
-                            )
-                            conn.execute(
-                                "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
-                                (ent_c, today),
-                            )
-                            existing.add(tid)
-                            added += 1
+            for fact in iter_vault_facts(vault, self._cfg):
+                tid = _triple_id(fact.s, fact.p, fact.o)
+                if tid not in existing:
+                    conn.execute(
+                        """
+                        INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
+                        VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
+                        """,
+                        (tid, tid, fact.s, fact.p, fact.o, today, fact.source),
+                    )
+                    existing.add(tid)
+                    added += 1
+                # Registered unconditionally, matching the JSON backend. This copy
+                # used to register only for *new* triples, so entity counts
+                # diverged between backends after a second rebuild.
+                for entity in (fact.s, fact.o):
+                    conn.execute(
+                        "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",
+                        (entity, today),
+                    )
 
             total = conn.execute("SELECT count(*) FROM triples").fetchone()[0]
             n_ent = conn.execute("SELECT count(*) FROM entities").fetchone()[0]
