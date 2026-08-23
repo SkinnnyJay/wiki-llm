@@ -87,3 +87,15 @@ def test_falsy_object_values_survive():
 def test_none_object_is_rejected():
     # None means truly absent (not provided at all); it should be rejected.
     assert parse_claim({**GOOD, "object": None}, source="s") is None
+
+
+def test_write_claims_is_atomic(tmp_path: Path):
+    claims = [parse_claim(GOOD, source="s"), parse_claim({**GOOD, "object": "87.4"}, source="s")]
+    p = tmp_path / "claims.jsonl"
+    write_claims(p, claims)
+    # Verify no temp file is left behind on success
+    temp_files = list(tmp_path.glob(".*.tmp"))
+    assert len(temp_files) == 0
+    # Verify the file was written correctly
+    back = read_claims(p)
+    assert len(back) == 2

@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 from benchmarks.merge_driver.run import extract_all
 
@@ -54,4 +55,22 @@ def test_a_failing_document_does_not_abort_the_run(tmp_path: Path):
 
     counts = extract_all(v, tmp_path / "out", transport=flaky, workers=1)
     assert counts["documents"] == 4
+    assert counts["failed"] == 1
+
+
+def test_a_failing_write_does_not_abort_the_run(tmp_path: Path):
+    from benchmarks.merge_driver.claims import write_claims
+
+    v = _vault(tmp_path, 3)
+    write_call_count = {"n": 0}
+
+    def failing_write(path, claims):
+        write_call_count["n"] += 1
+        if write_call_count["n"] == 2:
+            raise PermissionError("disk full")
+        return write_claims(path, claims)
+
+    with patch("benchmarks.merge_driver.run.write_claims", side_effect=failing_write):
+        counts = extract_all(v, tmp_path / "out", transport=_stub, workers=1)
+    assert counts["documents"] == 3
     assert counts["failed"] == 1
