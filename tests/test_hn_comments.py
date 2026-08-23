@@ -1,4 +1,4 @@
-from benchmarks.hn.comments import select_comments
+from benchmarks.hn.comments import count_comment_nodes, select_comments
 
 
 def _c(cid, text, children=None, author="u"):
@@ -65,3 +65,21 @@ def test_max_comments_caps_a_huge_thread():
 def test_max_comments_zero_disables_the_cap():
     roots = [_c(i, "root", [_c(i + 1000, "reply")]) for i in range(1, 101)]
     assert len(select_comments({"children": roots}, max_comments=0)) == 200
+
+
+def test_count_comment_nodes_counts_every_node_unfiltered():
+    """count_comment_nodes must count every node actually in the tree,
+    including ones select_comments would drop (short childless roots,
+    deleted/no-text nodes) -- it is the denominator for what the emitter
+    itself dropped, not what HN's API separately reports."""
+    item = {"children": [
+        _c(1, "root with a reply", [_c(2, "reply")]),
+        _c(3, "short", []),          # filtered out by select_comments
+        _c(4, None, [_c(5, "real")]),  # deleted node, still present
+    ]}
+    assert count_comment_nodes(item) == 5
+
+
+def test_count_comment_nodes_empty_tree():
+    assert count_comment_nodes({"children": []}) == 0
+    assert count_comment_nodes({}) == 0
