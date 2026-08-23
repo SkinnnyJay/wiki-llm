@@ -3,35 +3,15 @@
 # Only updates if wiki/ changed since last run. Exit 0 always.
 set -euo pipefail
 
-_llm_wiki_find_vault() {
-    if [ -n "${LLM_WIKI_VAULT:-}" ] && [ -d "$LLM_WIKI_VAULT" ]; then
-        echo "$LLM_WIKI_VAULT"; return
-    fi
-    local default="$HOME/.llm-wiki/default-vault"
-    if [ -f "$default" ]; then
-        local v; v=$(cat "$default" | tr -d '[:space:]')
-        if [ -d "$v" ]; then echo "$v"; return; fi
-    fi
-    local dir="$PWD"
-    while [ "$dir" != "/" ]; do
-        if [ -f "$dir/llm-wiki/config.json" ]; then echo "$dir/llm-wiki"; return; fi
-        dir=$(dirname "$dir")
-    done
-}
+# Hooks must always exit 0; a missing shared file must not change that.
+_LLM_WIKI_COMMON="${BASH_SOURCE[0]%/*}/_common.sh"
+[ -f "$_LLM_WIKI_COMMON" ] || exit 0
+# shellcheck source=_common.sh
+. "$_LLM_WIKI_COMMON"
 
-VAULT=$(_llm_wiki_find_vault || true)
-if [ -z "$VAULT" ]; then exit 0; fi
-
-LLM_WIKI_PLUGIN_ROOT="${CURSOR_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
-LLM_WIKI_BIN="${LLM_WIKI_PLUGIN_ROOT}/bin/llm-wiki"
-if [ ! -x "$LLM_WIKI_BIN" ]; then
-  if command -v llm-wiki >/dev/null 2>&1; then
-    LLM_WIKI_BIN="llm-wiki"
-  else
-    echo "llm-wiki: not found via plugin or PATH; hook skipped" >&2
-    exit 0
-  fi
-fi
+VAULT=$(llm_wiki_find_vault) || exit 0
+[ -n "$VAULT" ] || exit 0
+LLM_WIKI_BIN=$(llm_wiki_resolve_bin) || exit 0
 
 LAST_STOP="$HOME/.llm-wiki/last-stop"
 WIKI_DIR="$VAULT/wiki"

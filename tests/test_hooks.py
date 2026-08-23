@@ -118,3 +118,96 @@ def test_hook_precompact_exits_zero(hook_env: dict[str, str]) -> None:
 def test_hook_stop_exits_zero(hook_env: dict[str, str]) -> None:
     r = _run_hook("hooks/llm_wiki_stop.sh", None, hook_env)
     assert r.returncode == 0, r.stderr + r.stdout
+
+
+# ── vault discovery parity ───────────────────────────────────────────────────
+# Every existing hook test sets LLM_WIKI_VAULT, so discovery branches 2-4 were
+# entirely untested — which is how llm_wiki_stop.sh came to be missing the
+# `config.json` + "wiki_root" branch its two siblings had. For a vault laid out
+# as a bare directory the Stop hook found nothing and exited 0, so
+# `wake-up --update-claude` and `build-site --if-stale` silently never ran.
+
+_DISCOVERY_HOOKS = [
+    "hooks/llm_wiki_precompact.sh",
+    "hooks/llm_wiki_stop.sh",
+    "hooks/llm_wiki_memory.sh",
+]
+
+
+def _probe_vault_discovery(script: str, cwd: Path, env: dict[str, str]) -> str:
+    """Source the hook's shared preamble and print what it resolves."""
+    common = REPO / "hooks" / "_common.sh"
+    probe = f'. "{common}"; llm_wiki_find_vault || true'
+    r = subprocess.run(
+        ["bash", "-c", probe],
+        cwd=str(cwd),
+        env={**os.environ, **env, "PATH": os.environ.get("PATH", "")},
+        capture_output=True,
+        text=True,
+    )
+    return r.stdout.strip()
+
+
+def test_bare_wiki_root_layout_is_discovered(tmp_path: Path) -> None:
+    """The layout llm_wiki_stop.sh used to miss entirely."""
+    vault = tmp_path / "myvault"
+    (vault / "wiki").mkdir(parents=True)
+    (vault / "config.json").write_text('{"wiki_root": "wiki"}', encoding="utf-8")
+    nested = vault / "wiki"
+    env = {"LLM_WIKI_VAULT": "", "HOME": str(tmp_path / "home")}
+    (tmp_path / "home").mkdir()
+    assert _probe_vault_discovery("_common.sh", nested, env) == str(vault)
+
+
+def test_nested_llm_wiki_layout_is_discovered(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    (project / "llm-wiki").mkdir(parents=True)
+    (project / "llm-wiki" / "config.json").write_text("{}", encoding="utf-8")
+    (project / "src").mkdir()
+    env = {"LLM_WIKI_VAULT": "", "HOME": str(tmp_path / "home")}
+    (tmp_path / "home").mkdir()
+    got = _probe_vault_discovery("_common.sh", project / "src", env)
+    assert got == str(project / "llm-wiki")
+
+
+def test_env_var_wins_over_the_walk(tmp_path: Path) -> None:
+    explicit = tmp_path / "explicit"
+    explicit.mkdir()
+    project = tmp_path / "project"
+    (project / "llm-wiki").mkdir(parents=True)
+    (project / "llm-wiki" / "config.json").write_text("{}", encoding="utf-8")
+    env = {"LLM_WIKI_VAULT": str(explicit), "HOME": str(tmp_path / "home")}
+    (tmp_path / "home").mkdir()
+    assert _probe_vault_discovery("_common.sh", project, env) == str(explicit)
+
+
+def test_no_vault_resolves_to_nothing(tmp_path: Path) -> None:
+    env = {"LLM_WIKI_VAULT": "", "HOME": str(tmp_path / "home")}
+    (tmp_path / "home").mkdir()
+    assert _probe_vault_discovery("_common.sh", tmp_path, env) == ""
+
+
+@pytest.mark.parametrize("script", _DISCOVERY_HOOKS)
+def test_all_hooks_share_one_discovery_implementation(script: str) -> None:
+    """No hook may reintroduce its own copy of the walk."""
+    src = (REPO / script).read_text(encoding="utf-8")
+    assert "_llm_wiki_find_vault() {" not in src, f"{script} redefines discovery"
+    assert "llm_wiki_find_vault" in src, f"{script} does not use the shared helper"
+    assert "_common.sh" in src
+
+
+@pytest.mark.parametrize("script", _DISCOVERY_HOOKS)
+def test_hooks_exit_zero_without_a_vault(script: str, tmp_path: Path) -> None:
+    """A hook must never interrupt Claude, even with nothing configured."""
+    env = {**os.environ, "LLM_WIKI_VAULT": "", "HOME": str(tmp_path)}
+    env.pop("CLAUDE_PLUGIN_ROOT", None)
+    env.pop("CURSOR_PLUGIN_ROOT", None)
+    r = subprocess.run(
+        ["bash", str(REPO / script)],
+        cwd=str(tmp_path),
+        input="{}\n",
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr

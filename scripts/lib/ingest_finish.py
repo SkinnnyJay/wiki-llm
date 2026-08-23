@@ -184,8 +184,8 @@ def post_ingest(
             prefix = cfg.get("git", {}).get("snapshot_message_prefix") or "[ingest]"
             subject = f"{prefix} {output_path.name}"
             msg = f"{subject}\n\n{commit_body}" if commit_body else subject
-            print(vgit.git_snapshot(vault, cfg, msg))
-        except vgit.GitDisabledError:
+            print(vgit.git_snapshot(vault, cfg, msg).message)
+        except (vgit.GitDisabledError, vgit.GitRepoMissingError):
             pass
         except Exception as e:
             print("git snapshot:", e, file=sys.stderr)

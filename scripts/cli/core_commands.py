@@ -572,8 +572,8 @@ def cmd_build_site(args: argparse.Namespace) -> int:
             try:
                 pfx = vgit.prefix_for_phase(cfg, "build") or "[build]"
                 msg = f"{pfx} wiki/.og static viewer"
-                print(vgit.git_snapshot(vault, cfg, msg))
-            except vgit.GitDisabledError:
+                print(vgit.git_snapshot(vault, cfg, msg).message)
+            except (vgit.GitDisabledError, vgit.GitRepoMissingError):
                 pass
             except Exception as e:
                 print("git snapshot (after build):", e, file=sys.stderr)
@@ -828,8 +828,9 @@ def cmd_raw_finish(args: argparse.Namespace) -> int:
         return 0
     pfx = vgit.prefix_for_phase(cfg, "prepare") or "[prepare]"
     msg = f"{pfx} {options.message}".strip()
-    print(vgit.git_snapshot(vault, cfg, msg))
-    return 0
+    snap = vgit.git_snapshot(vault, cfg, msg)
+    print(snap.message, file=sys.stdout if snap.ok else sys.stderr)
+    return 0 if snap.ok else 1
 
 
 def cmd_raw_record(args: argparse.Namespace) -> int:
@@ -1106,7 +1107,10 @@ def cmd_git(args: argparse.Namespace) -> int:
                     )
                     return 1
                 msg = f"{pfx} {msg}"
-            print(vgit.git_snapshot(vault, cfg, msg))
+            snap = vgit.git_snapshot(vault, cfg, msg)
+            print(snap.message, file=sys.stdout if snap.ok else sys.stderr)
+            if not snap.ok:
+                return 1
         elif sub == "lifecycle":
             rows = vgit.git_lifecycle_audit(
                 vault,

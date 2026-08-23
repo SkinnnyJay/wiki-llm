@@ -76,9 +76,19 @@ Replace `/absolute/path/to/wiki-llm` with the actual path where you cloned this 
 
 ## Vault discovery order
 
-1. `LLM_WIKI_VAULT` environment variable
-2. `~/.llm-wiki/default-vault` (written by `llm-wiki setup`)
-3. Walk up from `$PWD` looking for `llm-wiki/config.json`
+Implemented once in [`_common.sh`](_common.sh) as `llm_wiki_find_vault`, sourced by
+`llm_wiki_precompact.sh`, `llm_wiki_stop.sh`, and `llm_wiki_memory.sh`. First match wins:
+
+1. `$LLM_WIKI_VAULT` (if it is a directory)
+2. the path in `~/.llm-wiki/default-vault`
+3. walking up from `$PWD` for `<dir>/llm-wiki/config.json`
+4. walking up from `$PWD` for `<dir>/config.json` containing `"wiki_root"` — a vault
+   laid out as a bare directory
+
+Step 4 was previously missing from `llm_wiki_stop.sh`, so that layout silently
+skipped all Stop-hook work. `tests/test_hooks.py` now pins parity across the three
+hooks.
+
 
 ## Permissions vs processes (`settings.local.json`)
 

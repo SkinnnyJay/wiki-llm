@@ -195,8 +195,10 @@ def tool_wiki_git_status() -> dict[str, Any]:
         return {"enabled": False, "hint": "Git disabled in config.json"}
     from lib import git as vgit
     try:
+        if not vgit.has_repo(vault):
+            return {"enabled": True, "initialized": False, "status": ""}
         status = vgit.git_status(vault, get_cfg())
-        return {"enabled": True, "status": status}
+        return {"enabled": True, "initialized": True, "status": status}
     except vgit.GitDisabledError as e:
         return {"enabled": False, "error": str(e)}
 
