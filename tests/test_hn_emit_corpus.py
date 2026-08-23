@@ -66,3 +66,44 @@ def test_emitted_documents_pass_raw_validation(tmp_path):
     emit_corpus(_make_cache(tmp_path), tmp_path / "raw")
     for p in (tmp_path / "raw").rglob("*.md"):
         assert validate_raw_markdown(p.read_text()) == [], p
+
+
+def test_skips_story_json_that_is_not_an_object(tmp_path):
+    cache = _make_cache(tmp_path)
+    d = cache / "222"
+    d.mkdir()
+    (d / "story.json").write_text(json.dumps([1, 2, 3]))
+    counts = emit_corpus(cache, tmp_path / "raw")
+    assert counts["skipped"] == 1
+    assert counts["stories"] == 1
+
+
+def test_non_dict_meta_json_does_not_abort_run(tmp_path):
+    cache = _make_cache(tmp_path)
+    (cache / "111" / "meta.json").write_text(json.dumps(["not", "a", "dict"]))
+    counts = emit_corpus(cache, tmp_path / "raw")
+    assert counts == {"stories": 1, "article_docs": 1, "discussion_docs": 1, "skipped": 0}
+
+
+def test_hostile_article_status_is_replaced_with_unknown(tmp_path):
+    cache = _make_cache(tmp_path)
+    (cache / "111" / "meta.json").write_text(
+        json.dumps({"article_status": "ok\n---\nhn_evil: true"})
+    )
+    emit_corpus(cache, tmp_path / "raw")
+    doc = (tmp_path / "raw" / "hn" / "2026-08-22" / "111-article.md").read_text()
+    assert "hn_fetch_status: unknown" in doc
+    assert "hn_evil" not in doc
+
+
+def test_path_traversal_story_id_is_skipped(tmp_path):
+    cache = _make_cache(tmp_path)
+    d = cache / "222"
+    d.mkdir()
+    (d / "story.json").write_text(json.dumps(dict(STORY, objectID="../../evil")))
+    (d / "comments.json").write_text(json.dumps({"children": []}))
+    (d / "meta.json").write_text(json.dumps({"article_status": "no_url"}))
+    counts = emit_corpus(cache, tmp_path / "raw")
+    assert counts["skipped"] == 1
+    assert counts["stories"] == 1
+    assert not list(tmp_path.rglob("*evil*"))
