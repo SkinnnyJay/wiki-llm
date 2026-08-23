@@ -67,3 +67,23 @@ def test_read_skips_unparseable_lines(tmp_path: Path):
     p = tmp_path / "claims.jsonl"
     p.write_text('{"broken\n{"subject":"a","predicate":"p","object":"o","source":"s"}\n')
     assert len(read_claims(p)) == 1
+
+
+def test_falsy_object_values_survive():
+    # Numeric 0, 0.0, and False are valid claims and must survive coercion to string.
+    c_zero = parse_claim({**GOOD, "object": 0}, source="s")
+    assert c_zero is not None
+    assert c_zero.object == "0"
+
+    c_float_zero = parse_claim({**GOOD, "object": 0.0}, source="s")
+    assert c_float_zero is not None
+    assert c_float_zero.object == "0.0"
+
+    c_false = parse_claim({**GOOD, "object": False}, source="s")
+    assert c_false is not None
+    assert c_false.object == "False"
+
+
+def test_none_object_is_rejected():
+    # None means truly absent (not provided at all); it should be rejected.
+    assert parse_claim({**GOOD, "object": None}, source="s") is None
