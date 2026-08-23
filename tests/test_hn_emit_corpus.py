@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from benchmarks.hn.emit_corpus import emit_corpus
 
 STORY = {
@@ -116,3 +118,32 @@ def test_article_status_with_trailing_newline_is_replaced_with_unknown(tmp_path)
     doc = (tmp_path / "raw" / "hn" / "2026-08-22" / "111-article.md").read_text()
     assert "hn_fetch_status: unknown" in doc
     assert "hn_fetch_status: ok" not in doc
+
+
+def test_missing_cache_dir_gives_clear_message(tmp_path):
+    with pytest.raises(SystemExit, match="Cache directory not found"):
+        emit_corpus(tmp_path / "does-not-exist", tmp_path / "raw")
+
+
+def test_unexpected_story_shape_is_skipped_not_fatal(tmp_path):
+    """One story's malformed data (e.g. a non-numeric points field) must not
+    abort a run over the rest of the cache."""
+    cache = _make_cache(tmp_path)
+    (cache / "111" / "story.json").write_text(json.dumps(dict(STORY, points="not-a-number")))
+    d = cache / "222"
+    d.mkdir()
+    (d / "story.json").write_text(json.dumps(dict(STORY, objectID="222")))
+    (d / "comments.json").write_text(json.dumps({"children": []}))
+    (d / "meta.json").write_text(json.dumps({"article_status": "no_url"}))
+    counts = emit_corpus(cache, tmp_path / "raw")
+    assert counts["skipped"] == 1
+    assert counts["stories"] == 1
+    assert (tmp_path / "raw" / "hn" / "2026-08-22" / "222-article.md").is_file()
+
+
+def test_missing_created_at_lands_in_undated(tmp_path):
+    cache = _make_cache(tmp_path)
+    (cache / "111" / "story.json").write_text(json.dumps(dict(STORY, created_at="")))
+    emit_corpus(cache, tmp_path / "raw")
+    assert (tmp_path / "raw" / "hn" / "undated" / "111-article.md").is_file()
+    assert (tmp_path / "raw" / "hn" / "undated" / "111-discussion.md").is_file()

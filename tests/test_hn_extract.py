@@ -47,3 +47,27 @@ def test_strips_script_and_style_content():
 
 def test_empty_input_returns_empty_string():
     assert extract_article_text("") == ""
+
+
+def test_unterminated_script_dropped_when_truncated():
+    html = "<html><body><p>Real article text.</p><script>self.__next_f.push(['leak-payload']);"
+    text = extract_article_text(html, truncated=True)
+    assert "leak-payload" not in text
+    assert "Real article text." in text
+
+
+def test_unclosed_script_left_alone_when_not_truncated():
+    """The ``truncated`` flag gates the cut: without it (the default), an
+    unclosed <script> is left alone rather than risking a cut into a
+    well-formed page. Real pages regularly contain an unclosed-looking
+    <script> from a JS string literal (e.g. ``document.write('<script...')``)
+    even though nothing was actually truncated — cutting unconditionally
+    would clip real article text on those pages (see module docstring)."""
+    html = (
+        "<html><body><p>Real article text.</p>"
+        "<script>document.write('<script src=\"x.js\">');</script>"
+        "<p>More real text after the script.</p></body></html>"
+    )
+    text = extract_article_text(html)
+    assert "Real article text." in text
+    assert "More real text after the script." in text

@@ -80,6 +80,44 @@ def test_discussion_document_survives_empty_thread():
     assert validate_raw_markdown(doc) == []
 
 
+def test_discussion_document_reports_total_and_dropped():
+    """hn_comments_dropped must reflect everything missing from the real
+    thread (story.json's num_comments), not only what the cap removed --
+    the structural filter drops far more comments than the cap does."""
+    story = dict(STORY, num_comments=5)
+    item = {"children": [
+        {"id": 1, "author": "bob", "text": "Root claim.", "children": [
+            {"id": 2, "author": "carol", "text": "I disagree.", "children": []}
+        ]}
+    ]}
+    doc = build_discussion_document(story, item)
+    assert "hn_comments_kept: 2" in doc
+    assert "hn_comments_total: 5" in doc
+    assert "hn_comments_dropped: 3" in doc
+    assert "Truncated: 2 of 5" in doc
+    assert validate_raw_markdown(doc) == []
+
+
+def test_discussion_document_omits_banner_when_nothing_dropped():
+    story = dict(STORY, num_comments=2)
+    item = {"children": [
+        {"id": 1, "author": "bob", "text": "Root claim.", "children": [
+            {"id": 2, "author": "carol", "text": "I disagree.", "children": []}
+        ]}
+    ]}
+    doc = build_discussion_document(story, item)
+    assert "hn_comments_dropped: 0" in doc
+    assert "Truncated:" not in doc
+
+
+def test_discussion_document_with_huge_comment_passes_validation():
+    """A single very long comment forces sanitize_raw_body's line-wrap path;
+    the assembled document must still pass validate_raw_markdown end to end."""
+    item = {"children": [{"id": 1, "author": "bob", "text": "x" * 250_000, "children": []}]}
+    doc = build_discussion_document(STORY, item)
+    assert validate_raw_markdown(doc) == []
+
+
 def test_comment_html_tags_are_stripped():
     item = {"children": [
         {"id": 1, "author": "b",
@@ -111,6 +149,12 @@ def test_comment_html_entities_are_unescaped():
     assert "&amp;" not in doc
 
 
+def test_points_is_coerced_to_int():
+    story = dict(STORY, points=170.0)  # Algolia always sends an int; be defensive anyway
+    doc = build_article_document(story, "<p>x</p>", {}, "ok")
+    assert "hn_points: 170" in doc
+
+
 def test_title_with_yaml_special_characters_is_quoted_safely():
     story = dict(STORY, title='He said: "no" — really')
     doc = build_article_document(story, "<p>x</p>", {}, "ok")
@@ -140,3 +184,46 @@ def test_article_document_ok_but_empty_extraction():
     assert "no readable text could be extracted" in doc
     assert "fetch status: ok" in doc
     assert "was not retrieved" not in doc
+
+
+def test_article_fetch_truncation_flag_is_recorded():
+    doc = build_article_document(STORY, "<p>Body text here.</p>", {"truncated": True}, "ok")
+    assert "hn_article_truncated: true" in doc
+
+
+def test_article_fetch_truncation_flag_defaults_false():
+    doc = build_article_document(STORY, "<p>Body text here.</p>", {}, "ok")
+    assert "hn_article_truncated: false" in doc
+
+
+def test_article_body_is_capped_at_50000_chars_and_flagged():
+    long_html = "<p>" + ("word " * 20_000) + "</p>"  # ~100,000 chars, well over the cap
+    doc = build_article_document(STORY, long_html, {}, "ok")
+    assert "hn_article_body_truncated: true" in doc
+    assert len(doc) < 60_000  # frontmatter + headers stay well under the 50k body cap + slack
+    assert validate_raw_markdown(doc) == []
+
+
+def test_article_body_under_cap_is_not_flagged():
+    doc = build_article_document(STORY, "<p>Short body.</p>", {}, "ok")
+    assert "hn_article_body_truncated: false" in doc
+
+
+def test_story_text_used_when_article_not_fetched():
+    """A no_url Ask HN / Show HN post has no article.html at all; its own
+    submitter text is the article, not boilerplate."""
+    story = dict(STORY, url="", story_text="Ask HN: <p>What editor do you use and why?")
+    doc = build_article_document(story, None, {}, "no_url")
+    assert "What editor do you use and why?" in doc
+    assert "was not retrieved" not in doc
+    assert validate_raw_markdown(doc) == []
+
+
+def test_story_text_ignored_when_article_extracted_ok():
+    """A story with both a URL and story_text (e.g. Show HN with a blurb)
+    keeps the real fetched article; story_text does not overwrite it."""
+    story = dict(STORY, story_text="Hi HN, I built this thing, check it out.")
+    long_html = "<p>" + ("Real article body. " * 30) + "</p>"
+    doc = build_article_document(story, long_html, {}, "ok")
+    assert "Real article body." in doc
+    assert "Hi HN, I built this thing" not in doc
