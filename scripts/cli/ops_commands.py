@@ -378,7 +378,6 @@ def cmd_metrics(args: argparse.Namespace) -> int:
     options = MetricsArgs.from_namespace(args)
     vault = resolve_vault(override=options.vault)
     cfg = load_config(vault)
-    cfg.setdefault("metrics", {})["enabled"] = True
     m = MetricsRecorder(vault, cfg)
     sub = options.command
 

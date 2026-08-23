@@ -40,30 +40,12 @@ def load_metrics_records(
     limit: int = 0,
 ) -> list[dict[str, Any]]:
     """Read metrics JSONL from storage path (works even when metrics.enabled is false)."""
+    from lib.metrics import read_metric_records
+
     path = resolve_storage_path(vault, cfg, "metrics_db")
     if not path.is_file():
         return []
-    results: list[dict[str, Any]] = []
-    try:
-        with path.open(encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    rec = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if key and rec.get("key") != key:
-                    continue
-                if since and rec.get("ts", "") < since:
-                    continue
-                results.append(rec)
-    except OSError:
-        return []
-    if limit > 0:
-        return results[-limit:]
-    return results
+    return read_metric_records(path, key=key, since=since, limit=limit)
 
 
 def _percentile(sorted_vals: list[float], p: float) -> float:
