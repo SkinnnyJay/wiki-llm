@@ -33,3 +33,80 @@ def test_check_plugin_repo_cli_matches_qa_gate() -> None:
         text=True,
     )
     assert r.returncode == 0, r.stderr + r.stdout
+
+
+def _seed_fake_repo(root: Path) -> None:
+    """Minimal plugin-repo shape: the shared source plus every generated target."""
+    from lib.agent_docs import MARKER_END, MARKER_START
+
+    (root / "docs").mkdir(parents=True, exist_ok=True)
+    (root / "rules").mkdir(parents=True, exist_ok=True)
+    (root / "docs" / "AGENTS.shared.md").write_text("## Shared\n\nbody text\n", encoding="utf-8")
+    (root / "rules" / "llm-wiki.mdc").write_text("stale\n", encoding="utf-8")
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        (root / name).write_text(
+            f"# {name}\n\nintro\n\n{MARKER_START}\nstale\n{MARKER_END}\n\noutro\n",
+            encoding="utf-8",
+        )
+
+
+def test_sync_then_verify_round_trip(tmp_path: Path) -> None:
+    """``--check`` must mean exactly "sync would be a no-op"."""
+    from lib.agent_docs import sync_agent_docs, verify_agent_docs
+
+    _seed_fake_repo(tmp_path)
+    assert verify_agent_docs(tmp_path, quiet=True) == 1
+    assert sync_agent_docs(tmp_path) == 0
+    assert verify_agent_docs(tmp_path, quiet=True) == 0
+    # Syncing again changes nothing.
+    generated = (tmp_path / "AGENTS.md", tmp_path / "CLAUDE.md", tmp_path / "rules/llm-wiki.mdc")
+    before = [p.read_bytes() for p in generated]
+    assert sync_agent_docs(tmp_path) == 0
+    assert [p.read_bytes() for p in generated] == before
+
+
+def test_verify_catches_a_perturbed_target(tmp_path: Path) -> None:
+    from lib.agent_docs import sync_agent_docs, verify_agent_docs
+
+    _seed_fake_repo(tmp_path)
+    assert sync_agent_docs(tmp_path) == 0
+    target = tmp_path / "CLAUDE.md"
+    target.write_text(
+        target.read_text(encoding="utf-8").replace("body text", "drift"), encoding="utf-8"
+    )
+    assert verify_agent_docs(tmp_path, quiet=True) == 1
+
+
+def test_verify_catches_whitespace_only_drift(tmp_path: Path) -> None:
+    """The old check ``.strip()``-ed the block, so padding drift slipped through."""
+    from lib.agent_docs import MARKER_START, sync_agent_docs, verify_agent_docs
+
+    _seed_fake_repo(tmp_path)
+    assert sync_agent_docs(tmp_path) == 0
+    target = tmp_path / "AGENTS.md"
+    target.write_text(
+        target.read_text(encoding="utf-8").replace(MARKER_START + "\n", MARKER_START + "\n\n"),
+        encoding="utf-8",
+    )
+    assert verify_agent_docs(tmp_path, quiet=True) == 1
+
+
+def test_sync_is_all_or_nothing_when_a_target_is_broken(tmp_path: Path) -> None:
+    """A bad second target must not leave the first one already rewritten."""
+    from lib.agent_docs import sync_agent_docs
+
+    _seed_fake_repo(tmp_path)
+    (tmp_path / "CLAUDE.md").write_text("# CLAUDE.md\n\nno markers here\n", encoding="utf-8")
+    rule = tmp_path / "rules" / "llm-wiki.mdc"
+    agents_before = (tmp_path / "AGENTS.md").read_bytes()
+    rule_before = rule.read_bytes()
+    assert sync_agent_docs(tmp_path) == 1
+    assert rule.read_bytes() == rule_before
+    assert (tmp_path / "AGENTS.md").read_bytes() == agents_before
+
+
+def test_sync_reports_missing_shared_source(tmp_path: Path) -> None:
+    from lib.agent_docs import sync_agent_docs, verify_agent_docs
+
+    assert sync_agent_docs(tmp_path) == 1
+    assert verify_agent_docs(tmp_path, quiet=True) == 1

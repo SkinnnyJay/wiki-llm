@@ -443,6 +443,10 @@ llm-wiki build-og --stop-serving
                 <dd>New vault, re-wizard, vault-only, or memory-only — <strong>wiki-setup</strong>.</dd>
               </div>
               <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/onboard.md"><code>/llm-wiki:onboard</code></a></dt>
+                <dd>First-run router — sends you to setup, configure, or <code class="inline-code">llm-wiki doctor</code>.</dd>
+              </div>
+              <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/configure.md"><code>/llm-wiki:configure</code></a></dt>
                 <dd>Quick tweaks to <code class="inline-code">config.json</code> — same flow as MCP <code class="inline-code">wiki_configure</code> or <code class="inline-code">llm-wiki configure -i</code> when you use the CLI.</dd>
               </div>
@@ -470,6 +474,10 @@ llm-wiki build-og --stop-serving
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/lint.md"><code>/llm-wiki:lint</code></a></dt>
                 <dd>Wiki health — orphans, broken wikilinks, contradictions — <strong>wiki-lint</strong>.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/compile.md"><code>/llm-wiki:compile</code></a></dt>
+                <dd>Knowledge CI gates after a wiki merge — lint, uncited claims, KG conflicts.</dd>
               </div>
             </dl>
 
@@ -667,6 +675,32 @@ llm-wiki benchmark suites</code></pre>
                   <dt><code>llm-wiki check</code> · <code>--plugin-repo</code></dt>
                   <dd>Fast sanity checks (config, optional compileall); plugin repo: agent docs + scripts.</dd>
                 </div>
+                <div>
+                  <dt><code>llm-wiki doctor</code></dt>
+                  <dd>Diagnose an existing vault — config, paths, integrations — and suggest fixes.</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="commands-group">
+              <h3 class="commands-group-title">Knowledge compiler</h3>
+              <dl class="commands-dl">
+                <div>
+                  <dt><code>llm-wiki lint</code></dt>
+                  <dd>Wiki health report — orphans, broken wikilinks, contradictions (<code class="inline-code">/llm-wiki:lint</code>).</dd>
+                </div>
+                <div>
+                  <dt><code>llm-wiki diff</code></dt>
+                  <dd>Show what a <code class="inline-code">raw/</code> source would change in <code class="inline-code">wiki/</code> before you merge.</dd>
+                </div>
+                <div>
+                  <dt><code>llm-wiki compile</code> · <code>--raw &lt;path&gt;</code></dt>
+                  <dd>Run the knowledge CI gates after a wiki merge; <code class="inline-code">--raw</code> scopes it to one source.</dd>
+                </div>
+                <div>
+                  <dt><code>llm-wiki knowledge-test</code></dt>
+                  <dd>Question/answer checks over the wiki (claims are cited and still hold).</dd>
+                </div>
               </dl>
             </div>
 
@@ -706,6 +740,10 @@ llm-wiki benchmark suites</code></pre>
                 <div>
                   <dt><code>llm-wiki graph-knowledge</code></dt>
                   <dd>Shortcut for <code class="inline-code">graph --mode knowledge</code> (connected-component clusters).</dd>
+                </div>
+                <div>
+                  <dt><code>llm-wiki kg</code> (add · query · invalidate · timeline · stats · rebuild · conflicts)</dt>
+                  <dd>Knowledge-graph triples in <code class="inline-code">llm-wiki/.kg.json</code> (or SQLite via <code class="inline-code">knowledge_graph.backend</code>).</dd>
                 </div>
                 <div>
                   <dt><code>llm-wiki list-topics</code></dt>
@@ -766,8 +804,16 @@ llm-wiki benchmark suites</code></pre>
                   <dd>Per-chat session notes under <code class="inline-code">raw/memory/</code> when <code class="inline-code">memory.enabled</code>; <code class="inline-code">--current</code> uses <code class="inline-code">.current-session</code>.</dd>
                 </div>
                 <div>
+                  <dt><code>llm-wiki search &lt;query&gt;</code></dt>
+                  <dd>Search the vault from the terminal using the configured <code class="inline-code">mcp.search_backend</code>.</dd>
+                </div>
+                <div>
                   <dt><code>llm-wiki mcp</code> · <code>--transport sse</code> · <code>mcp install</code></dt>
                   <dd>stdio JSON-RPC server (default) or HTTP SSE; vault tools including search (see <code class="inline-code">mcp.search_backend</code>).</dd>
+                </div>
+                <div>
+                  <dt><code>llm-wiki metrics</code> (record · query · stats · clear · report · summary)</dt>
+                  <dd>Local retrieval/usage metrics behind the benchmark reports and the memory hub charts.</dd>
                 </div>
                 <div>
                   <dt><code>llm-wiki benchmark</code> (run · suites · report · history · compare · analyze)</dt>

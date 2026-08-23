@@ -13,6 +13,10 @@ Updates:
   - rules/llm-wiki.mdc (Cursor rule body after YAML frontmatter)
   - AGENTS.md and CLAUDE.md (between <!-- BEGIN AGENTS_SHARED --> / <!-- END AGENTS_SHARED -->)
 
+Every generated target is declared once in ``GENERATED_TARGETS``; ``sync`` renders them all and
+then writes them all, and ``--check`` compares the same renders against what is on disk. That
+makes ``--check`` mean exactly "``sync`` would be a no-op".
+
   We do **not** write under ``plugin-root/.claude/`` — a ``.claude/`` directory in a Claude Code
   plugin breaks discovery of ``skills/`` at the plugin root (see anthropics/claude-code#44120).
 """
@@ -22,9 +26,15 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import Callable, NamedTuple
 
 MARKER_START = "<!-- BEGIN AGENTS_SHARED -->"
 MARKER_END = "<!-- END AGENTS_SHARED -->"
+
+MARKER_RE = re.compile(
+    re.escape(MARKER_START) + r"(.*?)" + re.escape(MARKER_END),
+    re.DOTALL,
+)
 
 FRONTMATTER_YAML = """---
 description: wiki-llm plugin — CLI, commands/, skills, and vault workflows for Cursor
@@ -36,6 +46,43 @@ alwaysApply: true
 RULE_INTRO = "# wiki-llm (this repo)\n\n"
 
 
+class RenderError(Exception):
+    """A target cannot be rendered (missing file, missing markers)."""
+
+
+class Target(NamedTuple):
+    """One generated file: its path relative to the repo root and how to render it."""
+
+    relpath: str
+    render: Callable[[Path, str], str]
+
+
+def expected_rule_mdc(body: str) -> str:
+    return FRONTMATTER_YAML + RULE_INTRO + body
+
+
+def _render_rule_mdc(path: Path, body: str) -> str:
+    return expected_rule_mdc(body)
+
+
+def _render_marked_block(path: Path, body: str) -> str:
+    """Return ``path``'s text with the AGENTS_SHARED block replaced by ``body``."""
+    if not path.is_file():
+        raise RenderError(f"error: missing {path}")
+    text = path.read_text(encoding="utf-8")
+    if not MARKER_RE.search(text):
+        raise RenderError(f"error: {MARKER_START} … {MARKER_END} not found in {path}")
+    block = MARKER_START + "\n" + body.rstrip() + "\n" + MARKER_END
+    return MARKER_RE.sub(lambda _m: block, text, count=1)
+
+
+GENERATED_TARGETS: tuple[Target, ...] = (
+    Target("rules/llm-wiki.mdc", _render_rule_mdc),
+    Target("AGENTS.md", _render_marked_block),
+    Target("CLAUDE.md", _render_marked_block),
+)
+
+
 def _shared_body(repo: Path) -> tuple[Path, str] | None:
     """Return (path to shared file, normalized body) or None if missing."""
     shared = repo / "docs" / "AGENTS.shared.md"
@@ -45,28 +92,23 @@ def _shared_body(repo: Path) -> tuple[Path, str] | None:
     return shared, body
 
 
-def expected_rule_mdc(body: str) -> str:
-    return FRONTMATTER_YAML + RULE_INTRO + body
-
-
-def _replace_marked_block(path: Path, body: str) -> None:
-    text = path.read_text(encoding="utf-8")
-    pattern = re.compile(
-        re.escape(MARKER_START) + r".*?" + re.escape(MARKER_END),
-        re.DOTALL,
-    )
-    replacement = MARKER_START + "\n" + body.rstrip() + "\n" + MARKER_END
-    if not pattern.search(text):
-        print(f"error: markers not found in {path}", file=sys.stderr)
-        raise SystemExit(1)
-    new_text = pattern.sub(replacement, text, count=1)
-    path.write_text(new_text, encoding="utf-8")
+def _render_all(repo: Path, body: str) -> tuple[list[tuple[Path, str]], list[str]]:
+    """Render every generated target. Returns ((path, text) pairs, error messages)."""
+    rendered: list[tuple[Path, str]] = []
+    errors: list[str] = []
+    for target in GENERATED_TARGETS:
+        path = repo / target.relpath
+        try:
+            rendered.append((path, target.render(path, body)))
+        except RenderError as exc:
+            errors.append(str(exc))
+    return rendered, errors
 
 
 def verify_agent_docs(repo: Path, *, quiet: bool = False) -> int:
     """
     Return 0 if ``rules/llm-wiki.mdc`` and marked sections in ``AGENTS.md`` / ``CLAUDE.md``
-    match ``docs/AGENTS.shared.md``.
+    match ``docs/AGENTS.shared.md`` — i.e. if ``sync_agent_docs`` would be a no-op.
     On success, prints a one-line OK unless ``quiet`` is True.
     """
     got = _shared_body(repo)
@@ -74,57 +116,43 @@ def verify_agent_docs(repo: Path, *, quiet: bool = False) -> int:
         shared = repo / "docs" / "AGENTS.shared.md"
         print(f"error: missing {shared} (not the llm-wiki plugin repo?)", file=sys.stderr)
         return 1
-    _shared_path, body = got
-    errs = 0
-    rule = repo / "rules" / "llm-wiki.mdc"
-    want_rule = expected_rule_mdc(body)
-    if not rule.is_file() or rule.read_text(encoding="utf-8") != want_rule:
-        print(f"error: {rule} out of sync with {_shared_path}", file=sys.stderr)
-        errs += 1
-    marker_pat = re.compile(
-        re.escape(MARKER_START) + r"(.*?)" + re.escape(MARKER_END),
-        re.DOTALL,
-    )
-    for name in ("AGENTS.md", "CLAUDE.md"):
-        path = repo / name
+    shared_path, body = got
+    rendered, errors = _render_all(repo, body)
+    for path, want in rendered:
         if not path.is_file():
-            print(f"error: missing {path}", file=sys.stderr)
-            errs += 1
-            continue
-        text = path.read_text(encoding="utf-8")
-        m = marker_pat.search(text)
-        if not m:
-            print(f"error: {MARKER_START} … {MARKER_END} not found in {path}", file=sys.stderr)
-            errs += 1
-            continue
-        inner = m.group(1).strip() + "\n"
-        if inner != body:
-            print(f"error: marked block in {path} out of sync with {_shared_path}", file=sys.stderr)
-            errs += 1
-    if errs:
+            errors.append(f"error: missing {path}")
+        elif path.read_text(encoding="utf-8") != want:
+            errors.append(f"error: {path} out of sync with {shared_path}")
+    if errors:
+        for err in errors:
+            print(err, file=sys.stderr)
         print("hint: run: bin/llm-wiki sync-agent-docs", file=sys.stderr)
         return 1
     if not quiet:
-        print(f"agent docs: OK (match {_shared_path})")
+        print(f"agent docs: OK (match {shared_path})")
     return 0
 
 
 def sync_agent_docs(repo: Path) -> int:
-    """Sync generated agent docs under ``repo`` (plugin root). Returns exit status."""
+    """Sync generated agent docs under ``repo`` (plugin root). Returns exit status.
+
+    Renders every target before writing any, so a failure leaves the tree untouched.
+    """
     got = _shared_body(repo)
     if got is None:
         shared = repo / "docs" / "AGENTS.shared.md"
         print(f"error: missing {shared} (not the llm-wiki plugin repo?)", file=sys.stderr)
         return 1
-    shared, body = got
-    rule = repo / "rules" / "llm-wiki.mdc"
-    rule_body = FRONTMATTER_YAML + RULE_INTRO + body
-    rule.write_text(rule_body, encoding="utf-8")
-    for name in ("AGENTS.md", "CLAUDE.md"):
-        _replace_marked_block(repo / name, body)
-    print(
-        f"Synced from {shared} -> {rule}, AGENTS.md, CLAUDE.md",
-    )
+    shared_path, body = got
+    rendered, errors = _render_all(repo, body)
+    if errors:
+        for err in errors:
+            print(err, file=sys.stderr)
+        return 1
+    for path, text in rendered:
+        path.write_text(text, encoding="utf-8")
+    names = ", ".join(t.relpath for t in GENERATED_TARGETS)
+    print(f"Synced from {shared_path} -> {names}")
     return 0
 
 

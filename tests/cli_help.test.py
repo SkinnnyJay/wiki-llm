@@ -12,6 +12,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 LLM_WIKI = REPO / "scripts" / "llm_wiki.py"
+sys.path.insert(0, str(REPO / "scripts"))
 
 
 def _run_help(args: list[str]) -> int:
@@ -43,7 +44,9 @@ def test_version():
         text=True,
     )
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == "0.3.0"
+    from lib.version import __version__
+
+    assert r.stdout.strip() == __version__
 
 
 def test_setup_accepts_vault_after_subcommand():
