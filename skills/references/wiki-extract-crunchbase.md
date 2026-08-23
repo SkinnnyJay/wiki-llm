@@ -40,7 +40,8 @@ Register for a free Basic API key at: https://www.crunchbase.com/account/user_ke
 
 ```bash
 ORG_SLUG="<company-name>"   # e.g. "stripe", "openai"
-OUT_DIR="raw/companies/${ORG_SLUG}"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+OUT_DIR="${VAULT}/raw/companies/${ORG_SLUG}"   # absolute — curl writes here directly
 mkdir -p "$OUT_DIR"
 
 # Organization profile
@@ -88,18 +89,17 @@ Crunchbase is heavily JavaScript-rendered. Firecrawl handles this well; stdlib w
 
 ```bash
 ORG_SLUG="<company-name>"
-OUT_DIR="raw/companies/${ORG_SLUG}"
-mkdir -p "$OUT_DIR"
+RAW_REL="companies/${ORG_SLUG}"   # relative to raw/ — pass to --out
 
 # Company profile page
 llm-wiki ingest firecrawl \
   "https://www.crunchbase.com/organization/${ORG_SLUG}" \
-  --out "${OUT_DIR}/profile.md"
+  --out "${RAW_REL}/profile.md"
 
 # Person profile
 llm-wiki ingest firecrawl \
   "https://www.crunchbase.com/person/<person-slug>" \
-  --out "raw/people/<person-slug>/crunchbase.md"
+  --out "people/<person-slug>/crunchbase.md"
 ```
 
 If Crunchbase blocks the crawler (returns login page or < 200 words), try:
@@ -108,7 +108,7 @@ If Crunchbase blocks the crawler (returns login page or < 200 words), try:
 # archive.ph often has Crunchbase snapshots
 llm-wiki ingest firecrawl \
   "https://archive.ph/https://www.crunchbase.com/organization/${ORG_SLUG}" \
-  --out "${OUT_DIR}/profile.md"
+  --out "${RAW_REL}/profile.md"
 ```
 
 ---
@@ -121,7 +121,7 @@ Crunchbase profiles often link to recent news and LinkedIn. After extracting the
 # Fetch recent news mentions (from the News tab)
 llm-wiki ingest firecrawl \
   "https://www.crunchbase.com/organization/${ORG_SLUG}/recent_news" \
-  --out "${OUT_DIR}/news.md"
+  --out "${RAW_REL}/news.md"
 
 # For LinkedIn (company page) — invoke wiki-extract-linkedin
 # See skills/references/wiki-extract-linkedin.md

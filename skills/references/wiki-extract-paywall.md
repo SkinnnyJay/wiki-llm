@@ -78,9 +78,8 @@ Good fallback for archived articles. May not have the very latest version.
 # Fetch most recent archive snapshot
 ARTICLE_URL="https://example.com/paywalled-article"
 
-# Find available snapshots:
-llm-wiki ingest url "https://archive.org/wayback/available?url=${ARTICLE_URL}" \
-  --out /tmp/wayback-check.json
+# Find available snapshots (a throwaway API probe — keep it out of the vault):
+curl -s "https://archive.org/wayback/available?url=${ARTICLE_URL}"
 # Parse the JSON to get the closest snapshot URL
 
 # Then fetch the snapshot:

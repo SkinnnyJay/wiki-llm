@@ -47,7 +47,8 @@ echo "${GITHUB_TOKEN:0:8}..."
 OWNER="<owner>"
 REPO="<repo>"
 SLUG="${OWNER}-${REPO}"
-OUT_DIR="raw/projects/${SLUG}"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+OUT_DIR="${VAULT}/raw/projects/${SLUG}"   # absolute — gh/curl write here directly
 mkdir -p "$OUT_DIR"
 
 # Repo metadata

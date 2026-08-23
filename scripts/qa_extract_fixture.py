@@ -71,6 +71,18 @@ def _shell_split(line: str) -> list[str]:
     return out
 
 
+def scenario_name(path: Path) -> str:
+    """Recover the scenario name from ``<name>-<timestamp>.jsonl``.
+
+    The timestamp (``%Y%m%dT%H%M%SZ``) has no hyphens, so only the last segment is
+    the timestamp — ``split`` truncated every hyphenated scenario name.
+    """
+    stem = path.stem
+    if not stem:
+        return "golden"
+    return stem.rsplit("-", 1)[0] or stem
+
+
 def extract_from_recording(path: Path) -> dict:
     steps: list[dict] = []
 
@@ -123,7 +135,7 @@ def extract_from_recording(path: Path) -> dict:
         deduped.append(s)
 
     return {
-        "name": path.stem.split("-")[0] if path.stem else "golden",
+        "name": scenario_name(path),
         "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "steps": deduped or [{"argv": ["validate"], "expect_exit_0": True, "stdout_contains": ["OK"]}],
         "file_checks": [

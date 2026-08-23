@@ -221,7 +221,11 @@ def run_research_loop(
                         out = f"{prefix}/hn_{slug}.md"
                         argv = ["--limit", str(min(count, 10)), "--out", out]
                     else:
-                        print(f"  skip unknown provider {pid!r}", file=sys.stderr)
+                        # An explicit providers: [...] list bypasses
+                        # _available_search_providers, so a typo here is the only
+                        # signal the user gets. Fail like an unknown source does.
+                        print(f"  unknown provider {pid!r}", file=sys.stderr)
+                        exit_code = 1
                         continue
                     try:
                         code = _run_task_ingest(vault, cfg, pid, argv, force_adapter)

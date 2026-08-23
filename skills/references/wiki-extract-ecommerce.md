@@ -50,12 +50,11 @@ Adapter priority for ecommerce:
 ```bash
 ASIN="<B0XXXXXXXX>"
 SLUG="amazon-${ASIN,,}"   # lowercase
-OUT_DIR="raw/products/${SLUG}"
-mkdir -p "$OUT_DIR"
+RAW_REL="products/${SLUG}"   # relative to raw/ — pass to --out
 
 # Fetch with Firecrawl (handles JS, extracts structured product data)
 llm-wiki ingest firecrawl "https://www.amazon.com/dp/${ASIN}" \
-  --out "${OUT_DIR}/listing.md"
+  --out "${RAW_REL}/listing.md"
 ```
 
 If `AMAZON_PA_API_KEY` is configured (Amazon Product Advertising API):
@@ -77,7 +76,7 @@ PYEOF
 QUERY="<search terms>"
 llm-wiki ingest firecrawl \
   "https://www.amazon.com/s?k=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$QUERY")" \
-  --out "raw/products/amazon-search-${QUERY// /-}.md"
+  --out "products/amazon-search-${QUERY// /-}.md"
 ```
 
 ---
@@ -89,11 +88,10 @@ llm-wiki ingest firecrawl \
 ```bash
 ITEM_ID="<eBay item ID>"
 SLUG="ebay-${ITEM_ID}"
-OUT_DIR="raw/products/${SLUG}"
-mkdir -p "$OUT_DIR"
+RAW_REL="products/${SLUG}"   # relative to raw/ — pass to --out
 
 llm-wiki ingest firecrawl "https://www.ebay.com/itm/${ITEM_ID}" \
-  --out "${OUT_DIR}/listing.md"
+  --out "${RAW_REL}/listing.md"
 ```
 
 ### Sold listings (price history — most valuable for research)
@@ -109,7 +107,7 @@ SOLD_URL="https://www.ebay.com/sch/i.html?_nkw=${ENCODED}&LH_Sold=1&LH_Complete=
 # _sop=13 = sort by recently ended
 
 llm-wiki ingest firecrawl "$SOLD_URL" \
-  --out "raw/products/ebay-sold-${QUERY// /-}.md"
+  --out "products/ebay-sold-${QUERY// /-}.md"
 ```
 
 Parse sold prices from the output:
@@ -137,17 +135,16 @@ if prices:
 ```bash
 LISTING_ID="<Etsy listing ID>"
 SLUG="etsy-${LISTING_ID}"
-OUT_DIR="raw/products/${SLUG}"
-mkdir -p "$OUT_DIR"
+RAW_REL="products/${SLUG}"   # relative to raw/ — pass to --out
 
 # Single listing
 llm-wiki ingest firecrawl "https://www.etsy.com/listing/${LISTING_ID}" \
-  --out "${OUT_DIR}/listing.md"
+  --out "${RAW_REL}/listing.md"
 
 # Shop page
 SHOP_NAME="<shop name>"
 llm-wiki ingest firecrawl "https://www.etsy.com/shop/${SHOP_NAME}" \
-  --out "raw/products/etsy-shop-${SHOP_NAME,,}.md"
+  --out "products/etsy-shop-${SHOP_NAME,,}.md"
 ```
 
 ---
@@ -162,11 +159,11 @@ HANDLE="<product-handle>"
 
 # Single product (no JS needed)
 llm-wiki ingest url "https://${STORE}/products/${HANDLE}.json" \
-  --out "raw/products/shopify-${STORE//./-}-${HANDLE}.json"
+  --out "products/shopify-${STORE//./-}-${HANDLE}.json"
 
 # Full product catalog (paginated, up to 250 per page)
 llm-wiki ingest url "https://${STORE}/products.json?limit=250" \
-  --out "raw/products/shopify-${STORE//./-}-catalog.json"
+  --out "products/shopify-${STORE//./-}-catalog.json"
 ```
 
 Parse the JSON into a readable product summary:
@@ -197,10 +194,9 @@ For major auction houses (Sotheby's, Christie's, Heritage Auctions, Catawiki, In
 ```bash
 LOT_URL="<lot page URL>"
 SLUG="<auction-house>-lot-<ID>"
-OUT_DIR="raw/products/auctions/${SLUG}"
-mkdir -p "$OUT_DIR"
+RAW_REL="products/auctions/${SLUG}"   # relative to raw/ — pass to --out
 
-llm-wiki ingest firecrawl "$LOT_URL" --out "${OUT_DIR}/lot.md"
+llm-wiki ingest firecrawl "$LOT_URL" --out "${RAW_REL}/lot.md"
 ```
 
 Key fields to extract and record in frontmatter:

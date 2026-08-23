@@ -14,14 +14,6 @@ def emit_json(data: Any, *, stream: TextIO | None = None) -> None:
     out.write("\n")
 
 
-def emit_line(msg: str = "", *, stream: TextIO | None = None) -> None:
-    """Write one human-readable line."""
-    out = stream or sys.stdout
-    out.write(msg)
-    if not msg.endswith("\n"):
-        out.write("\n")
-
-
 def is_tty(stream: TextIO | None = None) -> bool:
     """True when the stream is an interactive terminal."""
     s = stream or sys.stdout

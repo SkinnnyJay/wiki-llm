@@ -49,12 +49,14 @@ Work through these in order; stop at the first one that returns > 300 words of a
 
 ```bash
 COMPANY_SLUG="<company-name>"
-OUT_DIR="raw/companies/${COMPANY_SLUG}/linkedin"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+RAW_REL="companies/${COMPANY_SLUG}/linkedin"   # relative to raw/ — pass to --out
+OUT_DIR="${VAULT}/raw/${RAW_REL}"              # absolute — for direct shell reads/writes
 mkdir -p "$OUT_DIR"
 
 llm-wiki ingest firecrawl \
   "https://www.linkedin.com/company/${COMPANY_SLUG}/" \
-  --out "${OUT_DIR}/company.md"
+  --out "${RAW_REL}/company.md"
 
 # Verify: check if output has > 300 words of actual content
 wc -w "${OUT_DIR}/company.md"
@@ -65,7 +67,7 @@ wc -w "${OUT_DIR}/company.md"
 ```bash
 URL="https://www.linkedin.com/company/${COMPANY_SLUG}/"
 llm-wiki ingest firecrawl "https://archive.ph/${URL}" \
-  --out "${OUT_DIR}/company.md"
+  --out "${RAW_REL}/company.md"
 ```
 
 ### Option C — Google cache
@@ -74,7 +76,7 @@ llm-wiki ingest firecrawl "https://archive.ph/${URL}" \
 URL="https://www.linkedin.com/company/${COMPANY_SLUG}/"
 llm-wiki ingest firecrawl \
   "https://webcache.googleusercontent.com/search?q=cache:${URL}" \
-  --out "${OUT_DIR}/company.md"
+  --out "${RAW_REL}/company.md"
 ```
 
 Note: Google cache availability varies; Google may have dropped some LinkedIn pages.
@@ -89,7 +91,7 @@ ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv
 
 llm-wiki ingest firecrawl \
   "https://www.google.com/search?q=${ENCODED}" \
-  --out "${OUT_DIR}/google-snippet.md"
+  --out "${RAW_REL}/google-snippet.md"
 ```
 
 This won't give the full profile, but captures the company description, employee count, and industry from Google's index.
@@ -104,20 +106,20 @@ Job listings are more consistently accessible than profiles:
 # Company job listings (paginated)
 llm-wiki ingest firecrawl \
   "https://www.linkedin.com/jobs/search/?f_C=<company-id>&location=<location>" \
-  --out "${OUT_DIR}/jobs.md"
+  --out "${RAW_REL}/jobs.md"
 
 # Single job listing
 JOB_ID="<job listing ID>"
 llm-wiki ingest firecrawl \
   "https://www.linkedin.com/jobs/view/${JOB_ID}/" \
-  --out "${OUT_DIR}/job-${JOB_ID}.md"
+  --out "${RAW_REL}/job-${JOB_ID}.md"
 
 # Alternative: LinkedIn jobs via Google search (more reliable)
 QUERY="site:linkedin.com/jobs \"<company name>\" software engineer"
 ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$QUERY")
 llm-wiki ingest firecrawl \
   "https://www.google.com/search?q=${ENCODED}" \
-  --out "${OUT_DIR}/jobs-google.md"
+  --out "${RAW_REL}/jobs-google.md"
 ```
 
 ---

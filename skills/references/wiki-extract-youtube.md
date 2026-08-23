@@ -47,7 +47,8 @@ This is the preferred path — no large file download required.
 ```bash
 VIDEO_URL="https://www.youtube.com/watch?v=<ID>"
 SLUG="<video-slug>"
-OUT_DIR="raw/videos/${SLUG}"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+OUT_DIR="${VAULT}/raw/videos/${SLUG}"   # absolute — these tools write directly, not via --out
 mkdir -p "$OUT_DIR"
 
 # Download auto-generated captions (no video download)

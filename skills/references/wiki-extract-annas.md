@@ -130,9 +130,10 @@ Anna's Archive provides download links in search results that go through IPFS, L
 
 ```bash
 # Fetch the book detail page to get download links
+# --out is relative to raw/; use a scratch subdir for throwaway pages
 llm-wiki ingest firecrawl "https://annas-archive.org/md5/${MD5}" \
-  --out /tmp/annas-detail.md
-# Parse the output for download links
+  --out _scratch/annas-detail.md
+# Parse the output for download links, then delete raw/_scratch/annas-detail.md
 ```
 
 ---

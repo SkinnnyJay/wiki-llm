@@ -114,7 +114,8 @@ def _classify_argv(argv: list[str], *, network: bool) -> tuple[str, str]:
         return "skip", "foreground viewer server; stop manually with Ctrl+C"
     if a0 in ("validate", "build-site", "build-og", "wake-up", "list-topics", "deps", "check", "graph", "graph-knowledge"):
         return "run", ""
-    if a0 == "integrations" and len(argv) >= 2 and argv[1] in ("status", "validate"):
+    # "validate" is not listed here: it is caught by the skip rule above.
+    if a0 == "integrations" and len(argv) >= 2 and argv[1] == "status":
         return "run", ""
     if a0 == "git" and len(argv) >= 2 and argv[1] in ("log", "lifecycle", "query"):
         return "skip", "needs ≥1 git commit (fresh vault has none)"
@@ -126,7 +127,7 @@ def _classify_argv(argv: list[str], *, network: bool) -> tuple[str, str]:
         return "skip", "raw subcommand handled in vault flow"
     if a0 == "setup":
         return "skip", "setup handled in vault flow"
-    if a0 == "ingest" and argv[1] not in ("--list", "file"):
+    if a0 == "ingest" and len(argv) >= 2 and argv[1] not in ("--list", "file"):
         return ("run", "") if network else ("network", "ingest adapter may need network")
     return "skip", f"not allowlisted ({a0})"
 
@@ -353,12 +354,9 @@ def run_test_report(
                 continue
             action, reason = _classify_argv(argv, network=network)
             rid = f"cmd.{fname}:{line[:48]}"
-            if action == "skip":
-                rows.append(
-                    ReportRow(rid, "command_doc", line[:100], True, 0, reason, skipped=True)
-                )
-                continue
-            if action == "network":
+            # "network" differs from "skip" only in the reason the classifier
+            # already produced; both record the same skipped row.
+            if action in ("skip", "network"):
                 rows.append(
                     ReportRow(rid, "command_doc", line[:100], True, 0, reason, skipped=True)
                 )

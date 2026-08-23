@@ -39,15 +39,17 @@ Google Patents accepts any patent number directly:
 ```bash
 PATENT_NUM="US10234567B2"   # adjust as needed
 SLUG="${PATENT_NUM,,}"       # lowercase
-OUT_DIR="raw/patents/${SLUG}"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+RAW_REL="patents/${SLUG}"              # relative to raw/ — pass to --out
+OUT_DIR="${VAULT}/raw/${RAW_REL}"      # absolute — for direct shell writes
 mkdir -p "$OUT_DIR"
 
 # Google Patents canonical URL
 GPAT_URL="https://patents.google.com/patent/${PATENT_NUM}/en"
 
-llm-wiki ingest firecrawl "$GPAT_URL" --out "${OUT_DIR}/patent.md"
+llm-wiki ingest firecrawl "$GPAT_URL" --out "${RAW_REL}/patent.md"
 # Fallback (no JS rendering but works for most patents):
-llm-wiki ingest url "$GPAT_URL" --out "${OUT_DIR}/patent.md"
+llm-wiki ingest url "$GPAT_URL" --out "${RAW_REL}/patent.md"
 ```
 
 ---
@@ -61,7 +63,7 @@ Google Patents is the most accessible source: it indexes USPTO, EPO, WIPO, and m
 PATENT_NUM="US10234567B2"
 llm-wiki ingest firecrawl \
   "https://patents.google.com/patent/${PATENT_NUM}/en" \
-  --out "${OUT_DIR}/patent.md"
+  --out "${RAW_REL}/patent.md"
 ```
 
 ### Google Patents JSON API (structured data)
@@ -137,7 +139,7 @@ For US patents, Justia provides clean plain-text rendering without JS:
 PATENT_NUM="10234567"   # numeric only, no "US" prefix
 llm-wiki ingest url \
   "https://patents.justia.com/patent/${PATENT_NUM}" \
-  --out "${OUT_DIR}/patent.md"
+  --out "${RAW_REL}/patent.md"
 ```
 
 ---
@@ -151,13 +153,13 @@ ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv
 # Google Patents search (sorted by relevance)
 llm-wiki ingest firecrawl \
   "https://patents.google.com/patent/search?q=${ENCODED}&num=10" \
-  --out "raw/patents/search-${QUERY// /-}.md"
+  --out "patents/search-${QUERY// /-}.md"
 
 # Google Patents advanced: filter by date, assignee, CPC code
 # Example: US patents filed 2020-2024, assigned to OpenAI:
 ADVANCED_URL="https://patents.google.com/patent/search?q=${ENCODED}&assignee=openai&before=priority:20241231&after=priority:20200101"
 llm-wiki ingest firecrawl "$ADVANCED_URL" \
-  --out "raw/patents/search-openai-${QUERY// /-}.md"
+  --out "patents/search-openai-${QUERY// /-}.md"
 ```
 
 ---

@@ -62,7 +62,8 @@ python3 -c "..." "Lex Fridman Podcast"
 
 ```bash
 # Fetch the page and look for <link type="application/rss+xml"> or feed URLs
-llm-wiki ingest url "<episode-page-url>" --out /tmp/ep-page.md
+# (a throwaway probe — keep it out of the vault)
+curl -sL "<episode-page-url>" | grep -o 'application/rss+xml[^>]*'
 # Look for RSS URL patterns in the output
 ```
 
@@ -73,7 +74,8 @@ llm-wiki ingest url "<episode-page-url>" --out /tmp/ep-page.md
 ```bash
 RSS_URL="<feed-url>"
 SLUG="<podcast-slug>"
-OUT_DIR="raw/podcasts/${SLUG}"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+OUT_DIR="${VAULT}/raw/podcasts/${SLUG}"   # absolute — these tools write directly, not via --out
 mkdir -p "$OUT_DIR"
 
 python3 << 'PYEOF'
@@ -120,7 +122,7 @@ Ask the user which episodes to transcribe (default: latest 1). Show title + date
 ```bash
 AUDIO_URL="<from feed.json enclosure url>"
 SLUG="<episode-slug>"
-OUT_DIR="raw/podcasts/<podcast-slug>"
+OUT_DIR="${VAULT}/raw/podcasts/<podcast-slug>"
 
 # Prefer yt-dlp for broad compatibility (handles Spotify embeds, SoundCloud, etc.)
 yt-dlp --extract-audio --audio-format mp3 \

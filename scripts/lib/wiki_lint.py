@@ -171,7 +171,12 @@ def lint_vault(
                         }
                     )
 
-    if bool(compile_cfg.get("extract_claims", True)):
+    extract_claims = bool(compile_cfg.get("extract_claims", True))
+    fail_uncited = bool(compile_cfg.get("fail_on_uncited_claims", False))
+    # fail_on_uncited_claims is enforceable on its own: extraction runs for the
+    # check even when extract_claims is off, but writing outputs/claims.json
+    # stays gated on extract_claims.
+    if extract_claims or fail_uncited:
         from lib.claims import (
             extract_vault_claims,
             uncited_claim_issues,
@@ -179,8 +184,9 @@ def lint_vault(
         )
 
         claims = extract_vault_claims(vault, only_pages=only_pages)
-        write_claims_index(vault, claims, only_pages=only_pages)
-        if bool(compile_cfg.get("fail_on_uncited_claims", False)):
+        if extract_claims:
+            write_claims_index(vault, claims, only_pages=only_pages)
+        if fail_uncited:
             issues.extend(uncited_claim_issues(claims))
 
     coverage_missing: list[str] = []

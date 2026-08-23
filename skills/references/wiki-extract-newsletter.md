@@ -43,12 +43,11 @@ Newsletter platforms are mostly server-rendered, so stdlib often works. Firecraw
 ```bash
 POST_URL="https://<pub>.substack.com/p/<slug>"
 SLUG="<pub>-<slug>"
-OUT_DIR="raw/newsletters/${SLUG}"
-mkdir -p "$OUT_DIR"
+RAW_REL="newsletters/${SLUG}"   # relative to raw/ — pass to --out
 
-llm-wiki ingest firecrawl "$POST_URL" --out "${OUT_DIR}/issue.md"
+llm-wiki ingest firecrawl "$POST_URL" --out "${RAW_REL}/issue.md"
 # Fallback:
-llm-wiki ingest url "$POST_URL" --out "${OUT_DIR}/issue.md"
+llm-wiki ingest url "$POST_URL" --out "${RAW_REL}/issue.md"
 ```
 
 ### Paid / subscriber-only post
@@ -58,21 +57,21 @@ Substack paid posts load content only after client-side auth — no bypass servi
 **Option A — archive.ph** (often has subscriber-shared snapshots):
 ```bash
 llm-wiki ingest firecrawl "https://archive.ph/${POST_URL}" \
-  --out "${OUT_DIR}/issue.md"
+  --out "${RAW_REL}/issue.md"
 ```
 
 **Option B — Substack RSS feed** (free posts only, but worth checking):
 ```bash
 PUB="<pub>"
 llm-wiki ingest url "https://${PUB}.substack.com/feed" \
-  --out "${OUT_DIR}/feed.xml"
+  --out "${RAW_REL}/feed.xml"
 # Parse feed for post content; paid posts appear as stubs with preview only
 ```
 
 **Option C — Reader mode via 12ft.io** (soft paywalls only):
 ```bash
 llm-wiki ingest firecrawl "https://12ft.io/${POST_URL}" \
-  --out "${OUT_DIR}/issue.md"
+  --out "${RAW_REL}/issue.md"
 ```
 
 **Option D — If user has subscriber access**: ask them to forward the email HTML (see Step 5).
@@ -86,11 +85,11 @@ PUB="<pub>"
 
 # Archive page (shows all public posts with titles/dates)
 llm-wiki ingest firecrawl "https://${PUB}.substack.com/archive" \
-  --out "raw/newsletters/${PUB}/archive.md"
+  --out "newsletters/${PUB}/archive.md"
 
 # RSS feed for recent issues
 llm-wiki ingest url "https://${PUB}.substack.com/feed" \
-  --out "raw/newsletters/${PUB}/feed.xml"
+  --out "newsletters/${PUB}/feed.xml"
 ```
 
 ---
@@ -102,22 +101,24 @@ Beehiiv newsletters are usually fully public in their archive:
 ```bash
 PUB="<pub>"
 SLUG="<post-slug>"
-OUT_DIR="raw/newsletters/${PUB}"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+RAW_REL="newsletters/${PUB}"        # relative to raw/ — pass to --out
+OUT_DIR="${VAULT}/raw/${RAW_REL}"   # absolute — for direct shell writes
 mkdir -p "$OUT_DIR"
 
 # Single post
 llm-wiki ingest firecrawl "https://www.beehiiv.com/p/${SLUG}" \
-  --out "${OUT_DIR}/${SLUG}.md"
+  --out "${RAW_REL}/${SLUG}.md"
 
 # Or via custom domain
 llm-wiki ingest firecrawl "https://${PUB}.beehiiv.com/p/${SLUG}" \
-  --out "${OUT_DIR}/${SLUG}.md"
+  --out "${RAW_REL}/${SLUG}.md"
 ```
 
 Beehiiv RSS:
 ```bash
 llm-wiki ingest url "https://${PUB}.beehiiv.com/feed.xml" \
-  --out "${OUT_DIR}/feed.xml"
+  --out "${RAW_REL}/feed.xml"
 ```
 
 ---
@@ -153,7 +154,7 @@ for p in data['posts']:
 ### Via direct fetch (public Ghost site)
 
 ```bash
-llm-wiki ingest firecrawl "${GHOST_URL}/<slug>/" --out "${OUT_DIR}/post.md"
+llm-wiki ingest firecrawl "${GHOST_URL}/<slug>/" --out "${RAW_REL}/post.md"
 ```
 
 ---

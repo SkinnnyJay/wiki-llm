@@ -31,7 +31,8 @@ TITLE="<Article_Title>"        # use underscores or URL-encoded spaces
 LANG="en"                      # language code
 SLUG="${TITLE,,}"               # lowercase slug
 SLUG="${SLUG// /-}"             # spaces to hyphens
-OUT_DIR="raw/reference/wikipedia"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+OUT_DIR="${VAULT}/raw/reference/wikipedia"   # absolute — these commands write directly, not via --out
 mkdir -p "$OUT_DIR"
 
 # Summary (intro paragraph + infobox metadata) — always start here

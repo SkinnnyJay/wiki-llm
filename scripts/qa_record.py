@@ -31,6 +31,11 @@ from lib.claude_env import strip_anthropic_api_credentials
 RECORDINGS = REPO / "tests" / "fixtures" / "recordings"
 BIN_LLM_WIKI = REPO / "bin" / "llm-wiki"
 
+def recording_path(name: str, ts: str) -> Path:
+    """Recording filename; scripts/qa_extract_fixture.scenario_name reverses it."""
+    return RECORDINGS / f"{name}-{ts}.jsonl"
+
+
 RECORD_SCENARIOS = [
     {
         "name": "setup-defaults",
@@ -213,7 +218,7 @@ def main() -> int:
     for sc in scenarios:
         name = sc["name"]
         ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        out = RECORDINGS / f"{name}-{ts}.jsonl"
+        out = recording_path(name, ts)
         with tempfile.TemporaryDirectory(prefix="qa-record-") as td:
             base = Path(td)
             if sc.get("fresh_project"):
