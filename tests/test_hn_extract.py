@@ -49,20 +49,20 @@ def test_empty_input_returns_empty_string():
     assert extract_article_text("") == ""
 
 
-def test_unterminated_script_dropped_when_truncated():
+def test_unterminated_script_dropped_at_eof():
+    """A parser in CDATA mode simply never finds the closing tag: no
+    ``truncated`` flag is needed for a page cut off mid-``<script>`` to keep
+    its JS payload out of the corpus (this was C1 — see extract.py docstring)."""
     html = "<html><body><p>Real article text.</p><script>self.__next_f.push(['leak-payload']);"
-    text = extract_article_text(html, truncated=True)
+    text = extract_article_text(html)
     assert "leak-payload" not in text
     assert "Real article text." in text
 
 
-def test_unclosed_script_left_alone_when_not_truncated():
-    """The ``truncated`` flag gates the cut: without it (the default), an
-    unclosed <script> is left alone rather than risking a cut into a
-    well-formed page. Real pages regularly contain an unclosed-looking
-    <script> from a JS string literal (e.g. ``document.write('<script...')``)
-    even though nothing was actually truncated — cutting unconditionally
-    would clip real article text on those pages (see module docstring)."""
+def test_unclosed_looking_script_does_not_clip_real_text():
+    """A JS string literal like ``document.write('<script...')`` looks like
+    an unclosed tag to a regex but is not one to a real parser: the outer
+    ``<script>`` here closes normally, so text after it survives."""
     html = (
         "<html><body><p>Real article text.</p>"
         "<script>document.write('<script src=\"x.js\">');</script>"
