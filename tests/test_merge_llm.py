@@ -28,6 +28,13 @@ def test_accepts_a_json_array_instead_of_lines():
     assert extract_jsonl('[{"a": 1}, {"a": 2}]') == [{"a": 1}, {"a": 2}]
 
 
+def test_strips_language_tag_from_fenced_json_array():
+    # Without the tag strip, the leading "json" line breaks the array parse
+    # and the whole batch is lost.
+    raw = f'{FENCE}json\n[{{"a": 1}}, {{"a": 2}}]\n{FENCE}'
+    assert extract_jsonl(raw) == [{"a": 1}, {"a": 2}]
+
+
 def test_skips_malformed_lines_without_losing_good_ones():
     raw = '{"a": 1}\n{"broken\n{"a": 2}\n'
     assert extract_jsonl(raw) == [{"a": 1}, {"a": 2}]

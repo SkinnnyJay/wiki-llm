@@ -50,6 +50,12 @@ def test_skips_unverified_claims(tmp_path: Path):
     assert counts["skipped_unverified"] == 1
 
 
+def test_duplicate_claims_in_one_call_are_deduped(tmp_path: Path):
+    counts = load_claims(tmp_path, CFG, [_c("A", "p", "1"), _c("A", "p", "1")])
+    assert counts["added"] == 1
+    assert len(get_kg_backend(tmp_path, CFG).all_triples()) == 1
+
+
 def test_is_idempotent(tmp_path: Path):
     claims = [_c("A", "p", "1")]
     load_claims(tmp_path, CFG, claims)

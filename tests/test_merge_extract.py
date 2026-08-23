@@ -51,12 +51,23 @@ def test_extracts_and_validates_claims(tmp_path: Path):
     assert claims[0].source == "raw/hn/2026-07-31/1-article.md"
 
 
-def test_returns_empty_when_transport_fails(tmp_path: Path):
+def test_returns_none_when_transport_fails(tmp_path: Path):
+    # None means the transport itself failed (timeout, non-zero exit) and is
+    # distinct from a genuine empty extraction -- the caller must not write a
+    # claim file for it.
     vault = tmp_path / "v"
     doc = vault / "raw" / "a.md"
     doc.parent.mkdir(parents=True)
     doc.write_text(DOC)
-    assert extract_document(doc, vault, transport=lambda p, *, timeout_s=300: None) == []
+    assert extract_document(doc, vault, transport=lambda p, *, timeout_s=300: None) is None
+
+
+def test_returns_empty_list_when_extraction_is_genuinely_empty(tmp_path: Path):
+    vault = tmp_path / "v"
+    doc = vault / "raw" / "a.md"
+    doc.parent.mkdir(parents=True)
+    doc.write_text(DOC)
+    assert extract_document(doc, vault, transport=lambda p, *, timeout_s=300: "no claims here") == []
 
 
 def test_long_documents_are_truncated_before_the_call(tmp_path: Path):
@@ -72,3 +83,33 @@ def test_long_documents_are_truncated_before_the_call(tmp_path: Path):
 
     extract_document(doc, vault, transport=transport, max_chars=1000)
     assert seen["len"] < 10_000
+
+
+def test_truncated_documents_get_a_truncation_marker(tmp_path: Path):
+    vault = tmp_path / "v"
+    doc = vault / "raw" / "big.md"
+    doc.parent.mkdir(parents=True)
+    doc.write_text("x" * 200_000)
+    seen = {}
+
+    def transport(prompt, *, timeout_s=300):
+        seen["prompt"] = prompt
+        return ""
+
+    extract_document(doc, vault, transport=transport, max_chars=1000)
+    assert "[document truncated]" in seen["prompt"]
+
+
+def test_untruncated_documents_get_no_truncation_marker(tmp_path: Path):
+    vault = tmp_path / "v"
+    doc = vault / "raw" / "a.md"
+    doc.parent.mkdir(parents=True)
+    doc.write_text(DOC)
+    seen = {}
+
+    def transport(prompt, *, timeout_s=300):
+        seen["prompt"] = prompt
+        return ""
+
+    extract_document(doc, vault, transport=transport)
+    assert "[document truncated]" not in seen["prompt"]

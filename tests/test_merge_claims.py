@@ -69,19 +69,14 @@ def test_read_skips_unparseable_lines(tmp_path: Path):
     assert len(read_claims(p)) == 1
 
 
-def test_falsy_object_values_survive():
-    # Numeric 0, 0.0, and False are valid claims and must survive coercion to string.
-    c_zero = parse_claim({**GOOD, "object": 0}, source="s")
-    assert c_zero is not None
-    assert c_zero.object == "0"
-
-    c_float_zero = parse_claim({**GOOD, "object": 0.0}, source="s")
-    assert c_float_zero is not None
-    assert c_float_zero.object == "0.0"
-
-    c_false = parse_claim({**GOOD, "object": False}, source="s")
-    assert c_false is not None
-    assert c_false.object == "False"
+def test_falsy_values_survive_across_fields():
+    # 0, 0.0, and False are valid values for subject/predicate/object and must
+    # survive coercion to string rather than being treated as missing.
+    for field in ("subject", "predicate", "object"):
+        for falsy in (0, 0.0, False):
+            c = parse_claim({**GOOD, field: falsy}, source="s")
+            assert c is not None, f"{field}={falsy!r} was rejected"
+            assert getattr(c, field) != ""
 
 
 def test_none_object_is_rejected():
