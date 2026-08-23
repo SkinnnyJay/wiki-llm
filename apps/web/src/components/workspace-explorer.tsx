@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  AlertTriangle,
   BookOpen,
   FolderGit2,
   Layers,
@@ -12,9 +13,10 @@ import {
 
 import type {
   AcpxPermissionMode,
-  PreflightClient,
-  VaultSetupState,
+  DeskConfig,
+  DeskState,
 } from "@/types/desk";
+import { vaultExistsFor } from "@/types/desk";
 
 import { cn } from "@/lib/utils";
 import { normalizeSessionName, SESSION_NAME_HELP } from "@/lib/session-name";
@@ -24,27 +26,174 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 
+const SKILL_NAMES_SHOWN = 12;
+
+function InfoCard({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-border/70 bg-muted/40 p-3 text-xs leading-relaxed">
+      <div className="mb-1.5 flex items-center gap-2 font-medium text-foreground">
+        {icon}
+        {title}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function DeskCards({ desk }: { desk: DeskConfig }) {
+  const vaultExists = vaultExistsFor(desk.vaultSetup);
+  const skills = desk.preflight.skills;
+
+  return (
+    <>
+      <InfoCard title="Vault" icon={<BookOpen className="h-3.5 w-3.5 shrink-0" />}>
+        <p
+          className="break-all font-mono text-[11px] text-muted-foreground"
+          title={desk.vaultPath}
+        >
+          {desk.vaultPath}
+        </p>
+        <div className="mt-2 flex items-center gap-2">
+          <span
+            className={cn(
+              "inline-block size-2 rounded-full",
+              vaultExists ? "bg-emerald-500" : "bg-amber-500",
+            )}
+            aria-hidden
+          />
+          <span className="text-muted-foreground">
+            {vaultExists ? "Vault path exists" : "Not found — run llm-wiki setup"}
+          </span>
+        </div>
+        {desk.workspacePath ? (
+          <p
+            className="mt-2 border-t border-border/50 pt-2 font-mono text-[10px] text-muted-foreground/90"
+            title={desk.workspacePath}
+          >
+            cwd: {desk.workspacePath}
+          </p>
+        ) : null}
+        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border/50 pt-2">
+          <span className="text-muted-foreground">Setup:</span>
+          <Badge
+            variant="outline"
+            className={cn(
+              "text-[10px] font-normal",
+              desk.vaultSetup === "ready" &&
+                "border-emerald-500/50 text-emerald-800 dark:text-emerald-200",
+              desk.vaultSetup === "incomplete" && "border-amber-500/50",
+            )}
+          >
+            {desk.vaultSetup}
+          </Badge>
+        </div>
+      </InfoCard>
+
+      <InfoCard
+        title="Skills (wiki-llm)"
+        icon={<Layers className="h-3.5 w-3.5 shrink-0" />}
+      >
+        {skills.status === "ready" ? (
+          <>
+            <p className="break-all font-mono text-[10px] text-muted-foreground">
+              {skills.pluginRoot}
+            </p>
+            <p className="mt-1.5 text-muted-foreground">
+              <span className="font-semibold text-foreground">
+                {skills.names.length}
+              </span>{" "}
+              skills loaded
+              {desk.preflight.skillsResolvedFrom ? (
+                <span className="text-muted-foreground">
+                  {" "}
+                  ({desk.preflight.skillsResolvedFrom})
+                </span>
+              ) : null}
+            </p>
+            <p className="mt-1.5 line-clamp-4 text-[11px] leading-snug text-muted-foreground">
+              {skills.names.slice(0, SKILL_NAMES_SHOWN).join(" · ")}
+              {skills.names.length > SKILL_NAMES_SHOWN ? " · …" : ""}
+            </p>
+          </>
+        ) : (
+          <p className="text-amber-800 dark:text-amber-200">
+            Not found. Set <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span>{" "}
+            to the wiki-llm repo or run the app with{" "}
+            <span className="font-mono">ACP_WORKSPACE</span> inside that checkout.
+          </p>
+        )}
+      </InfoCard>
+    </>
+  );
+}
+
+/**
+ * Single switch over the desk state: loading, error and ready never claim each
+ * other's facts (a pending fetch must not report a broken installation).
+ */
+function deskSummary(state: DeskState): {
+  label: string;
+  permissionMode: AcpxPermissionMode | null;
+  cards: React.ReactNode;
+} {
+  switch (state.status) {
+    case "loading":
+      return {
+        label: "Loading…",
+        permissionMode: null,
+        cards: (
+          <InfoCard
+            title="Desk"
+            icon={<BookOpen className="h-3.5 w-3.5 shrink-0" />}
+          >
+            <p className="text-muted-foreground">Loading desk configuration…</p>
+          </InfoCard>
+        ),
+      };
+    case "error":
+      return {
+        label: "(unavailable)",
+        permissionMode: null,
+        cards: (
+          <InfoCard
+            title="Desk unavailable"
+            icon={<AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
+          >
+            <p className="break-words text-amber-800 dark:text-amber-200">
+              {state.message}
+            </p>
+            <p className="mt-1.5 text-muted-foreground">
+              Check the desk server, then reload this page.
+            </p>
+          </InfoCard>
+        ),
+      };
+    case "ready":
+      return {
+        label: state.desk.displayName,
+        permissionMode: state.desk.acpxPermissionMode,
+        cards: <DeskCards desk={state.desk} />,
+      };
+  }
+}
+
 export function WorkspaceExplorer({
-  workspaceLabel,
-  workspacePath,
-  vaultPath,
-  vaultExists,
-  vaultSetup,
-  acpxPermissionMode,
-  preflight,
+  deskState,
   sessionName,
   recentSessions,
   onSessionNameChange,
   onNewChat,
   className,
 }: {
-  workspaceLabel: string;
-  workspacePath: string;
-  vaultPath: string;
-  vaultExists: boolean;
-  vaultSetup: VaultSetupState;
-  acpxPermissionMode: AcpxPermissionMode;
-  preflight: PreflightClient;
+  deskState: DeskState;
   sessionName: string;
   recentSessions: string[];
   onSessionNameChange: (name: string) => void;
@@ -52,6 +201,7 @@ export function WorkspaceExplorer({
   className?: string;
 }) {
   const [query, setQuery] = React.useState("");
+  const { label, permissionMode, cards } = deskSummary(deskState);
 
   const filtered = recentSessions.filter((s) => {
     const q = query.trim().toLowerCase();
@@ -74,9 +224,7 @@ export function WorkspaceExplorer({
           <div className="truncate text-sm font-semibold tracking-tight">
             wiki-llm desk
           </div>
-          <div className="truncate text-xs text-muted-foreground">
-            {workspaceLabel}
-          </div>
+          <div className="truncate text-xs text-muted-foreground">{label}</div>
         </div>
         <Badge variant="secondary" className="shrink-0 font-mono text-[10px]">
           acpx
@@ -84,98 +232,7 @@ export function WorkspaceExplorer({
       </div>
 
       <div className="space-y-2 px-4 py-3">
-        <div className="rounded-xl border border-border/70 bg-muted/40 p-3 text-xs leading-relaxed">
-          <div className="mb-1.5 flex items-center gap-2 font-medium text-foreground">
-            <BookOpen className="h-3.5 w-3.5 shrink-0" />
-            Vault
-          </div>
-          {vaultPath ? (
-            <>
-              <p
-                className="break-all font-mono text-[11px] text-muted-foreground"
-                title={vaultPath}
-              >
-                {vaultPath}
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                <span
-                  className={cn(
-                    "inline-block size-2 rounded-full",
-                    vaultExists ? "bg-emerald-500" : "bg-amber-500",
-                  )}
-                  aria-hidden
-                />
-                <span className="text-muted-foreground">
-                  {vaultExists
-                    ? "Vault path exists"
-                    : "Not found — run llm-wiki setup"}
-                </span>
-              </div>
-            </>
-          ) : (
-            <p className="text-muted-foreground">Resolving vault…</p>
-          )}
-          {workspacePath ? (
-            <p
-              className="mt-2 border-t border-border/50 pt-2 font-mono text-[10px] text-muted-foreground/90"
-              title={workspacePath}
-            >
-              cwd: {workspacePath}
-            </p>
-          ) : null}
-          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border/50 pt-2">
-            <span className="text-muted-foreground">Setup:</span>
-            <Badge
-              variant="outline"
-              className={cn(
-                "text-[10px] font-normal",
-                vaultSetup === "ready" &&
-                  "border-emerald-500/50 text-emerald-800 dark:text-emerald-200",
-                vaultSetup === "incomplete" && "border-amber-500/50",
-              )}
-            >
-              {vaultSetup}
-            </Badge>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border/70 bg-muted/40 p-3 text-xs leading-relaxed">
-          <div className="mb-1.5 flex items-center gap-2 font-medium text-foreground">
-            <Layers className="h-3.5 w-3.5 shrink-0" />
-            Skills (wiki-llm)
-          </div>
-          {preflight.skillsReady && preflight.pluginRoot ? (
-            <>
-              <p className="break-all font-mono text-[10px] text-muted-foreground">
-                {preflight.pluginRoot}
-              </p>
-              <p className="mt-1.5 text-muted-foreground">
-                <span className="font-semibold text-foreground">
-                  {preflight.skillCount}
-                </span>{" "}
-                skills loaded
-                {preflight.skillsResolvedFrom ? (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    ({preflight.skillsResolvedFrom})
-                  </span>
-                ) : null}
-              </p>
-              <p className="mt-1.5 line-clamp-4 text-[11px] leading-snug text-muted-foreground">
-                {preflight.skillNames.slice(0, 12).join(" · ")}
-                {preflight.skillCount > 12 ? " · …" : ""}
-              </p>
-            </>
-          ) : (
-            <p className="text-amber-800 dark:text-amber-200">
-              Not found. Set{" "}
-              <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span> to the
-              wiki-llm repo or run the app with{" "}
-              <span className="font-mono">ACP_WORKSPACE</span> inside that
-              checkout.
-            </p>
-          )}
-        </div>
+        {cards}
 
         <Button className="w-full justify-start gap-2" onClick={onNewChat}>
           <MessageSquarePlus className="h-4 w-4" />
@@ -220,9 +277,11 @@ export function WorkspaceExplorer({
             Session:{" "}
             <span className="font-mono text-foreground">{sessionName}</span>
           </span>
-          <Badge variant="outline" className="font-mono text-[10px] font-normal">
-            {acpxPermissionMode}
-          </Badge>
+          {permissionMode ? (
+            <Badge variant="outline" className="font-mono text-[10px] font-normal">
+              {permissionMode}
+            </Badge>
+          ) : null}
         </div>
       </div>
 

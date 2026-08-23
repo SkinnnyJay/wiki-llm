@@ -4,7 +4,6 @@ import {
   getWorkspaceDir,
 } from "@/lib/acpx";
 import { tryLoadSystemPrompt } from "@/lib/system-prompt";
-import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 import { requireWebToken } from "@/lib/web-auth";
 import { computeWikiPreflight, preflightForClient } from "@/lib/wiki-preflight";
 
@@ -16,15 +15,13 @@ export async function GET(req: Request) {
 
   const workspacePath = getWorkspaceDir();
   const displayName = workspacePath.split(/[/\\]/).filter(Boolean).pop() ?? workspacePath;
-  const vaultPath = resolveVaultPath(workspacePath);
   const preflight = computeWikiPreflight(workspacePath);
   const system = tryLoadSystemPrompt();
   const permissionMode = getAcpxPermissionMode(process.env.ACP_ACPX_PERMISSION_MODE);
   return Response.json({
     workspacePath,
     displayName,
-    vaultPath,
-    vaultExists: vaultExistsAt(vaultPath),
+    vaultPath: preflight.vaultPath,
     vaultSetup: preflight.vaultSetup,
     preflight: preflightForClient(preflight),
     acpxPermissionMode: permissionMode,

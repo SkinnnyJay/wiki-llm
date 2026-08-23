@@ -94,10 +94,10 @@ export function getRuntimeBoundariesMarkdown(
   const vault = resolveVaultPath(workspaceRoot);
   const vaultOk = vaultExistsAt(vault);
   const skillLine =
-    pf.skillsReady && pf.pluginRoot
+    pf.skills.status === "ready"
       ? [
-          `- **wiki-llm plugin root:** \`${pf.pluginRoot}\` (${pf.skillCount} skills under \`skills/\`)`,
-          `- **Skill names (follow these workflows):** ${pf.skillNames.slice(0, 36).join(", ")}${pf.skillCount > 36 ? ", …" : ""}`,
+          `- **wiki-llm plugin root:** \`${pf.skills.pluginRoot}\` (${pf.skills.names.length} skills under \`skills/\`)`,
+          `- **Skill names (follow these workflows):** ${pf.skills.names.slice(0, 36).join(", ")}${pf.skills.names.length > 36 ? ", …" : ""}`,
         ]
       : [
           "- **wiki-llm plugin / skills:** not resolved on the server — ask the user to set `LLM_WIKI_PLUGIN_ROOT` or run the desk from inside the wiki-llm repo checkout.",

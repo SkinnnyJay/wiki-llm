@@ -1,21 +1,25 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import type { VaultSetupState } from "@/types/desk";
+import type {
+  ChatGate,
+  PreflightClient,
+  SkillsState,
+  VaultSetupState,
+} from "@/types/desk";
 import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 
+/** Max skill names sent to the browser; the sidebar only lists a handful. */
+const CLIENT_SKILL_NAME_LIMIT = 48;
+
 export type WikiPreflight = {
-  pluginRoot: string | null;
+  /** `unavailable` blocks the agent unless the skip env is set. */
+  skills: SkillsState;
   skillsResolvedFrom: "env" | "walk" | null;
-  skillNames: string[];
-  skillCount: number;
-  skillsReady: boolean;
   vaultPath: string;
   vaultSetup: VaultSetupState;
   llmWikiBinPath: string | null;
   llmWikiBinExists: boolean;
-  /** False when the plugin skills tree cannot be found (blocks agent unless skip env). */
-  readyForClaude: boolean;
   issues: string[];
 };
 
@@ -124,22 +128,21 @@ export function computeWikiPreflight(workspaceRoot: string): WikiPreflight {
   const { path: pluginRoot, resolvedFrom } = resolvePluginRepoRoot(workspaceRoot);
 
   const issues: string[] = [];
-  let skillNames: string[] = [];
-  let skillCount = 0;
+  let skills: SkillsState = { status: "unavailable", pluginRoot };
 
   if (!pluginRoot) {
     issues.push(
       "wiki-llm plugin root not found (expected a directory containing skills/wiki-setup/SKILL.md). Set LLM_WIKI_PLUGIN_ROOT or point ACP_WORKSPACE inside the wiki-llm repo.",
     );
   } else {
-    skillNames = listSkillNames(pluginRoot);
-    skillCount = skillNames.length;
-    if (skillCount === 0) {
+    const names = listSkillNames(pluginRoot);
+    if (names.length === 0) {
       issues.push("skills/ exists but no SKILL.md entries were found.");
+    } else {
+      skills = { status: "ready", pluginRoot, names };
     }
   }
 
-  const skillsReady = Boolean(pluginRoot && skillCount > 0);
   const llmWikiBinPath = pluginRoot ? join(pluginRoot, "bin", "llm-wiki") : null;
   const llmWikiBinExists = llmWikiBinPath ? existsSync(llmWikiBinPath) : false;
   if (pluginRoot && !llmWikiBinExists) {
@@ -156,19 +159,13 @@ export function computeWikiPreflight(workspaceRoot: string): WikiPreflight {
     );
   }
 
-  const readyForClaude = skillsReady;
-
   return {
-    pluginRoot,
+    skills,
     skillsResolvedFrom: resolvedFrom,
-    skillNames,
-    skillCount,
-    skillsReady,
     vaultPath,
     vaultSetup,
     llmWikiBinPath,
     llmWikiBinExists,
-    readyForClaude,
     issues,
   };
 }
@@ -177,21 +174,27 @@ export function skipSkillPreflightGate(): boolean {
   return process.env.ACP_WEB_SKIP_SKILL_CHECK?.trim() === "1";
 }
 
+/** Whether POST /api/chat will run: skills found, or ACP_WEB_SKIP_SKILL_CHECK=1. */
+export function chatGateFor(pf: WikiPreflight): ChatGate {
+  if (pf.skills.status === "ready") return "allowed";
+  return skipSkillPreflightGate() ? "allowed_skipped_check" : "blocked";
+}
+
 /** JSON-safe subset for `/api/config` and error responses. */
-export function preflightForClient(pf: WikiPreflight) {
-  const skipGate = skipSkillPreflightGate();
+export function preflightForClient(pf: WikiPreflight): PreflightClient {
   return {
-    pluginRoot: pf.pluginRoot,
+    skills:
+      pf.skills.status === "ready"
+        ? {
+            status: "ready",
+            pluginRoot: pf.skills.pluginRoot,
+            names: pf.skills.names.slice(0, CLIENT_SKILL_NAME_LIMIT),
+          }
+        : pf.skills,
     skillsResolvedFrom: pf.skillsResolvedFrom,
-    skillCount: pf.skillCount,
-    skillNames: pf.skillNames.slice(0, 48),
-    skillsReady: pf.skillsReady,
     vaultSetup: pf.vaultSetup,
     llmWikiBinExists: pf.llmWikiBinExists,
-    readyForClaude: pf.readyForClaude,
-    /** True when POST /api/chat will run (skills found or ACP_WEB_SKIP_SKILL_CHECK=1). */
-    chatAllowed: pf.readyForClaude || skipGate,
-    skillGateSkipped: skipGate,
+    chatGate: chatGateFor(pf),
     issues: pf.issues,
   };
 }

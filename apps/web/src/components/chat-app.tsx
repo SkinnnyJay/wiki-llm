@@ -4,14 +4,14 @@ import * as React from "react";
 
 import { AgentChatPanel } from "@/components/agent-chat-panel";
 import { WorkspaceExplorer } from "@/components/workspace-explorer";
-import { DEFAULT_DESK_CONFIG, decodeDeskConfig } from "@/lib/desk-config";
+import { decodeDeskConfig } from "@/lib/desk-config";
 import {
   DEFAULT_SESSION_NAME,
   GENERATED_SESSION_ID_LENGTH,
   RECENT_SESSION_LIMIT,
 } from "@/lib/session-name";
 import { webAuthHeaders } from "@/lib/web-token-client";
-import type { DeskConfig } from "@/types/desk";
+import type { DeskState } from "@/types/desk";
 
 function randomSessionName() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -21,7 +21,7 @@ function randomSessionName() {
 }
 
 export function ChatApp() {
-  const [desk, setDesk] = React.useState<DeskConfig>(DEFAULT_DESK_CONFIG);
+  const [deskState, setDeskState] = React.useState<DeskState>({ status: "loading" });
   const [sessionName, setSessionName] = React.useState(DEFAULT_SESSION_NAME);
   const [recentSessions, setRecentSessions] = React.useState<string[]>([
     DEFAULT_SESSION_NAME,
@@ -35,20 +35,22 @@ export function ChatApp() {
           method: "GET",
           headers: webAuthHeaders(),
         });
+        if (!res.ok) {
+          throw new Error(`/api/config responded ${res.status}`);
+        }
         const data: unknown = await res.json();
-        const nextDesk = decodeDeskConfig(data);
-        if (!nextDesk) {
+        const desk = decodeDeskConfig(data);
+        if (!desk) {
           throw new Error("Invalid Agent Desk configuration response");
         }
         if (cancelled) return;
-        setDesk(nextDesk);
-      } catch {
-        if (!cancelled) {
-          setDesk((d) => ({
-            ...d,
-            displayName: "(unavailable)",
-          }));
-        }
+        setDeskState({ status: "ready", desk });
+      } catch (e) {
+        if (cancelled) return;
+        setDeskState({
+          status: "error",
+          message: e instanceof Error ? e.message : String(e),
+        });
       }
     })();
     return () => {
@@ -82,26 +84,16 @@ export function ChatApp() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden lg:flex-row lg:gap-4 lg:p-4">
       <WorkspaceExplorer
-        workspaceLabel={desk.displayName}
-        workspacePath={desk.workspacePath}
-        vaultPath={desk.vaultPath}
-        vaultExists={desk.vaultExists}
-        vaultSetup={desk.vaultSetup}
-        acpxPermissionMode={desk.acpxPermissionMode}
-        preflight={desk.preflight}
+        deskState={deskState}
         sessionName={sessionName}
         recentSessions={recentSessions}
         onSessionNameChange={onSessionNameChange}
         onNewChat={onNewChat}
       />
       <AgentChatPanel
+        deskState={deskState}
         sessionName={sessionName}
         chatId={chatId}
-        vaultPath={desk.vaultPath}
-        vaultExists={desk.vaultExists}
-        vaultSetup={desk.vaultSetup}
-        acpxPermissionMode={desk.acpxPermissionMode}
-        preflight={desk.preflight}
       />
     </div>
   );

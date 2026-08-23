@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { AcpxJsonEvent } from "@/types/acpx";
+import type { AcpxEvent, AcpxJsonEvent } from "@/types/acpx";
 import type { AcpxPermissionMode } from "@/types/desk";
 import { DEFAULT_ACPX_PERMISSION_MODE } from "@/types/desk";
 import { buildFullSystemPrompt, composeAcpxPromptFileBody } from "@/lib/system-prompt";
@@ -74,19 +74,13 @@ export function ensureClaudeSession(workspace: string, sessionName: string): voi
   }
 }
 
-function extractTextDelta(event: AcpxJsonEvent): string | null {
-  const t = event.type;
+/** Text payload of a raw event, regardless of what the event means. */
+function eventText(event: AcpxJsonEvent): string {
   if (typeof event.delta === "string" && event.delta.length > 0) {
     return event.delta;
   }
   if (typeof event.text === "string" && event.text.length > 0) {
     return event.text;
-  }
-  if (t === "tool_call" && typeof event.title === "string") {
-    return `\n[tool] ${event.title}${event.status ? ` (${event.status})` : ""}\n`;
-  }
-  if (t === "thinking" && typeof event.text === "string") {
-    return `\n[thinking] ${event.text}\n`;
   }
   const content = event.content;
   if (typeof content === "string") return content;
@@ -98,9 +92,77 @@ function extractTextDelta(event: AcpxJsonEvent): string | null {
         if (typeof p.text === "string") parts.push(p.text);
       }
     }
-    if (parts.length) return parts.join("");
+    return parts.join("");
   }
-  return null;
+  return "";
+}
+
+/**
+ * Classify a raw acpx event. `type` is inspected FIRST so a thinking event is
+ * never emitted as answer text, and an unrecognized `type` falls through to
+ * `raw` passthrough rather than being dropped.
+ */
+export function classifyAcpxEvent(event: AcpxJsonEvent): AcpxEvent {
+  switch (event.type) {
+    case "thinking": {
+      const text = eventText(event);
+      return text ? { kind: "thinking", text } : { kind: "ignored" };
+    }
+    case "tool_call": {
+      const title = typeof event.title === "string" ? event.title : "";
+      if (title) {
+        return {
+          kind: "tool_call",
+          title,
+          status: typeof event.status === "string" ? event.status : null,
+        };
+      }
+      const text = eventText(event);
+      return text ? { kind: "raw", text } : { kind: "ignored" };
+    }
+    case undefined:
+    case "text": {
+      const text = eventText(event);
+      return text ? { kind: "text", text } : { kind: "ignored" };
+    }
+    default: {
+      const text = eventText(event);
+      return text ? { kind: "raw", text } : { kind: "ignored" };
+    }
+  }
+}
+
+function isJsonObject(value: unknown): value is AcpxJsonEvent {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Classify one NDJSON line; unparseable lines pass through as `raw`. */
+export function parseAcpxLine(line: string): AcpxEvent {
+  const trimmed = line.trim();
+  if (!trimmed) return { kind: "ignored" };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return { kind: "raw", text: `\n${trimmed}\n` };
+  }
+  if (!isJsonObject(parsed)) return { kind: "raw", text: `\n${trimmed}\n` };
+  return classifyAcpxEvent(parsed);
+}
+
+/** Display string for a classified event, or `null` when there is nothing to show. */
+export function renderAcpxEvent(event: AcpxEvent): string | null {
+  switch (event.kind) {
+    case "text":
+    case "raw":
+      return event.text;
+    case "thinking":
+      return `\n[thinking] ${event.text}\n`;
+    case "tool_call":
+      return `\n[tool] ${event.title}${event.status ? ` (${event.status})` : ""}\n`;
+    case "ignored":
+      return null;
+  }
 }
 
 /**
@@ -155,17 +217,8 @@ export async function* streamAcpxClaudePrompt(options: {
   const rl = createInterface({ input: child.stdout });
   try {
     for await (const line of rl) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(trimmed) as AcpxJsonEvent;
-      } catch {
-        yield `\n${trimmed}\n`;
-        continue;
-      }
-      const delta = extractTextDelta(parsed as AcpxJsonEvent);
-      if (delta) yield delta;
+      const rendered = renderAcpxEvent(parseAcpxLine(line));
+      if (rendered) yield rendered;
     }
   } finally {
     rl.close();

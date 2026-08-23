@@ -1,33 +1,20 @@
-import type { DeskConfig, PreflightClient } from "@/types/desk";
+import type { DeskConfig, PreflightClient, SkillsState } from "@/types/desk";
 import {
   ACPX_PERMISSION_MODES,
+  CHAT_GATES,
   DEFAULT_ACPX_PERMISSION_MODE,
+  DEFAULT_CHAT_GATE,
   DEFAULT_VAULT_SETUP,
   VAULT_SETUP_STATES,
 } from "@/types/desk";
 
 export const DEFAULT_PREFLIGHT: PreflightClient = {
-  pluginRoot: null,
+  skills: { status: "unavailable", pluginRoot: null },
   skillsResolvedFrom: null,
-  skillCount: 0,
-  skillNames: [],
-  skillsReady: false,
   vaultSetup: DEFAULT_VAULT_SETUP,
   llmWikiBinExists: false,
-  readyForClaude: false,
-  chatAllowed: false,
-  skillGateSkipped: false,
+  chatGate: DEFAULT_CHAT_GATE,
   issues: [],
-};
-
-export const DEFAULT_DESK_CONFIG: DeskConfig = {
-  workspacePath: "",
-  displayName: "Loading…",
-  vaultPath: "",
-  vaultExists: false,
-  vaultSetup: DEFAULT_VAULT_SETUP,
-  acpxPermissionMode: DEFAULT_ACPX_PERMISSION_MODE,
-  preflight: DEFAULT_PREFLIGHT,
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -62,55 +49,64 @@ function optionalUnion<T extends readonly string[]>(
   return typeof value === "string" && allowed.includes(value) ? value : null;
 }
 
+/** A skills payload is only decodable as one of the two states, never a mix. */
+function decodeSkills(value: unknown): SkillsState | null {
+  if (value === undefined) return DEFAULT_PREFLIGHT.skills;
+  const record = asRecord(value);
+  if (!record) return null;
+  const pluginRoot = record.pluginRoot;
+
+  if (record.status === "ready") {
+    if (typeof pluginRoot !== "string") return null;
+    const names = optionalStringArray(record, "names", []);
+    if (!names) return null;
+    return { status: "ready", pluginRoot, names };
+  }
+  if (record.status === "unavailable") {
+    if (pluginRoot === undefined || pluginRoot === null) {
+      return { status: "unavailable", pluginRoot: null };
+    }
+    if (typeof pluginRoot === "string") {
+      return { status: "unavailable", pluginRoot };
+    }
+  }
+  return null;
+}
+
 function decodePreflight(value: unknown): PreflightClient | null {
   if (value === undefined) return DEFAULT_PREFLIGHT;
   const record = asRecord(value);
   if (!record) return null;
 
-  const pluginRoot = record.pluginRoot;
   const skillsResolvedFrom = record.skillsResolvedFrom;
-  const skillCount = record.skillCount;
+  const skills = decodeSkills(record.skills);
   const vaultSetup = optionalUnion(
     record,
     "vaultSetup",
     VAULT_SETUP_STATES,
     DEFAULT_VAULT_SETUP,
   );
-  const skillNames = optionalStringArray(record, "skillNames", []);
+  const chatGate = optionalUnion(record, "chatGate", CHAT_GATES, DEFAULT_CHAT_GATE);
   const issues = optionalStringArray(record, "issues", []);
-  const skillsReady = optionalBoolean(record, "skillsReady", false);
   const llmWikiBinExists = optionalBoolean(record, "llmWikiBinExists", false);
-  const readyForClaude = optionalBoolean(record, "readyForClaude", false);
-  const chatAllowed = optionalBoolean(record, "chatAllowed", false);
-  const skillGateSkipped = optionalBoolean(record, "skillGateSkipped", false);
 
   if (
-    (pluginRoot !== undefined && pluginRoot !== null && typeof pluginRoot !== "string") ||
     (skillsResolvedFrom !== undefined && skillsResolvedFrom !== null && skillsResolvedFrom !== "env" && skillsResolvedFrom !== "walk") ||
-    (skillCount !== undefined && (typeof skillCount !== "number" || !Number.isFinite(skillCount))) ||
+    !skills ||
     !vaultSetup ||
-    !skillNames ||
+    !chatGate ||
     !issues ||
-    skillsReady === null ||
-    llmWikiBinExists === null ||
-    readyForClaude === null ||
-    chatAllowed === null ||
-    skillGateSkipped === null
+    llmWikiBinExists === null
   ) {
     return null;
   }
 
   return {
-    pluginRoot: pluginRoot ?? null,
+    skills,
     skillsResolvedFrom: skillsResolvedFrom ?? null,
-    skillCount: skillCount ?? 0,
-    skillNames,
-    skillsReady,
     vaultSetup,
     llmWikiBinExists,
-    readyForClaude,
-    chatAllowed,
-    skillGateSkipped,
+    chatGate,
     issues,
   };
 }
@@ -122,7 +118,6 @@ export function decodeDeskConfig(value: unknown): DeskConfig | null {
 
   const displayName = optionalString(record, "displayName", "(unknown)");
   const vaultPath = optionalString(record, "vaultPath", "");
-  const vaultExists = optionalBoolean(record, "vaultExists", false);
   const vaultSetup = optionalUnion(
     record,
     "vaultSetup",
@@ -140,7 +135,6 @@ export function decodeDeskConfig(value: unknown): DeskConfig | null {
   if (
     displayName === null ||
     vaultPath === null ||
-    vaultExists === null ||
     !vaultSetup ||
     !acpxPermissionMode ||
     !preflight
@@ -152,7 +146,6 @@ export function decodeDeskConfig(value: unknown): DeskConfig | null {
     workspacePath: record.workspacePath,
     displayName,
     vaultPath,
-    vaultExists,
     vaultSetup,
     acpxPermissionMode,
     preflight,

@@ -10,9 +10,9 @@ import { normalizeSessionName } from "@/lib/session-name";
 import { getSystemPromptForTurn } from "@/lib/system-prompt";
 import { requireWebToken } from "@/lib/web-auth";
 import {
+  chatGateFor,
   computeWikiPreflight,
   preflightForClient,
-  skipSkillPreflightGate,
 } from "@/lib/wiki-preflight";
 
 export const runtime = "nodejs";
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
   const workspace = getWorkspaceDir();
   const preflight = computeWikiPreflight(workspace);
 
-  if (!preflight.readyForClaude && !skipSkillPreflightGate()) {
+  if (chatGateFor(preflight) === "blocked") {
     return new Response(
       JSON.stringify({
         error: "wiki-llm skills not available",

@@ -28,9 +28,10 @@ import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
 import { Suggestion } from "@/components/ai-elements/suggestion";
 import type {
   AcpxPermissionMode,
-  PreflightClient,
-  VaultSetupState,
+  DeskConfig,
+  DeskState,
 } from "@/types/desk";
+import { vaultExistsFor } from "@/types/desk";
 import { Badge } from "@/components/ui/badge";
 import { getTextFromUIMessage } from "@/lib/chat-request";
 import { cn } from "@/lib/utils";
@@ -43,26 +44,151 @@ const STARTERS = [
   "How do I run `llm-wiki validate` on this vault?",
 ];
 
+const ASK_PLACEHOLDER = "Ask using wiki-llm skills (vault, research, ingest…)…";
+
+type PanelView = {
+  canSend: boolean;
+  /** Bar rendered above the header (loading, error, or a chat-gate banner). */
+  notice: React.ReactNode;
+  vaultBadge: React.ReactNode;
+  gateLabel: string;
+  gateTitle: string | null;
+  permissionMode: AcpxPermissionMode | null;
+  placeholder: string;
+};
+
+function NoticeBar({
+  tone,
+  children,
+}: {
+  tone: "warning" | "muted";
+  children: React.ReactNode;
+}) {
+  if (tone === "muted") {
+    return (
+      <div className="shrink-0 border-b border-border/60 bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
+        {children}
+      </div>
+    );
+  }
+  return (
+    <div className="flex shrink-0 items-start gap-2 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-950 dark:text-amber-100">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+function readyView(desk: DeskConfig): PanelView {
+  const gate = desk.preflight.chatGate;
+  const vaultExists = vaultExistsFor(desk.vaultSetup);
+
+  const notice =
+    gate === "blocked" ? (
+      <NoticeBar tone="warning">
+        <p className="font-medium">Plugin skills required before Claude runs</p>
+        <p className="text-xs opacity-90">
+          Set <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span> to the
+          wiki-llm repo root, or set{" "}
+          <span className="font-mono">ACP_WORKSPACE</span> inside that checkout.
+          Emergency override:{" "}
+          <span className="font-mono">ACP_WEB_SKIP_SKILL_CHECK=1</span>.
+        </p>
+      </NoticeBar>
+    ) : gate === "allowed_skipped_check" ? (
+      <NoticeBar tone="muted">
+        <span className="font-mono">ACP_WEB_SKIP_SKILL_CHECK=1</span> — server will
+        start Claude without verifying local{" "}
+        <span className="font-mono">skills/</span>; prompts will lack the installed
+        skill list.
+      </NoticeBar>
+    ) : null;
+
+  const vaultBadge = !vaultExists ? (
+    <div className="mt-2">
+      <Badge
+        variant="outline"
+        className="border-amber-500/50 text-amber-800 dark:text-amber-200"
+      >
+        Vault folder not found — run{" "}
+        <span className="font-mono">llm-wiki setup</span> or set{" "}
+        <span className="font-mono">LLM_WIKI_VAULT</span>
+      </Badge>
+    </div>
+  ) : desk.vaultSetup !== "ready" ? (
+    <div className="mt-2">
+      <Badge variant="outline" className="text-xs font-normal">
+        Vault setup: {desk.vaultSetup} — finish wiki-setup when ready
+      </Badge>
+    </div>
+  ) : null;
+
+  return {
+    canSend: gate !== "blocked",
+    notice,
+    vaultBadge,
+    gateLabel: gate === "blocked" ? "Blocked" : "Ready",
+    gateTitle: gate === "allowed_skipped_check" ? "ACP_WEB_SKIP_SKILL_CHECK=1" : null,
+    permissionMode: desk.acpxPermissionMode,
+    placeholder:
+      gate === "blocked"
+        ? "Resolve plugin skills first (see banner)…"
+        : ASK_PLACEHOLDER,
+  };
+}
+
+/**
+ * Single switch over the desk state. `canSend` is deliberately false for every
+ * non-ready status: until `/api/config` is decoded the server gate is unknown,
+ * so the composer stays closed without claiming the install is broken.
+ */
+function panelView(state: DeskState): PanelView {
+  switch (state.status) {
+    case "loading":
+      return {
+        canSend: false,
+        notice: (
+          <NoticeBar tone="muted">Loading desk configuration…</NoticeBar>
+        ),
+        vaultBadge: null,
+        gateLabel: "Loading…",
+        gateTitle: null,
+        permissionMode: null,
+        placeholder: "Loading desk configuration…",
+      };
+    case "error":
+      return {
+        canSend: false,
+        notice: (
+          <NoticeBar tone="warning">
+            <p className="font-medium">Agent Desk configuration unavailable</p>
+            <p className="break-words text-xs opacity-90">{state.message}</p>
+          </NoticeBar>
+        ),
+        vaultBadge: null,
+        gateLabel: "Unavailable",
+        gateTitle: state.message,
+        permissionMode: null,
+        placeholder: "Desk configuration unavailable — reload after fixing…",
+      };
+    case "ready":
+      return readyView(state.desk);
+  }
+}
+
 export function AgentChatPanel({
+  deskState,
   sessionName,
   chatId,
-  vaultPath,
-  vaultExists,
-  vaultSetup,
-  acpxPermissionMode,
-  preflight,
   className,
 }: {
+  deskState: DeskState;
   sessionName: string;
   chatId: string;
-  vaultPath: string;
-  vaultExists: boolean;
-  vaultSetup: VaultSetupState;
-  acpxPermissionMode: AcpxPermissionMode;
-  preflight: PreflightClient;
   className?: string;
 }) {
-  const canSend = preflight.chatAllowed;
+  const view = panelView(deskState);
+  const canSend = view.canSend;
 
   const transport = React.useMemo(
     () =>
@@ -117,30 +243,7 @@ export function AgentChatPanel({
         className,
       )}
     >
-      {!preflight.readyForClaude && !preflight.skillGateSkipped ? (
-        <div className="flex shrink-0 items-start gap-2 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-950 dark:text-amber-100">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <div>
-            <p className="font-medium">Plugin skills required before Claude runs</p>
-            <p className="text-xs opacity-90">
-              Set{" "}
-              <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span> to the
-              wiki-llm repo root, or set{" "}
-              <span className="font-mono">ACP_WORKSPACE</span> inside that
-              checkout. Emergency override:{" "}
-              <span className="font-mono">ACP_WEB_SKIP_SKILL_CHECK=1</span>.
-            </p>
-          </div>
-        </div>
-      ) : null}
-      {!preflight.readyForClaude && preflight.skillGateSkipped ? (
-        <div className="shrink-0 border-b border-border/60 bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
-          <span className="font-mono">ACP_WEB_SKIP_SKILL_CHECK=1</span> — server
-          will start Claude without verifying local{" "}
-          <span className="font-mono">skills/</span>; prompts will lack the
-          installed skill list.
-        </div>
-      ) : null}
+      {view.notice}
 
       <header className="shrink-0 border-b border-border/60 bg-card/50 px-4 py-3">
         <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -158,40 +261,20 @@ export function AgentChatPanel({
                 </p>
               </div>
             </div>
-            {vaultPath && !vaultExists ? (
-              <div className="mt-2">
-                <Badge
-                  variant="outline"
-                  className="border-amber-500/50 text-amber-800 dark:text-amber-200"
-                >
-                  Vault folder not found — run{" "}
-                  <span className="font-mono">llm-wiki setup</span> or set{" "}
-                  <span className="font-mono">LLM_WIKI_VAULT</span>
-                </Badge>
-              </div>
-            ) : null}
-            {vaultSetup !== "ready" && vaultExists ? (
-              <div className="mt-2">
-                <Badge variant="outline" className="text-xs font-normal">
-                  Vault setup: {vaultSetup} — finish wiki-setup when ready
-                </Badge>
-              </div>
-            ) : null}
+            {view.vaultBadge}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Badge
               variant={busy ? "default" : "secondary"}
-              title={
-                canSend && !preflight.readyForClaude
-                  ? "ACP_WEB_SKIP_SKILL_CHECK=1"
-                  : undefined
-              }
+              title={view.gateTitle ?? undefined}
             >
-              {busy ? "Running" : !canSend ? "Blocked" : "Ready"}
+              {busy ? "Running" : view.gateLabel}
             </Badge>
-            <Badge variant="outline" className="font-mono text-xs font-normal">
-              {acpxPermissionMode}
-            </Badge>
+            {view.permissionMode ? (
+              <Badge variant="outline" className="font-mono text-xs font-normal">
+                {view.permissionMode}
+              </Badge>
+            ) : null}
             <Badge
               variant="outline"
               className="hidden max-w-[12rem] truncate font-mono text-xs font-normal sm:inline-flex"
@@ -271,11 +354,7 @@ export function AgentChatPanel({
             >
               <PromptInputTextarea
                 disabled={!canSend}
-                placeholder={
-                  canSend
-                    ? "Ask using wiki-llm skills (vault, research, ingest…)…"
-                    : "Resolve plugin skills first (see banner)…"
-                }
+                placeholder={view.placeholder}
               />
               <PromptInputFooter>
                 <PromptInputTools>
