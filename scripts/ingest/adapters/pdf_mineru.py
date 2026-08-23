@@ -23,9 +23,6 @@ See: https://github.com/opendatalab/MinerU
 """
 from __future__ import annotations
 
-import subprocess
-import sys
-import tempfile
 from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
@@ -34,11 +31,9 @@ from lib.paths import raw_destination
 
 from ingest.adapters._venv_engine import (
     VenvEngine,
-    engine_env,
     engine_preflight,
-    engine_python,
     format_pages,
-    parse_pages,
+    run_engine,
 )
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
@@ -59,18 +54,6 @@ MINERU_ENGINE = VenvEngine(
         "See: https://github.com/opendatalab/MinerU"
     ),
 )
-
-
-def _mineru_python() -> Path | None:
-    return engine_python(MINERU_ENGINE)
-
-
-def _worker_script() -> Path:
-    return Path(__file__).resolve().parent / MINERU_ENGINE.worker_script
-
-
-def _subprocess_env() -> dict[str, str]:
-    return engine_env(MINERU_ENGINE)
 
 
 # ---------------------------------------------------------------------------
@@ -94,38 +77,12 @@ def _mineru_pdf_to_markdown(
     lang: str | None = None,
 ) -> tuple[str, int | None]:
     """Convert PDF to markdown via .venv-mineru subprocess. Returns (text, pages)."""
-    python = _mineru_python()
-    if python is None:
-        raise SystemExit("pdf-mineru: .venv-mineru not found. Run preflight check.")
-
-    worker = _worker_script()
-    with tempfile.NamedTemporaryFile(suffix=".md", delete=False) as tmp:
-        tmp_path = Path(tmp.name)
-
-    cmd = [str(python), str(worker), str(pdf_path), "--out", str(tmp_path),
-           "--backend", backend]
+    argv = ["--backend", backend]
     if max_pages is not None:
-        cmd += ["--max-pages", str(max_pages)]
+        argv += ["--max-pages", str(max_pages)]
     if lang:
-        cmd += ["--lang", lang]
-
-    result = subprocess.run(
-        cmd,
-        stderr=subprocess.PIPE,
-        text=True,
-        env=_subprocess_env(),
-    )
-    if result.stderr:
-        print(result.stderr, end="", file=sys.stderr, flush=True)
-
-    if result.returncode != 0:
-        tmp_path.unlink(missing_ok=True)
-        raise SystemExit(f"MinerU worker failed (exit {result.returncode})")
-
-    text = tmp_path.read_text(encoding="utf-8")
-    tmp_path.unlink(missing_ok=True)
-
-    return text, parse_pages(result.stderr)
+        argv += ["--lang", lang]
+    return run_engine(MINERU_ENGINE, pdf_path, argv)
 
 
 # ---------------------------------------------------------------------------

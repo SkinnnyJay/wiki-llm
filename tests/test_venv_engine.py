@@ -96,3 +96,64 @@ def test_all_pdf_adapters_render_pages_the_same_way(name: str) -> None:
 def test_workers_can_report_unknown(name: str) -> None:
     src = (REPO / "scripts" / "ingest" / "adapters" / name).read_text(encoding="utf-8")
     assert "unknown" in src, f"{name} cannot express an undetermined page count"
+
+
+def _fake_engine(tmp_path, worker_body: str):
+    """A VenvEngine whose 'venv' python is the current interpreter."""
+    import sys
+
+    from ingest.adapters import _venv_engine as ve
+
+    (tmp_path / "scripts").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "scripts" / "llm_wiki.py").write_text("", encoding="utf-8")
+    bindir = tmp_path / ".venv-fake" / "bin"
+    bindir.mkdir(parents=True)
+    (bindir / "python3").symlink_to(sys.executable)
+    worker = Path(ve.__file__).resolve().parent / "_fake_worker.py"
+    worker.write_text(worker_body, encoding="utf-8")
+    return ve.VenvEngine(
+        venv_dir=".venv-fake",
+        probe_module="json",
+        worker_script="_fake_worker.py",
+        display_name="Fake",
+        install_hint="n/a",
+    ), worker
+
+
+def test_run_engine_rejects_empty_output(tmp_path, monkeypatch):
+    """A worker exiting 0 having written nothing must not yield an empty document.
+
+    run_engine existed for two commits without a single caller, so this guard was
+    claimed but not in force; both PDF adapters now route through it.
+    """
+    from ingest.adapters import _venv_engine as ve
+
+    engine, worker = _fake_engine(tmp_path, "import sys; sys.exit(0)\n")
+    monkeypatch.setattr(ve, "repo_root", lambda: tmp_path)
+    try:
+        with pytest.raises(SystemExit, match="produced no output"):
+            ve.run_engine(engine, tmp_path / "x.pdf")
+    finally:
+        worker.unlink(missing_ok=True)
+
+
+def test_run_engine_returns_text_and_pages(tmp_path, monkeypatch, capsys):
+    """Happy path: markdown from the temp file, pages off the __PAGES__ line."""
+    from ingest.adapters import _venv_engine as ve
+
+    body = (
+        "import sys\n"
+        "out = sys.argv[sys.argv.index('--out') + 1]\n"
+        "open(out, 'w').write('# hi\\n')\n"
+        "print('__PAGES__:7', file=sys.stderr)\n"
+    )
+    engine, worker = _fake_engine(tmp_path, body)
+    monkeypatch.setattr(ve, "repo_root", lambda: tmp_path)
+    try:
+        text, pages = ve.run_engine(engine, tmp_path / "x.pdf")
+    finally:
+        worker.unlink(missing_ok=True)
+    assert text == "# hi\n"
+    assert pages == 7
+    # Worker chatter must not contaminate stdout.
+    assert "__PAGES__" in capsys.readouterr().err

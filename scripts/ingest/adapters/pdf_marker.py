@@ -19,9 +19,7 @@ Optional LLM enhancement (--use-llm):
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
-import tempfile
 from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
@@ -30,11 +28,9 @@ from lib.paths import raw_destination
 
 from ingest.adapters._venv_engine import (
     VenvEngine,
-    engine_env,
     engine_preflight,
-    engine_python,
     format_pages,
-    parse_pages,
+    run_engine,
 )
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
@@ -56,26 +52,14 @@ MARKER_ENGINE = VenvEngine(
 )
 
 
-def _marker_python() -> Path | None:
-    return engine_python(MARKER_ENGINE)
-
-
-def _worker_script() -> Path:
-    return Path(__file__).resolve().parent / MARKER_ENGINE.worker_script
-
-
-def _subprocess_env() -> dict[str, str]:
-    return engine_env(MARKER_ENGINE)
-
-
-def _apply_deprecated_llm_cli_keys_to_env(
-    env: dict[str, str],
+def _deprecated_llm_cli_env(
     *,
     claude_api_key: str | None,
     gemini_api_key: str | None,
     openai_api_key: str | None,
-) -> None:
-    """Merge deprecated --*-api-key flags into env for the Marker worker (stderr warnings)."""
+) -> dict[str, str]:
+    """Env additions for deprecated --*-api-key flags (with stderr warnings)."""
+    env: dict[str, str] = {}
     if claude_api_key:
         print(
             "pdf-marker: --claude-api-key is deprecated; use ANTHROPIC_API_KEY "
@@ -95,6 +79,7 @@ def _apply_deprecated_llm_cli_keys_to_env(
             file=sys.stderr,
         )
         env["OPENAI_API_KEY"] = openai_api_key
+    return env
 
 
 # ---------------------------------------------------------------------------
@@ -126,59 +111,32 @@ def _marker_pdf_to_markdown(
     block_correction_prompt: str | None = None,
 ) -> tuple[str, int | None]:
     """Convert PDF to markdown via .venv-marker subprocess. Returns (text, pages)."""
-    python = _marker_python()
-    if python is None:
-        raise SystemExit("pdf-marker: .venv-marker not found. Run preflight check.")
-
-    worker = _worker_script()
-    with tempfile.NamedTemporaryFile(suffix=".md", delete=False) as tmp:
-        tmp_path = Path(tmp.name)
-
-    cmd = [str(python), str(worker), str(pdf_path), "--out", str(tmp_path)]
+    argv: list[str] = []
     if max_pages is not None:
-        cmd += ["--max-pages", str(max_pages)]
+        argv += ["--max-pages", str(max_pages)]
     if not force_ocr:
-        cmd.append("--no-force-ocr")
+        argv.append("--no-force-ocr")
     if strip_existing_ocr:
-        cmd.append("--strip-existing-ocr")
-    if use_llm:
-        cmd.append("--use-llm")
-        if llm_service:
-            cmd += ["--llm-service", llm_service]
-        if ollama_model:
-            cmd += ["--ollama-model", ollama_model]
-        if openai_model:
-            cmd += ["--openai-model", openai_model]
+        argv.append("--strip-existing-ocr")
 
-    env = _subprocess_env()
+    env_extra: dict[str, str] = {}
     if use_llm:
-        _apply_deprecated_llm_cli_keys_to_env(
-            env,
+        argv.append("--use-llm")
+        if llm_service:
+            argv += ["--llm-service", llm_service]
+        if ollama_model:
+            argv += ["--ollama-model", ollama_model]
+        if openai_model:
+            argv += ["--openai-model", openai_model]
+        env_extra = _deprecated_llm_cli_env(
             claude_api_key=claude_api_key,
             gemini_api_key=gemini_api_key,
             openai_api_key=openai_api_key,
         )
         if block_correction_prompt:
-            env["LLM_WIKI_MARKER_BLOCK_PROMPT"] = block_correction_prompt
+            env_extra["LLM_WIKI_MARKER_BLOCK_PROMPT"] = block_correction_prompt
 
-    result = subprocess.run(
-        cmd,
-        stderr=subprocess.PIPE,
-        text=True,
-        env=env,
-    )
-    if result.stderr:
-        print(result.stderr, end="", file=sys.stderr, flush=True)
-
-    if result.returncode != 0:
-        tmp_path.unlink(missing_ok=True)
-        raise SystemExit(f"Marker worker failed (exit {result.returncode})")
-
-    text = tmp_path.read_text(encoding="utf-8")
-    tmp_path.unlink(missing_ok=True)
-
-    # None means "could not determine", which is not the same as zero pages.
-    return text, parse_pages(result.stderr)
+    return run_engine(MARKER_ENGINE, pdf_path, argv, env_extra=env_extra)
 
 
 # ---------------------------------------------------------------------------

@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -127,7 +128,8 @@ def run_engine(
             cmd, capture_output=True, text=True, env=engine_env(engine, env_extra)
         )
         if result.stderr:
-            print(result.stderr, end="" if result.stderr.endswith("\n") else "\n")
+            # Worker progress belongs on stderr; stdout carries adapter output.
+            print(result.stderr, end="", file=sys.stderr, flush=True)
         if result.returncode != 0:
             raise SystemExit(f"{engine.display_name} conversion failed (exit {result.returncode})")
         text = tmp.read_text(encoding="utf-8", errors="replace")
