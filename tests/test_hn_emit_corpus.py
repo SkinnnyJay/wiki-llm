@@ -1,0 +1,68 @@
+import json
+from pathlib import Path
+
+from benchmarks.hn.emit_corpus import emit_corpus
+
+STORY = {
+    "objectID": "111", "title": "A story", "url": "https://example.com/a",
+    "points": 99, "author": "alice", "created_at": "2026-08-22T19:04:41Z",
+}
+
+
+def _make_cache(tmp_path: Path, *, with_article: bool = True) -> Path:
+    cache = tmp_path / "cache"
+    d = cache / "111"
+    d.mkdir(parents=True)
+    (d / "story.json").write_text(json.dumps(STORY))
+    (d / "comments.json").write_text(json.dumps(
+        {"children": [{"id": 1, "author": "bob", "text": "Claim.",
+                       "children": [{"id": 2, "author": "carol", "text": "Rebuttal.", "children": []}]}]}
+    ))
+    (d / "meta.json").write_text(json.dumps({"article_status": "ok" if with_article else "http_403"}))
+    if with_article:
+        (d / "article.html").write_text("<p>" + ("Article body. " * 40) + "</p>")
+        (d / "article_meta.json").write_text(json.dumps({"final_url": "https://example.com/a"}))
+    return cache
+
+
+def test_emits_two_documents_per_story(tmp_path):
+    counts = emit_corpus(_make_cache(tmp_path), tmp_path / "raw")
+    assert counts == {"stories": 1, "article_docs": 1, "discussion_docs": 1, "skipped": 0}
+    day = tmp_path / "raw" / "hn" / "2026-08-22"
+    assert (day / "111-article.md").is_file()
+    assert (day / "111-discussion.md").is_file()
+
+
+def test_failed_article_still_emits_both_documents(tmp_path):
+    counts = emit_corpus(_make_cache(tmp_path, with_article=False), tmp_path / "raw")
+    assert counts["article_docs"] == 1
+    assert counts["discussion_docs"] == 1
+    doc = (tmp_path / "raw" / "hn" / "2026-08-22" / "111-article.md").read_text()
+    assert "hn_fetch_status: http_403" in doc
+
+
+def test_skips_directory_missing_story_json(tmp_path):
+    cache = _make_cache(tmp_path)
+    (cache / "222").mkdir()
+    counts = emit_corpus(cache, tmp_path / "raw")
+    assert counts["skipped"] == 1
+    assert counts["stories"] == 1
+
+
+def test_limit_caps_stories(tmp_path):
+    cache = _make_cache(tmp_path)
+    for sid in ("222", "333"):
+        d = cache / sid
+        d.mkdir()
+        (d / "story.json").write_text(json.dumps(dict(STORY, objectID=sid)))
+        (d / "comments.json").write_text(json.dumps({"children": []}))
+        (d / "meta.json").write_text(json.dumps({"article_status": "no_url"}))
+    assert emit_corpus(cache, tmp_path / "raw", limit=2)["stories"] == 2
+
+
+def test_emitted_documents_pass_raw_validation(tmp_path):
+    from lib.raw_markdown import validate_raw_markdown
+
+    emit_corpus(_make_cache(tmp_path), tmp_path / "raw")
+    for p in (tmp_path / "raw").rglob("*.md"):
+        assert validate_raw_markdown(p.read_text()) == [], p
