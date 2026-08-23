@@ -226,20 +226,15 @@ def _prepare_tool_arguments(
     for req in schema.get("required") or []:
         if req not in filtered:
             return filtered, f"Missing required argument: {req}"
-    if tool_name == "wiki_search":
-        scope = str(filtered.get("scope", "all")).lower()
-        if scope not in ("all", "wiki", "raw", "memory"):
-            return filtered, f"Invalid scope: {scope!r} (use all|wiki|raw|memory)"
-    if tool_name == "wiki_benchmark_run":
-        suite = str(filtered.get("suite", "lme")).lower()
-        if suite not in ("lme", "longmemeval", "locomo", "convomem"):
-            return filtered, f"Invalid suite: {suite!r}"
-        be = str(filtered.get("backend", "fts5")).lower()
-        if be not in ("fts5", "grep", "chromadb", "hybrid"):
-            return filtered, f"Invalid backend: {be!r}"
-        comp = str(filtered.get("compressor", "raw")).lower()
-        if comp not in ("raw", "steno", "prune", "extract", "compact"):
-            return filtered, f"Invalid compressor: {comp!r}"
+    # Enum constraints live on the schema (and now reach MCP clients via
+    # tools/list) instead of being restated as name-keyed branches here.
+    for prop, spec in (schema.get("properties") or {}).items():
+        allowed = spec.get("enum") if isinstance(spec, dict) else None
+        if not allowed or prop not in filtered:
+            continue
+        value = str(filtered[prop]).lower()
+        if value not in allowed:
+            return filtered, f"Invalid {prop}: {value!r} (use {'|'.join(allowed)})"
     return filtered, None
 
 

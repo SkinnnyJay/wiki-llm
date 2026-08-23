@@ -57,26 +57,31 @@ TOOLS: dict[str, dict[str, Any]] = {
         "description": "Load L0+L1 context blob — persona, topics, recent activity. Call this on session start.",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_wake_up,
+        "mutates": False,
     },
     "wiki_status": {
         "description": "Vault overview: file counts, config, backend modes.",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_status,
+        "mutates": False,
     },
     "wiki_doctor": {
         "description": "Diagnose vault health (same report as `llm-wiki doctor`; does not apply fixes).",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_doctor,
+        "mutates": False,
     },
     "wiki_list_topics": {
         "description": "Tag index with wiki coverage markers.",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_list_topics,
+        "mutates": False,
     },
     "wiki_validate": {
         "description": "Vault health check — returns issues (empty = healthy).",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_validate,
+        "mutates": False,
     },
     "wiki_knowledge_test": {
         "description": (
@@ -93,6 +98,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_wiki_knowledge_test,
+        "mutates": False,
     },
     "wiki_read_page": {
         "description": "Read markdown + frontmatter from a wiki/ or raw/ file.",
@@ -108,16 +114,19 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["path"],
         },
         "handler": tool_wiki_read_page,
+        "mutates": False,
     },
     "wiki_graph": {
         "description": "JSON graph of wiki pages: nodes and edges (wikilinks + md links).",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_graph,
+        "mutates": False,
     },
     "wiki_git_status": {
         "description": "Vault git state (short status).",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_git_status,
+        "mutates": False,
     },
     "wiki_search": {
         "description": "Search vault content. FTS5/BM25 by default, ChromaDB if configured. Returns ranked results with snippets.",
@@ -129,6 +138,7 @@ TOOLS: dict[str, dict[str, Any]] = {
                 "tag": {"type": "string", "description": "Filter by tag (optional)"},
                 "scope": {
                     "type": "string",
+                    "enum": ["all", "wiki", "raw", "memory"],
                     "description": "wiki (default, compiled) | raw | memory | all",
                     "default": "wiki",
                 },
@@ -144,6 +154,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["query"],
         },
         "handler": tool_wiki_search,
+        "mutates": False,
     },
     "wiki_find_related": {
         "description": "Find pages related to a given page (by title/tag similarity).",
@@ -156,11 +167,13 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["page_path"],
         },
         "handler": tool_wiki_find_related,
+        "mutates": False,
     },
     "wiki_search_index_status": {
         "description": "Search index stats: backend, file count, last indexed.",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_search_index_status,
+        "mutates": False,
     },
     "wiki_kg_query": {
         "description": "Query entity relationships from the knowledge graph. Returns current facts for an entity.",
@@ -173,6 +186,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["entity"],
         },
         "handler": tool_wiki_kg_query,
+        "mutates": False,
     },
     "wiki_kg_timeline": {
         "description": "Chronological history of an entity, or all facts if no entity given.",
@@ -181,11 +195,13 @@ TOOLS: dict[str, dict[str, Any]] = {
             "properties": {"entity": {"type": "string", "description": "Entity (optional — omit for full timeline)"}},
         },
         "handler": tool_wiki_kg_timeline,
+        "mutates": False,
     },
     "wiki_kg_stats": {
         "description": "Knowledge graph overview: entity count, triple count, predicates.",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_kg_stats,
+        "mutates": False,
     },
     "wiki_check_duplicate": {
         "description": "Content-hash duplicate check (same as ingest dedup). Pass raw markdown body or vault-relative path.",
@@ -197,6 +213,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_wiki_check_duplicate,
+        "mutates": False,
     },
     "wiki_kg_traverse": {
         "description": "BFS from an entity over active KG triples (undirected).",
@@ -209,6 +226,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["start"],
         },
         "handler": tool_wiki_kg_traverse,
+        "mutates": False,
     },
     "wiki_find_connections": {
         "description": "Shortest triple-path between two entities (tunnel / bridge discovery).",
@@ -222,6 +240,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["entity_a", "entity_b"],
         },
         "handler": tool_wiki_find_connections,
+        "mutates": False,
     },
     "wiki_agent_diary_read": {
         "description": "Read per-agent diary (raw/agents/<id>/diary.md).",
@@ -234,6 +253,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["agent_id"],
         },
         "handler": tool_wiki_agent_diary_read,
+        "mutates": False,
     },
     "wiki_agent_diary_append": {
         "description": "Append a line to an agent diary (creates file if missing).",
@@ -247,9 +267,11 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["agent_id", "line"],
         },
         "handler": tool_wiki_agent_diary_append,
+        "mutates": True,
     },
     # -- Write --
     "wiki_ingest": {
+        "gate": "ingest_enabled",
         "description": "Trigger an ingest adapter (url, file, pdf, youtube, etc.) and run post-ingest pipeline (CLI parity).",
         "input_schema": {
             "type": "object",
@@ -270,6 +292,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["adapter", "source"],
         },
         "handler": tool_wiki_ingest,
+        "mutates": True,
     },
     "wiki_raw_validate": {
         "description": "Validate a raw/ file for structural issues (optional autofix, same rules as CLI raw validate).",
@@ -282,6 +305,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["path"],
         },
         "handler": tool_wiki_raw_validate,
+        "mutates": False,
     },
     "wiki_build_site": {
         "description": "Rebuild the static wiki viewer.",
@@ -295,11 +319,13 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_wiki_build_site,
+        "mutates": True,
     },
     "wiki_metrics_stats": {
         "description": "Metrics file summary (read-only). CLI: llm-wiki metrics stats",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_metrics_stats,
+        "mutates": False,
     },
     "wiki_metrics_query": {
         "description": "Query metrics JSONL records (read-only). CLI: llm-wiki metrics query",
@@ -312,11 +338,14 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_wiki_metrics_query,
+        "mutates": False,
     },
     "wiki_benchmark_suites": {
+        "gate": "benchmark_tool_enabled",
         "description": "Print benchmark suite help text. CLI: llm-wiki benchmark suites",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_benchmark_suites,
+        "mutates": False,
     },
     "wiki_graph_build": {
         "description": "Build D3 link/knowledge graph bundle (HTML) under output dir. Distinct from wiki_graph JSON export.",
@@ -328,6 +357,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_wiki_graph_build,
+        "mutates": True,
     },
     "wiki_configure": {
         "description": "Update a config.json key. Dot-separated path, e.g. 'mcp.search_backend'.",
@@ -340,13 +370,16 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["key", "value"],
         },
         "handler": tool_wiki_configure,
+        "mutates": True,
     },
     "wiki_reindex": {
         "description": "Rebuild the search index from vault files.",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_reindex,
+        "mutates": True,
     },
     "wiki_lint": {
+        "gate": "compile_enabled",
         "description": (
             "Deterministic wiki lint (orphans, links, schema/stale). "
             "Writes outputs/lint-report.json and claim IR when compile.extract_claims."
@@ -369,8 +402,10 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_wiki_lint,
+        "mutates": True,
     },
     "wiki_compile": {
+        "gate": "compile_enabled",
         "description": (
             "Knowledge CI: validate + lint/claims + KG rebuild/conflicts + optional site. "
             "Does not auto-write topic pages. Prefer after wiki-ingest merges."
@@ -401,6 +436,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_wiki_compile,
+        "mutates": True,
     },
     "wiki_kg_add": {
         "description": "Add a fact triple to the knowledge graph. E.g. ('team', 'decided_to_use', 'GraphQL').",
@@ -416,6 +452,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["subject", "predicate", "object_"],
         },
         "handler": tool_wiki_kg_add,
+        "mutates": True,
     },
     "wiki_kg_invalidate": {
         "description": "Mark a fact as no longer true (set end date).",
@@ -430,11 +467,13 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["subject", "predicate", "object_"],
         },
         "handler": tool_wiki_kg_invalidate,
+        "mutates": True,
     },
     "wiki_kg_rebuild": {
         "description": "Rebuild knowledge graph from vault files (extracts wikilinks + tags).",
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_kg_rebuild,
+        "mutates": True,
     },
     "memory_save": {
         "description": "Update session memory (raw/memory/<id>.md). Prefer: llm-wiki memory save --current …",
@@ -450,6 +489,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_memory_save,
+        "mutates": True,
     },
     "memory_log": {
         "description": "Append a conversation round to session memory. Prefer: llm-wiki memory log",
@@ -462,6 +502,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_memory_log,
+        "mutates": True,
     },
     "memory_list": {
         "description": "List session memory files. Prefer: llm-wiki memory list",
@@ -473,6 +514,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_memory_list,
+        "mutates": False,
     },
     "memory_show": {
         "description": "Read one session memory file. Prefer: llm-wiki memory show --current",
@@ -484,6 +526,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_memory_show,
+        "mutates": False,
     },
     "memory_recall": {
         "description": "Search session memories (indexed). Prefer: llm-wiki memory recall …",
@@ -499,6 +542,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": ["query"],
         },
         "handler": tool_memory_recall,
+        "mutates": False,
     },
     "memory_prune": {
         "description": "Delete session memory files. Prefer: llm-wiki memory prune …",
@@ -513,19 +557,22 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_memory_prune,
+        "mutates": True,
     },
     "wiki_benchmark_run": {
+        "gate": "benchmark_tool_enabled",
         "description": "Run retrieval benchmark (LME / LoCoMo / ConvoMem) with vault config. CLI: llm-wiki benchmark run …",
         "input_schema": {
             "type": "object",
             "properties": {
                 "suite": {
                     "type": "string",
+                    "enum": ["lme", "longmemeval", "locomo", "convomem"],
                     "description": "lme | locomo | convomem (aliases: longmemeval → lme)",
                 },
                 "limit": {"type": "integer", "description": "Max questions (0 = all)"},
-                "backend": {"type": "string", "description": "fts5 | grep | chromadb | hybrid"},
-                "compressor": {"type": "string", "description": "raw | steno | prune | extract | compact"},
+                "backend": {"type": "string", "enum": ["fts5", "grep", "chromadb", "hybrid"], "description": "fts5 | grep | chromadb | hybrid"},
+                "compressor": {"type": "string", "enum": ["raw", "steno", "prune", "extract", "compact"], "description": "raw | steno | prune | extract | compact"},
                 "use_llm": {
                     "type": "boolean",
                     "description": "Set LLM_WIKI_BENCHMARK_LLM=1 for this run (rerank per benchmark.search.rerank_llm)",
@@ -551,38 +598,16 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "handler": tool_wiki_benchmark_run,
+        "mutates": True,
     },
 }
 
+#: Derived from TOOLS so it cannot drift. It used to be a hand-written list of 26
+#: names over the same key space: a new mutating tool simply absent from it was
+#: indistinguishable from one correctly classified, and the failure mode is a
+#: write tool exposed in read_only mode.
 READ_ONLY_TOOL_NAMES: frozenset[str] = frozenset(
-    {
-        "wiki_wake_up",
-        "wiki_status",
-        "wiki_doctor",
-        "wiki_list_topics",
-        "wiki_validate",
-        "wiki_knowledge_test",
-        "wiki_read_page",
-        "wiki_graph",
-        "wiki_git_status",
-        "wiki_search",
-        "wiki_find_related",
-        "wiki_search_index_status",
-        "wiki_kg_query",
-        "wiki_kg_timeline",
-        "wiki_kg_stats",
-        "wiki_check_duplicate",
-        "wiki_kg_traverse",
-        "wiki_find_connections",
-        "wiki_agent_diary_read",
-        "wiki_raw_validate",
-        "wiki_metrics_stats",
-        "wiki_metrics_query",
-        "wiki_benchmark_suites",
-        "memory_list",
-        "memory_show",
-        "memory_recall",
-    }
+    name for name, spec in TOOLS.items() if not spec.get("mutates")
 )
 
 

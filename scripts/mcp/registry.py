@@ -13,14 +13,20 @@ def build_active_tools(
     """Filter tools according to MCP mode, explicit allowlists, and feature gates."""
     mcp = cfg.get("mcp") or {}
     out = dict(registry)
-    if not bool(mcp.get("benchmark_tool_enabled", True)):
-        out.pop("wiki_benchmark_run", None)
-        out.pop("wiki_benchmark_suites", None)
-    if not bool(mcp.get("ingest_enabled", True)):
-        out.pop("wiki_ingest", None)
-    if not bool(mcp.get("compile_enabled", False)):
-        out.pop("wiki_compile", None)
-        out.pop("wiki_lint", None)
+    # Each tool names its own gate (TOOLS[...]["gate"]); defaults come from
+    # config_loader so this file cannot disagree with the handlers. It previously
+    # defaulted ingest_enabled to True while tools_write.py defaulted it to False,
+    # so for any config not passed through config_loader (i.e. tests) wiki_ingest
+    # was advertised in tools/list and always refused when called.
+    from lib.config_loader import DEFAULTS
+
+    gate_defaults = DEFAULTS.get("mcp") or {}
+    for name, spec in list(out.items()):
+        gate = spec.get("gate")
+        if not gate:
+            continue
+        if not bool(mcp.get(gate, gate_defaults.get(gate, False))):
+            out.pop(name, None)
     mode = str(mcp.get("tools_mode") or "full").strip().lower()
     allow = mcp.get("tools_allowlist") or []
     if not isinstance(allow, list):
