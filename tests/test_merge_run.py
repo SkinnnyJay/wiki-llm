@@ -74,3 +74,25 @@ def test_a_failing_write_does_not_abort_the_run(tmp_path: Path):
         counts = extract_all(v, tmp_path / "out", transport=_stub, workers=1)
     assert counts["documents"] == 3
     assert counts["failed"] == 1
+
+
+def test_load_all_folds_subjects_then_loads(tmp_path: Path):
+    from lib.knowledge_graph import get_kg_backend
+
+    from benchmarks.merge_driver.run import load_all
+
+    claims_dir = tmp_path / "claims"
+    claims_dir.mkdir()
+    rows = [
+        {"subject": "Anthropic", "predicate": "founded_year", "object": "2021",
+         "source": "raw/a.md", "confidence": "stated", "subject_ambiguous": False},
+        {"subject": "anthropic", "predicate": "ceo", "object": "Dario",
+         "source": "raw/b.md", "confidence": "stated", "subject_ambiguous": False},
+    ]
+    (claims_dir / "d.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+
+    cfg = {"knowledge_graph": {"enabled": True, "backend": "json"}}
+    counts = load_all(tmp_path, claims_dir, cfg)
+    assert counts["added"] == 2
+    subjects = {t["s"] for t in get_kg_backend(tmp_path, cfg).all_triples()}
+    assert subjects == {"Anthropic"}     # folded, not two entities
