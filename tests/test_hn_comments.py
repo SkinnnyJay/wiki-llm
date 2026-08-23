@@ -1,4 +1,4 @@
-from benchmarks.hn.comments import SelectedComment, select_comments
+from benchmarks.hn.comments import select_comments
 
 
 def _c(cid, text, children=None, author="u"):
