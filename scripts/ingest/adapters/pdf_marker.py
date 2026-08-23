@@ -19,7 +19,6 @@ Optional LLM enhancement (--use-llm):
 from __future__ import annotations
 
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -29,41 +28,44 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
+from ingest.adapters._venv_engine import (
+    VenvEngine,
+    engine_env,
+    engine_preflight,
+    engine_python,
+    format_pages,
+    parse_pages,
+)
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _repo_root() -> Path | None:
-    here = Path(__file__).resolve()
-    for d in [here, *here.parents]:
-        if (d / "scripts" / "llm_wiki.py").is_file():
-            return d
-    return None
+MARKER_ENGINE = VenvEngine(
+    venv_dir=".venv-marker",
+    probe_module="marker",
+    worker_script="_marker_subprocess.py",
+    display_name="PDF Marker",
+    install_hint=(
+        "  python3 -m venv .venv-marker\n"
+        "  .venv-marker/bin/pip install marker-pdf\n"
+        "Note: first run downloads ~1.5GB of Surya model weights.\n"
+        "See: skills/references/ingest-pdf-marker.md"
+    ),
+)
 
 
 def _marker_python() -> Path | None:
-    repo = _repo_root()
-    if repo is None:
-        return None
-    for name in ("python3", "python"):
-        p = repo / ".venv-marker" / "bin" / name
-        if p.is_file():
-            return p
-    return None
+    return engine_python(MARKER_ENGINE)
 
 
 def _worker_script() -> Path:
-    return Path(__file__).resolve().parent / "_marker_subprocess.py"
+    return Path(__file__).resolve().parent / MARKER_ENGINE.worker_script
 
 
 def _subprocess_env() -> dict[str, str]:
-    """Build subprocess environment with MPS fallback; inherits caller env for API keys."""
-    env = os.environ.copy()
-    # Prevent MPS index-out-of-bounds crash on macOS for large/high-res scans
-    env.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
-    return env
+    return engine_env(MARKER_ENGINE)
 
 
 def _apply_deprecated_llm_cli_keys_to_env(
@@ -100,33 +102,8 @@ def _apply_deprecated_llm_cli_keys_to_env(
 # ---------------------------------------------------------------------------
 
 def pdf_marker_preflight() -> str | None:
-    """Return an error message if .venv-marker is missing or marker-pdf not installed."""
-    python = _marker_python()
-    if python is None:
-        return (
-            "PDF Marker requires a dedicated virtual environment at .venv-marker/.\n"
-            "  python3 -m venv .venv-marker\n"
-            "  .venv-marker/bin/pip install marker-pdf\n"
-            "Note: first run downloads ~1.5GB of Surya model weights.\n"
-            "See: skills/references/ingest-pdf-marker.md"
-        )
-    # Use find_spec — fast path lookup, no model loading
-    result = subprocess.run(
-        [str(python), "-c",
-         "import importlib.util, sys; "
-         "s = importlib.util.find_spec('marker'); "
-         "sys.exit(0 if s else 1)"],
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
-    if result.returncode != 0:
-        return (
-            ".venv-marker exists but marker-pdf is not installed.\n"
-            "  .venv-marker/bin/pip install marker-pdf\n"
-            "See: skills/references/ingest-pdf-marker.md"
-        )
-    return None
+    """Return an error message if .venv-marker is missing or marker-pdf absent."""
+    return engine_preflight(MARKER_ENGINE)
 
 
 # ---------------------------------------------------------------------------
@@ -147,7 +124,7 @@ def _marker_pdf_to_markdown(
     openai_api_key: str | None = None,
     openai_model: str | None = None,
     block_correction_prompt: str | None = None,
-) -> tuple[str, int]:
+) -> tuple[str, int | None]:
     """Convert PDF to markdown via .venv-marker subprocess. Returns (text, pages)."""
     python = _marker_python()
     if python is None:
@@ -200,15 +177,8 @@ def _marker_pdf_to_markdown(
     text = tmp_path.read_text(encoding="utf-8")
     tmp_path.unlink(missing_ok=True)
 
-    pages = 0
-    if result.stderr:
-        m = re.search(r"__PAGES__:(\d+)", result.stderr)
-        if m:
-            pages = int(m.group(1))
-    if pages == 0:
-        pages = text.count("\n## ") or max_pages or 0
-
-    return text, pages
+    # None means "could not determine", which is not the same as zero pages.
+    return text, parse_pages(result.stderr)
 
 
 # ---------------------------------------------------------------------------
@@ -339,12 +309,12 @@ class PdfMarkerAdapter(Adapter):
             f"Force OCR: {not ns.no_force_ocr}\n"
             f"Strip existing OCR: {ns.strip_existing_ocr}\n"
             f"LLM boost: {ns.use_llm}{f' ({llm_service})' if ns.use_llm else ''}\n"
-            f"Pages: {pages}\n"
+            f"Pages: {format_pages(pages)}\n"
             f"Source: {path}"
         )
 
         return IngestResult(
             output_path=dest,
-            message=f"Wrote {dest.relative_to(vault)} ({pages} pages via Marker/Surya{llm_note})",
+            message=f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via Marker/Surya{llm_note})",
             commit_body=commit_body,
         )

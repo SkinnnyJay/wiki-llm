@@ -12,6 +12,7 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
+from ingest.adapters._venv_engine import format_pages
 from ingest.base import Adapter, AdapterMeta, IngestResult
 from ingest.pdf_policy import VISION_USD_PER_PAGE, estimate_vision_cost
 
@@ -229,12 +230,12 @@ class PdfVisionAdapter(Adapter):
             f"Adapter: pdf-vision\n"
             f"Model: {ns.model}\n"
             f"DPI: {ns.dpi}\n"
-            f"Pages: {pages}\n"
+            f"Pages: {format_pages(pages)}\n"
             f"Source: {path}"
         )
 
         return IngestResult(
             output_path=dest,
-            message=f"Wrote {dest.relative_to(vault)} ({pages} pages via Claude Vision)",
+            message=f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via Claude Vision)",
             commit_body=commit_body,
         )

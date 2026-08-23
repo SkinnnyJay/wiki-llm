@@ -73,7 +73,7 @@ def main() -> int:
         pages = text.count("\n\n---\n\n") + 1 if "\n\n---\n\n" in text else 0
         if pages <= 1:
             pages = text.count("\n## ") or args.max_pages or 0
-        print(f"__PAGES__:{pages}", file=sys.stderr, flush=True)
+        print(f"__PAGES__:{pages if pages else 'unknown'}", file=sys.stderr, flush=True)
 
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)

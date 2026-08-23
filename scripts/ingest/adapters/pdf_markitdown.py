@@ -29,6 +29,7 @@ from typing import Any, ClassVar
 
 from lib.paths import raw_destination
 
+from ingest.adapters._venv_engine import format_pages
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
 # ---------------------------------------------------------------------------
@@ -193,11 +194,11 @@ class PdfMarkitdownAdapter(Adapter):
         commit_body = (
             f"Adapter: pdf-markitdown (Microsoft MarkItDown v{_markitdown_version()})\n"
             f"LLM image descriptions: {bool(ns.llm_service)}{llm_note}\n"
-            f"Pages: {pages or 'unknown'}\n"
+            f"Pages: {format_pages(pages)}\n"
             f"Source: {path}"
         )
 
-        pages_str = str(pages) if pages else "unknown pages"
+        pages_str = f"{format_pages(pages)} pages"
         return IngestResult(
             output_path=dest,
             message=f"Wrote {dest.relative_to(vault)} ({pages_str} via MarkItDown{llm_note})",

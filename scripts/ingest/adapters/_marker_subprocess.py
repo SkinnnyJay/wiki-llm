@@ -117,6 +117,7 @@ def main() -> int:
             if page_stats:
                 pages = len(page_stats)
     if pages == 0:
+        # Heuristic fallback; 0 here means "could not determine", not "no pages".
         pages = text.count("\n## ") or args.max_pages or 0
 
     if args.out:
@@ -125,7 +126,7 @@ def main() -> int:
     else:
         sys.stdout.write(text)
 
-    print(f"__PAGES__:{pages}", file=sys.stderr, flush=True)
+    print(f"__PAGES__:{pages if pages else 'unknown'}", file=sys.stderr, flush=True)
     return 0
 
 
