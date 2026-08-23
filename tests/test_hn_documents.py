@@ -259,3 +259,27 @@ def test_story_text_ignored_when_article_extracted_ok():
     doc = build_article_document(story, long_html, {}, "ok")
     assert "Real article body." in doc
     assert "Hi HN, I built this thing" not in doc
+
+
+def test_binary_article_body_gets_fallback_not_dumped():
+    """A body that is HTTP 200 text/html but actually non-text bytes (e.g.
+    Brotli-compressed content urllib never decompressed) must not be dumped
+    into the corpus as if it were article prose."""
+    binary_html = "\x01\x02\x03\x04\x05\x06\x07\x08" * 300
+    doc = build_article_document(STORY, binary_html, {}, "ok")
+    assert "hn_fetch_status: binary_body" in doc
+    assert "\x01" not in doc
+    assert "was not retrieved" in doc.lower()
+    assert validate_raw_markdown(doc) == []
+
+
+def test_non_english_utf8_article_is_not_mistaken_for_binary():
+    """Cyrillic/CJK/Arabic decode to ordinary printable Unicode letters, not
+    the literal control bytes a truly binary body decodes into -- a naive
+    byte-level ASCII check would misflag this as binary; the printable-ratio
+    check must not."""
+    html = "<p>" + ("Статья на русском языке о технологиях и науке. " * 30) + "</p>"
+    doc = build_article_document(STORY, html, {}, "ok")
+    assert "hn_fetch_status: ok" in doc
+    assert "Статья" in doc
+    assert validate_raw_markdown(doc) == []
