@@ -87,3 +87,21 @@ def test_every_env_var_read_by_scripts_is_documented() -> None:
         "env vars read by scripts/ but absent from docs/ENV.md:\n"
         + "\n".join(f"  {n}: {s}" for n, s in sorted(undocumented.items()))
     )
+
+
+def test_every_tier_flag_is_documented() -> None:
+    """docs/ENV.md must name each `smoke-test` tier flag alongside its RUN_* var.
+
+    The env vars were all documented while `--codex` and `--rerank-smoke` were not,
+    so two tiers were reachable only by exporting the variable by hand. The parity
+    test in test_test_tiers.py pins marker/flag against the parser; this pins the
+    same table against the docs a user actually reads.
+    """
+    import sys
+
+    sys.path.insert(0, str(SCRIPTS))
+    from lib.test_tiers import TIERS
+
+    doc = ENV_DOC.read_text(encoding="utf-8")
+    missing = [f"{t.env} / {t.flag}" for t in TIERS if t.flag not in doc or t.env not in doc]
+    assert not missing, f"docs/ENV.md is missing tier rows for: {missing}"

@@ -47,7 +47,7 @@ From a clone of this repo:
 3. Alternatively, **`PYTHONPATH=scripts python3 -m pytest tests/`** — contract tests for commands/skills, every subcommand **`--help`**, ingest registry parity, and a temp-vault ingest → build → graph flow.
 4. **`llm-wiki check`** — quick vault `config.json` read + next-step hints; **`--plugin-repo`** adds `compileall` on `scripts/`.
 5. Optional: **`llm-wiki check --claude-validate`** if the **`claude`** CLI is installed.
-6. Optional integration: **`llm-wiki smoke-test --network`** (HTTPS reachability) and **`llm-wiki smoke-test --claude`** (`claude plugin validate`). Same via env: **`RUN_NETWORK_TESTS=1`**, **`RUN_CLAUDE_TESTS=1`** with pytest.
+6. Optional integration: **`llm-wiki smoke-test --network`** (HTTPS reachability) and **`llm-wiki smoke-test --claude`** (`claude plugin validate`). Same via env: **`RUN_NETWORK_TESTS=1`**, **`RUN_CLAUDE_TESTS=1`** with pytest. Full tier list (including **`--codex`**, **`--browser`**, **`--rerank-smoke`**): **[`docs/ENV.md`](docs/ENV.md)**.
 7. **Executable report (no LLM):** **`llm-wiki test-report`** prints a table of subprocess checks (CLI `--help`, temp vault flow, safe `llm-wiki` lines from **`commands/*.md`**, skill frontmatter). **`--json FILE`** for CI artifacts. Not a substitute for trying slash commands in Claude Code.
 
 See **[CONTRIBUTING.md](CONTRIBUTING.md)** for guidance on PR scope and splitting large changes.

@@ -24,43 +24,20 @@ if str(SCRIPTS) not in sys.path:
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from lib.claude_env import strip_anthropic_api_credentials
+from lib.test_tiers import TIERS, gate_tier, print_cost_notices
 
 LLM_WIKI = REPO / "scripts" / "llm_wiki.py"
 GOLDEN_DIR = REPO / "tests" / "fixtures" / "golden"
 
 
-def _truthy_env(name: str) -> bool:
-    return os.environ.get(name, "").lower() in ("1", "true", "yes")
-
-
 def pytest_sessionstart(session: pytest.Session) -> None:
-    """One-time stderr notice when expensive / external tiers are enabled."""
-    lines: list[str] = []
-    if _truthy_env("RUN_NETWORK_TESTS"):
-        lines.append(
-            "llm-wiki pytest: RUN_NETWORK_TESTS=1 — external HTTPS/network may be used."
-        )
-    if _truthy_env("RUN_CLAUDE_TESTS"):
-        lines.append(
-            "llm-wiki pytest: RUN_CLAUDE_TESTS=1 — Claude CLI; subscription or API usage may apply."
-        )
-    if _truthy_env("RUN_CODEX_SKILL_EVALS"):
-        lines.append(
-            "llm-wiki pytest: RUN_CODEX_SKILL_EVALS=1 — Codex CLI; API usage may apply."
-        )
-    if _truthy_env("RUN_BROWSER_TESTS"):
-        lines.append(
-            "llm-wiki pytest: RUN_BROWSER_TESTS=1 — Playwright (local browser; not an LLM)."
-        )
-    if _truthy_env("RUN_MINIMAL_SKILL_EVALS"):
-        lines.append(
-            "llm-wiki pytest: RUN_MINIMAL_SKILL_EVALS=1 — only core wiki-query/wiki-status/wiki-session-memory skill evals."
-        )
-    if lines:
-        print("---", file=sys.stderr)
-        for line in lines:
-            print(line, file=sys.stderr)
-        print("---", file=sys.stderr)
+    """One-time stderr notice when expensive / external tiers are enabled.
+
+    Tier list, env names and notice text all come from ``lib.test_tiers`` so this
+    banner and ``llm-wiki smoke-test``'s cannot drift apart.
+    """
+    _ = session
+    print_cost_notices("llm-wiki pytest: ")
 
 
 def _env_with_scripts(base: dict[str, str] | None = None) -> dict[str, str]:
@@ -81,26 +58,24 @@ def _env_for_skill_eval(vault: Path) -> dict[str, str]:
 
 
 def pytest_runtest_setup(item: pytest.Item) -> None:
-    if "network" in item.keywords:
-        if os.environ.get("RUN_NETWORK_TESTS", "").lower() not in ("1", "true", "yes"):
-            pytest.skip(
-                "Network tests off (set RUN_NETWORK_TESTS=1 or: llm-wiki smoke-test --network)"
-            )
-    if "claude" in item.keywords:
-        if os.environ.get("RUN_CLAUDE_TESTS", "").lower() not in ("1", "true", "yes"):
-            pytest.skip(
-                "Claude tests off (set RUN_CLAUDE_TESTS=1 or: llm-wiki smoke-test --claude)"
-            )
-    if "codex_skill_eval" in item.keywords:
-        if os.environ.get("RUN_CODEX_SKILL_EVALS", "").lower() not in ("1", "true", "yes"):
-            pytest.skip(
-                "Codex skill evals off (set RUN_CODEX_SKILL_EVALS=1)"
-            )
-    if "browser" in item.keywords:
-        if os.environ.get("RUN_BROWSER_TESTS", "").lower() not in ("1", "true", "yes"):
-            pytest.skip(
-                "Browser tests off (set RUN_BROWSER_TESTS=1 or: llm-wiki smoke-test --browser)"
-            )
+    """Gate every optional tier from the one ``lib.test_tiers`` table.
+
+    Tier off -> skip. Tier **on** but its requirement missing -> hard failure
+    (pytest reports a setup ``pytest.fail`` as an ERROR): a job that exports
+    ``RUN_CLAUDE_TESTS=1`` without ``claude`` on ``PATH`` must not go green
+    having executed nothing.
+    """
+    for tier in TIERS:
+        if tier.marker not in item.keywords:
+            continue
+        decision = gate_tier(tier)
+        if decision is None:
+            continue
+        action, reason = decision
+        if action == "skip":
+            pytest.skip(reason)
+        else:
+            pytest.fail(reason, pytrace=False)
 
 
 @pytest.fixture(scope="session", autouse=True)

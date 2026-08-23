@@ -74,18 +74,18 @@ Defaults use the names below; each integration in **`llm-wiki/config.json`** can
 
 Opt-in suites (set to `1`, `true`, or `yes`):
 
-| Variable | Enables |
-|----------|---------|
-| **`RUN_NETWORK_TESTS`** | `@pytest.mark.network` |
-| **`RUN_CLAUDE_TESTS`** | `@pytest.mark.claude` (Claude CLI + skill evals) |
-| **`RUN_CODEX_SKILL_EVALS`** | `@pytest.mark.codex_skill_eval` |
-| **`RUN_BROWSER_TESTS`** | `@pytest.mark.browser` (Playwright) |
-| **`LLM_WIKI_ALLOW_AMBIENT_PROXY`** | Set to `1` to let outbound fetches honour `HTTP(S)_PROXY`. Off by default: proxying hands URL routing to another process and defeats the post-connect peer check that guards against DNS rebinding. Enable only when egress requires a corporate proxy. |
-| **`PLAYWRIGHT_CHROMIUM_EXECUTABLE`** | Optional executable path for the viewer browser smoke when Playwright's managed Chromium is unavailable |
-| **`RUN_MINIMAL_SKILL_EVALS`** | Shrinks skill evals to three core cases only |
-| **`RUN_RERANK_SMOKE`** | Optional rerank smoke tests (`tests/test_rerank_llm_smoke.py`) |
+| Variable | `smoke-test` flag | Enables |
+|----------|-------------------|---------|
+| **`RUN_NETWORK_TESTS`** | **`--network`** | `@pytest.mark.network` |
+| **`RUN_CLAUDE_TESTS`** | **`--claude`** | `@pytest.mark.claude` (Claude CLI + skill evals) |
+| **`RUN_CODEX_SKILL_EVALS`** | **`--codex`** | `@pytest.mark.codex_skill_eval` |
+| **`RUN_BROWSER_TESTS`** | **`--browser`** | `@pytest.mark.browser` (Playwright) |
+| **`LLM_WIKI_ALLOW_AMBIENT_PROXY`** | — | Set to `1` to let outbound fetches honour `HTTP(S)_PROXY`. Off by default: proxying hands URL routing to another process and defeats the post-connect peer check that guards against DNS rebinding. Enable only when egress requires a corporate proxy. |
+| **`PLAYWRIGHT_CHROMIUM_EXECUTABLE`** | — | Optional executable path for the viewer browser smoke when Playwright's managed Chromium is unavailable |
+| **`RUN_MINIMAL_SKILL_EVALS`** | — | Shrinks skill evals to three core cases only |
+| **`RUN_RERANK_SMOKE`** | **`--rerank-smoke`** | Optional rerank smoke tests (`tests/test_rerank_llm_smoke.py`) |
 
-Or use **`bin/llm-wiki smoke-test --network`**, **`--claude`**, **`--browser`** (sets the corresponding `RUN_*` vars).
+Or pass the flag above to **`bin/llm-wiki smoke-test`** — it sets the matching `RUN_*` var for you. A tier that is switched **on** but whose tool is missing (no `claude`/`codex` on `PATH`, no `playwright`) **fails** rather than skipping, so a CI job cannot go green having run nothing.
 
 ---
 

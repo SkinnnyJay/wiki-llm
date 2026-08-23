@@ -1,8 +1,12 @@
 """
 Opt-in integration tests for benchmark LLM rerank (API vs local CLI).
 
-Set RUN_RERANK_SMOKE=1 to enable. API test also needs ANTHROPIC_API_KEY.
-CLI test needs ``claude`` on PATH (default argv: claude -p -).
+Gated by ``@pytest.mark.rerank_smoke`` — the ``rerank_smoke`` tier in
+``scripts/lib/test_tiers.py`` (``RUN_RERANK_SMOKE=1`` / ``llm-wiki smoke-test
+--rerank-smoke``), so these paid calls show up in the cost banner and can be
+selected or deselected with ``pytest -m``. The two tests then have *different*
+per-test needs (API key vs ``claude`` on PATH), which stay as ``skipif`` here
+rather than becoming tier-wide requirements.
 """
 
 from __future__ import annotations
@@ -21,12 +25,9 @@ if str(SCRIPTS) not in sys.path:
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from lib.test_tiers import env_truthy
 
-def _smoke_enabled() -> bool:
-    return str(os.environ.get("RUN_RERANK_SMOKE", "")).lower() in ("1", "true", "yes")
-
-
-if _smoke_enabled():
+if env_truthy("RUN_RERANK_SMOKE"):
     from lib.env_loader import load_plugin_dotenv
     from lib.paths import plugin_root
 
@@ -51,7 +52,7 @@ def _tiny_vault(tmp_path: Path) -> tuple[Path, list[str], str]:
     return root, paths, q
 
 
-@pytest.mark.skipif(not _smoke_enabled(), reason="set RUN_RERANK_SMOKE=1 to run")
+@pytest.mark.rerank_smoke
 @pytest.mark.skipif(
     not os.environ.get("ANTHROPIC_API_KEY"),
     reason="ANTHROPIC_API_KEY not set",
@@ -75,7 +76,7 @@ def test_rerank_anthropic_api_roundtrip(tmp_path):
     assert set(out) == set(paths)
 
 
-@pytest.mark.skipif(not _smoke_enabled(), reason="set RUN_RERANK_SMOKE=1 to run")
+@pytest.mark.rerank_smoke
 @pytest.mark.skipif(not shutil.which("claude"), reason="claude CLI not on PATH")
 def test_rerank_claude_cli_roundtrip(tmp_path):
     from benchmarks.bench_harness import rerank_paths_llm

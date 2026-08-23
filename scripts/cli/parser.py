@@ -12,6 +12,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from lib.self_check import cmd_check, cmd_smoke_test
 from lib.test_report import cmd_test_report
+from lib.test_tiers import add_tier_flags
 from lib.version import __version__
 
 from cli.arguments import boolean, nonnegative_int, port_number, positive_int
@@ -422,21 +423,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run full pytest suite (contracts, CLI help, vault flow, E2E, hooks, MCP stdio, golden replay, adapters) from plugin root",
     )
     pst.add_argument("-v", "--verbose", action="store_true", help="pytest -v")
-    pst.add_argument(
-        "--network",
-        action="store_true",
-        help="Enable network tests (sets RUN_NETWORK_TESTS=1 for tests marked @pytest.mark.network)",
-    )
-    pst.add_argument(
-        "--claude",
-        action="store_true",
-        help="Enable Claude CLI tests (sets RUN_CLAUDE_TESTS=1; e.g. claude plugin validate)",
-    )
-    pst.add_argument(
-        "--browser",
-        action="store_true",
-        help="Enable Playwright viewer smoke tests (sets RUN_BROWSER_TESTS=1; @pytest.mark.browser)",
-    )
+    # One --flag per opt-in tier, generated from the single lib.test_tiers table
+    # (which conftest gates on and self_check maps back to RUN_* env vars).
+    add_tier_flags(pst)
     pst.add_argument(
         "--only-contracts",
         action="store_true",

@@ -18,7 +18,7 @@
 Manual test suite for verifying the full plugin flow before releases.
 Run through each section after significant changes; mark pass/fail in your notes.
 
-> **Quick smoke:** `bin/llm-wiki smoke-test -v` runs the full pytest suite (contracts, CLI help, vault flow, E2E, hooks, MCP stdio, golden replay). Opt-in tiers: **`--network`**, **`--claude`**, **`--browser`** (sets `RUN_*` env vars; pytest prints one-time **stderr banners** when those tiers are on). See **§25** (pytest tiers), **§26** (playbook vs tests), **§27** (automation levels — what can and cannot be asserted in CI).
+> **Quick smoke:** `bin/llm-wiki smoke-test -v` runs the full pytest suite (contracts, CLI help, vault flow, E2E, hooks, MCP stdio, golden replay). Opt-in tiers: **`--network`**, **`--claude`**, **`--codex`**, **`--browser`**, **`--rerank-smoke`** (sets `RUN_*` env vars; pytest prints one-time **stderr banners** when those tiers are on). See **§25** (pytest tiers), **§26** (playbook vs tests), **§27** (automation levels — what can and cannot be asserted in CI).
 > This playbook also covers **manual** steps (full viewer UX, marketplace install, cross-tool parity) beyond the automated viewer smoke.
 
 ---
