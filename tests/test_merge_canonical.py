@@ -54,3 +54,28 @@ def test_apply_aliases_rewrites_subjects_only():
 def test_apply_aliases_leaves_unknown_subjects_alone():
     out = apply_aliases([_c("Unmapped")], {"other": "Other"})
     assert out[0].subject == "Unmapped"
+
+
+def test_canonical_form_tiebreak_is_alphabetical():
+    """When two spellings of the same word have equal frequency, alphabetically first wins."""
+    # Both "GPT-5" and "gpt-5" normalize to the same key and have equal count
+    claims = [_c("GPT-5"), _c("gpt-5")]
+    aliases = fold_subjects(claims)
+    # "GPT-5" < "gpt-5" alphabetically, so GPT-5 should be canonical
+    assert aliases["gpt-5"] == "GPT-5"
+    assert aliases["GPT-5"] == "GPT-5"
+
+
+def test_has_version_token_rejects_year():
+    """A bare year like 1984 is not a version token."""
+    assert not has_version_token("Founded in 1984")
+
+
+def test_has_version_token_rejects_count():
+    """A bare count like 500 is not a version token."""
+    assert not has_version_token("Top 500 companies")
+
+
+def test_has_version_token_accepts_compact_date():
+    """Compact YYYYMMDD format is a version token."""
+    assert has_version_token("20260813")
