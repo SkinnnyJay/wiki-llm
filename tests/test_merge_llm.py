@@ -1,0 +1,42 @@
+from benchmarks.merge_driver.llm import CLAUDE_ARGV, extract_jsonl
+
+
+def test_argv_matches_the_repo_pattern():
+    # Same non-interactive invocation bench_harness.py uses.
+    assert CLAUDE_ARGV == ["claude", "--print", "--tools", "", "--no-session-persistence"]
+
+
+def test_parses_bare_jsonl():
+    raw = '{"a": 1}\n{"a": 2}\n'
+    assert extract_jsonl(raw) == [{"a": 1}, {"a": 2}]
+
+
+FENCE = "`" * 3  # a literal fence cannot appear in a plan's code block
+
+
+def test_strips_code_fences():
+    raw = f'{FENCE}json\n{{"a": 1}}\n{{"a": 2}}\n{FENCE}'
+    assert extract_jsonl(raw) == [{"a": 1}, {"a": 2}]
+
+
+def test_ignores_surrounding_prose():
+    raw = 'Here are the claims:\n{"a": 1}\nHope that helps!\n'
+    assert extract_jsonl(raw) == [{"a": 1}]
+
+
+def test_accepts_a_json_array_instead_of_lines():
+    assert extract_jsonl('[{"a": 1}, {"a": 2}]') == [{"a": 1}, {"a": 2}]
+
+
+def test_skips_malformed_lines_without_losing_good_ones():
+    raw = '{"a": 1}\n{"broken\n{"a": 2}\n'
+    assert extract_jsonl(raw) == [{"a": 1}, {"a": 2}]
+
+
+def test_empty_input_returns_empty_list():
+    assert extract_jsonl("") == []
+    assert extract_jsonl("no json here at all") == []
+
+
+def test_non_object_json_lines_are_dropped():
+    assert extract_jsonl('[1, 2, 3]\n{"a": 1}\n') == [{"a": 1}]
