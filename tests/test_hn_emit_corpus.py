@@ -107,3 +107,12 @@ def test_path_traversal_story_id_is_skipped(tmp_path):
     assert counts["skipped"] == 1
     assert counts["stories"] == 1
     assert not list(tmp_path.rglob("*evil*"))
+
+
+def test_article_status_with_trailing_newline_is_replaced_with_unknown(tmp_path):
+    cache = _make_cache(tmp_path)
+    (cache / "111" / "meta.json").write_text(json.dumps({"article_status": "ok\n"}))
+    emit_corpus(cache, tmp_path / "raw")
+    doc = (tmp_path / "raw" / "hn" / "2026-08-22" / "111-article.md").read_text()
+    assert "hn_fetch_status: unknown" in doc
+    assert "hn_fetch_status: ok" not in doc
