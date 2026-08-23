@@ -105,3 +105,21 @@ def test_every_tier_flag_is_documented() -> None:
     doc = ENV_DOC.read_text(encoding="utf-8")
     missing = [f"{t.env} / {t.flag}" for t in TIERS if t.flag not in doc or t.env not in doc]
     assert not missing, f"docs/ENV.md is missing tier rows for: {missing}"
+
+
+def test_readme_testing_section_lists_every_tier_flag() -> None:
+    """README's Testing section claims the opt-in tiers; it must name all of them.
+
+    It listed --network/--claude/--only-contracts while five tiers existed, so two
+    were reachable only by exporting the RUN_* variable by hand.
+    """
+    import sys
+
+    sys.path.insert(0, str(SCRIPTS))
+    from lib.test_tiers import TIERS
+
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    start = readme.index("## Testing")
+    section = readme[start : readme.index("## ", start + 3)]
+    missing = [t.flag for t in TIERS if t.flag not in section]
+    assert not missing, f"README Testing section omits tier flags: {missing}"
