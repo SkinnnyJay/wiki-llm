@@ -269,3 +269,56 @@ def test_compressor_smoke(name: str):
     st = c.stats(text, out)
     assert "ratio" in st
 
+
+
+class TestBenchmarkRunConfig:
+    """One factory builds the config for a run; the caller's cfg stays read-only.
+
+    `--no-metrics` was applied two different ways: an in-place mutation of the
+    caller's `cfg` (dead for every LME path, which reloads) plus a
+    reload-and-mutate at each LME call site. Only locomo/convomem ever saw the
+    in-place version, so the two mechanisms silently covered different suites.
+    """
+
+    def _vault(self, tmp_path):
+        import json as _json
+
+        v = tmp_path / "llm-wiki"
+        v.mkdir()
+        (v / "config.json").write_text(_json.dumps({"benchmark": {"enabled": True}}), encoding="utf-8")
+        return v
+
+    def test_no_metrics_disables_recording(self, tmp_path):
+        from cli.ops_commands import _benchmark_run_config
+
+        cfg = _benchmark_run_config(self._vault(tmp_path), no_metrics=True)
+        assert cfg["benchmark"]["auto_record_metrics"] is False
+
+    def test_default_leaves_recording_alone(self, tmp_path):
+        from cli.ops_commands import _benchmark_run_config
+        from lib.config_loader import load_config
+
+        vault = self._vault(tmp_path)
+        cfg = _benchmark_run_config(vault, no_metrics=False)
+        expected = (load_config(vault).get("benchmark") or {}).get("auto_record_metrics")
+        assert cfg["benchmark"].get("auto_record_metrics") == expected
+
+    def test_compressor_is_scoped_to_one_run(self, tmp_path):
+        """Grid iterations must not leak compress_method into each other."""
+        from cli.ops_commands import _benchmark_run_config
+
+        vault = self._vault(tmp_path)
+        a = _benchmark_run_config(vault, no_metrics=False, compress="steno")
+        b = _benchmark_run_config(vault, no_metrics=False, compress="raw")
+        assert a["benchmark"]["compress_method"] == "steno"
+        assert b["benchmark"]["compress_method"] == "raw"
+
+    def test_factory_does_not_mutate_a_shared_dict(self, tmp_path):
+        from cli.ops_commands import _benchmark_run_config
+        from lib.config_loader import load_config
+
+        vault = self._vault(tmp_path)
+        outer = load_config(vault)
+        before = dict(outer.get("benchmark") or {})
+        _benchmark_run_config(vault, no_metrics=True, compress="steno")
+        assert dict(outer.get("benchmark") or {}) == before

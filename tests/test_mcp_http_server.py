@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler
 
+import pytest
 from mcp_sse import BoundedMCPHTTPServer
 
 
@@ -31,3 +32,33 @@ def test_mcp_http_server_rejects_connections_when_worker_capacity_is_full() -> N
     finally:
         server._worker_slots.release()
         server.server_close()
+
+
+def test_loopback_predicate_is_defined_once() -> None:
+    """It was written out verbatim twice inside run_sse_server, and the second
+    copy was provably-True-dead whenever sse_require_loopback was on."""
+    import inspect
+
+    import mcp_sse
+
+    src = inspect.getsource(mcp_sse)
+    assert src.count('("localhost", "::1", "127.0.0.1")') == 1
+
+
+@pytest.mark.parametrize(
+    "host,expected",
+    [
+        ("127.0.0.1", True),
+        ("localhost", True),
+        ("::1", True),
+        ("127.0.0.5", True),
+        ("0.0.0.0", False),
+        ("192.168.1.10", False),
+        ("example.com", False),
+        ("", False),
+    ],
+)
+def test_is_loopback_host(host: str, expected: bool) -> None:
+    from mcp_sse import is_loopback_host
+
+    assert is_loopback_host(host) is expected

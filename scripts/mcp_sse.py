@@ -68,6 +68,23 @@ class BoundedMCPHTTPServer(ThreadingHTTPServer):
             self._worker_slots.release()
 
 
+
+def is_loopback_host(host: str) -> bool:
+    """True when `host` names the local machine.
+
+    This was written out twice inside run_sse_server, and the second copy was
+    provably-True-dead whenever `sse_require_loopback` was on (the first block
+    already exited for non-loopback). Two copies of one predicate can drift.
+    """
+    hl = (host or "").strip().lower()
+    if hl in ("localhost", "::1", "127.0.0.1"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def run_sse_server(
     vault: Path,
     port: int,
@@ -82,16 +99,7 @@ def run_sse_server(
     mcp_cfg = cfg.get("mcp") or {}
     require_lo = bool(mcp_cfg.get("sse_require_loopback", True))
     if require_lo:
-        ok = False
-        hl = host.strip().lower()
-        if hl in ("localhost", "::1", "127.0.0.1"):
-            ok = True
-        else:
-            try:
-                ok = ipaddress.ip_address(host).is_loopback
-            except ValueError:
-                ok = False
-        if not ok:
+        if not is_loopback_host(host):
             print(
                 f"mcp.sse_require_loopback is true but host {host!r} is not loopback. "
                 "Set mcp.sse_require_loopback to false only with firewall/TLS/proxy.",
@@ -101,15 +109,7 @@ def run_sse_server(
 
     auth_token = str(mcp_cfg.get("sse_token") or "").strip()
     allow_empty = bool(mcp_cfg.get("sse_allow_empty_token", False))
-    host_is_loopback = False
-    hl = host.strip().lower()
-    if hl in ("localhost", "::1", "127.0.0.1"):
-        host_is_loopback = True
-    else:
-        try:
-            host_is_loopback = ipaddress.ip_address(host).is_loopback
-        except ValueError:
-            host_is_loopback = False
+    host_is_loopback = is_loopback_host(host)
     if not auth_token and not allow_empty and not host_is_loopback:
         print(
             "mcp.sse_token is empty but host is not loopback. "

@@ -211,25 +211,33 @@ def cmd_memory(args: argparse.Namespace) -> int:
     cfg = load_config(vault)
     sub = options.command
 
-    def _sid() -> str:
-        return mem.resolve_session_arg(
-            vault,
-            session_id=options.session_id,
-            current=options.current,
-        )
+    def _resolve_session(explicit: str | None, *, label: str) -> tuple[str | None, int | None]:
+        """(session_id, exit_code). `--current` wins over an explicit id.
+
+        The precedence rule and its error handling were implemented four times --
+        twice as a redundant pre-guard duplicating `resolve_session_arg`'s own
+        raise (with a different message), and once by hand in `show` purely
+        because its id arrives on a positional rather than a flag.
+        """
+        if not options.current and not explicit:
+            print(f"{label}: pass --session-id or --current", file=sys.stderr)
+            return None, 1
+        try:
+            return mem.resolve_session_arg(
+                vault, session_id=explicit, current=options.current
+            ), None
+        except (ValueError, FileNotFoundError) as exc:
+            print(f"{label}: {exc}", file=sys.stderr)
+            return None, 1
 
     if sub == "save":
         if not mem.memory_enabled(cfg):
             print("memory.enabled is false — skipping.", file=sys.stderr)
             return 0
-        if not options.current and not options.session_id:
-            print("memory save: pass --session-id or --current", file=sys.stderr)
-            return 1
-        try:
-            sid = _sid()
-        except (ValueError, FileNotFoundError) as e:
-            print(str(e), file=sys.stderr)
-            return 1
+        sid, rc = _resolve_session(options.session_id, label="memory save")
+        if rc is not None:
+            return rc
+        assert sid is not None
         tags = None
         raw_tags = options.tags or ""
         if raw_tags.strip():
@@ -261,14 +269,10 @@ def cmd_memory(args: argparse.Namespace) -> int:
         if not mem.memory_enabled(cfg):
             print("memory.enabled is false — skipping.", file=sys.stderr)
             return 0
-        if not options.current and not options.session_id:
-            print("memory log: pass --session-id or --current", file=sys.stderr)
-            return 1
-        try:
-            sid = _sid()
-        except (ValueError, FileNotFoundError) as e:
-            print(str(e), file=sys.stderr)
-            return 1
+        sid, rc = _resolve_session(options.session_id, label="memory log")
+        if rc is not None:
+            return rc
+        assert sid is not None
         preview, err = _resolve_message_preview_for_log(options)
         if err is not None:
             return err
@@ -299,16 +303,10 @@ def cmd_memory(args: argparse.Namespace) -> int:
         return 0
 
     if sub == "show":
-        sid = options.session_id_arg
-        if options.current:
-            try:
-                sid = mem.resolve_current_session(vault)
-            except (ValueError, FileNotFoundError) as e:
-                print(str(e), file=sys.stderr)
-                return 1
-        elif not sid:
-            print("show: pass SESSION_ID or --current", file=sys.stderr)
-            return 1
+        sid, rc = _resolve_session(options.session_id_arg, label="memory show")
+        if rc is not None:
+            return rc
+        assert sid is not None
         text = mem.memory_show(vault, cfg, sid)
         if options.json_out:
             from lib.emit import emit_json
@@ -327,8 +325,8 @@ def cmd_memory(args: argparse.Namespace) -> int:
         if options.current:
             try:
                 sf = mem.resolve_current_session(vault)
-            except (ValueError, FileNotFoundError) as e:
-                print(str(e), file=sys.stderr)
+            except (ValueError, FileNotFoundError) as exc:
+                print(f"memory recall: {exc}", file=sys.stderr)
                 return 1
         results = mem.memory_recall(
             vault,
@@ -496,6 +494,27 @@ def cmd_metrics(args: argparse.Namespace) -> int:
     return 1
 
 
+
+def _benchmark_run_config(
+    vault: Path, *, no_metrics: bool, compress: str | None = None
+) -> dict[str, object]:
+    """A fresh, fully-resolved config for one benchmark run.
+
+    `--no-metrics` used to be applied two different ways: an in-place mutation of
+    the caller's `cfg` (dead for every LME path, which reloads) plus a
+    reload-and-mutate at each LME call site. The outer `cfg` is now read-only,
+    which also makes the `bcfg` alias -- sometimes a live view of
+    `cfg["benchmark"]`, sometimes a detached `{}` -- safe by construction.
+    """
+    run_cfg = load_config(vault)
+    bench: dict[str, object] = run_cfg.setdefault("benchmark", {})
+    if no_metrics:
+        bench["auto_record_metrics"] = False
+    if compress is not None:
+        bench["compress_method"] = compress
+    return run_cfg
+
+
 def cmd_benchmark(args: argparse.Namespace) -> int:
     """Run retrieval benchmarks (LME, LoCoMo, ConvoMem) and print metrics."""
 
@@ -522,8 +541,6 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         raw_suite = options.suite or "lme"
         suite = "lme" if raw_suite in ("lme", "longmemeval") else raw_suite
         no_metrics = options.no_metrics
-        if no_metrics:
-            cfg.setdefault("benchmark", {})["auto_record_metrics"] = False
         compress_arg = options.compress
         compress = compress_arg if compress_arg is not None else bcfg.get("compress_method", "raw")
         backend_arg = options.backend
@@ -556,9 +573,7 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
             if peer_list:
                 from benchmarks.peer_lme import run_lme_peers
 
-                cfg_run = load_config(vault)
-                if no_metrics:
-                    cfg_run.setdefault("benchmark", {})["auto_record_metrics"] = False
+                cfg_run = _benchmark_run_config(vault, no_metrics=no_metrics)
                 try:
                     out = run_lme_peers(
                         data_path,
@@ -578,10 +593,9 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
             last_fail: Path | None = None
             for be in backends:
                 for comp in compressors:
-                    cfg_run = load_config(vault)
-                    if no_metrics:
-                        cfg_run.setdefault("benchmark", {})["auto_record_metrics"] = False
-                    cfg_run.setdefault("benchmark", {})["compress_method"] = comp
+                    cfg_run = _benchmark_run_config(
+                        vault, no_metrics=no_metrics, compress=comp
+                    )
                     result = run_lme(
                         data_path,
                         vault,
@@ -610,7 +624,12 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
                 from benchmarks.convomem_bench import run_convomem as run_peer
 
             data_path = Path(data_arg).resolve() if data_arg else None
-            out = run_peer(vault, cfg, limit=limit, data_path=data_path)
+            out = run_peer(
+                vault,
+                _benchmark_run_config(vault, no_metrics=no_metrics),
+                limit=limit,
+                data_path=data_path,
+            )
             print(json.dumps(out.get("summary", out), indent=2))
             return 0
 

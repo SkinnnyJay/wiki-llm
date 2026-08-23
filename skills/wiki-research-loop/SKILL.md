@@ -13,7 +13,7 @@ effort: high
 
 **Requires `research_loop.enabled: true`** in `llm-wiki/config.json`. If false, tell the user to enable it.
 
-1. Load **`llm-wiki/research-tasks.json`** or **`research-tasks.yaml`** (or the path in **`research_loop.tasks_file`**; YAML needs `pip install pyyaml`).
+1. Load **`llm-wiki/research-tasks.json`** (or whatever **`research_loop.tasks_file`** points at — `.yaml` is supported and needs `pip install pyyaml`). Only the file named by `tasks_file` is read.
 2. For each task with `run: true` (or user-specified id), respect **`max_items_per_run`** and **`delay_seconds_between_fetches`**.
 3. Optional batching: **`llm-wiki research-loop`** runs `hackernews_top` and `fetch_urls` tasks from the JSON/YAML file; then apply **wiki-ingest** / **wiki-maintainer** for anything written to **`raw/`**.
 4. Or use **`llm-wiki ingest`** (e.g. `hackernews`, `url`) directly to write into **`raw/`**; then apply **wiki-ingest** / **wiki-maintainer**.
