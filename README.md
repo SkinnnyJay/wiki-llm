@@ -2,185 +2,95 @@
   <img src="docs/assets/readme-banner.png" alt="llm-wiki" width="100%" />
 </p>
 
-<p align="center">
-  <a href="https://github.com/SkinnnyJay/wiki-llm" title="Repository on GitHub"><img src="https://img.shields.io/badge/GitHub-repo-181717?logo=github&logoColor=white" alt="GitHub repo"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm#install-claude-code" title="Install the plugin in Claude Code"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D4A574?logo=anthropic&logoColor=white" alt="Claude Code plugin"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/AGENTS.md" title="AGENTS.md for Cursor and Codex"><img src="https://img.shields.io/badge/Cursor-rules%20%2B%20plugin-000000?logo=cursor&logoColor=white" alt="Cursor rules"/></a>
-</p>
-
 # llm-wiki
 
-**Compile source documents into a trusted, agent-ready knowledge base.**
+Compile source documents into a cited, linked Markdown wiki that coding agents can search.
 
-llm-wiki is the **knowledge compiler** for coding agents: raw papers, URLs, PDFs, and notes go in; a small, cross-linked, citation-backed **`wiki/`** comes out—then every agent (Claude Code, Cursor, Codex, MCP) can search that *compiled* truth instead of re-RAG’ing a junk drawer on every prompt.
+[Website](https://skinnnyjay.github.io/wiki-llm/) · [Quickstart](docs/QUICKSTART.md) · [MIT license](LICENSE)
 
-**What this replaces:** undifferentiated “RAG folders” and hope-the-model-remembered.  
-**What this is not:** NotebookLM (chat over files) or Mem0 (session memory).
+## What it is
 
-| Loop step | Meaning |
-|-----------|---------|
-| **Ingest** | Evidence lands in immutable **`raw/`** |
-| **Compile** | Agents/skills merge into curated **`wiki/`** with provenance |
-| **Query** | **`llm-wiki search`**, MCP, or skills answer from the compiled wiki first |
-
-Primary path: **Claude Code marketplace / git clone** + slash commands. Optional: Cursor/`AGENTS.md`, CLI-only wheel (no templates). Terminology and the five-minute path: **[`docs/QUICKSTART.md`](docs/QUICKSTART.md)**. Install variants: **[`docs/INSTALL.md`](docs/INSTALL.md)**.
+- A Claude Code plugin and Python CLI; the same checkout works from Cursor and Codex.
+- `raw/` holds captured sources. `wiki/` holds the pages your agent writes from them.
+- `search`, `lint`, `validate` and an MCP server read the vault on your machine.
+- Optional modules: session memory, knowledge graph, static viewer, retrieval benchmarks, web desk ([`apps/web`](apps/web/README.md)).
+- No built-in telemetry. Optional services (Firecrawl, Perplexity and others) use your own keys.
 
 <a id="install-claude-code"></a>
 
-## Start here
+## Setup
 
-1. Install (Claude Code) or clone this repo — see **[`docs/INSTALL.md`](docs/INSTALL.md)**.
-2. Run the **[five-minute path](docs/QUICKSTART.md)** through **ingest → compile (wiki-ingest) → `search`**. It covers both `/llm-wiki:setup` and `llm-wiki setup --root . --defaults`.
-3. For evidence layers and trust: **[`ETHOS.md`](ETHOS.md)**.
+You need Git and Python 3.10 or newer. The core CLI has no other Python dependencies.
 
-Docs site shortcut: [skinnnyjay.github.io/wiki-llm/index.html#setup](https://skinnnyjay.github.io/wiki-llm/index.html#setup).
+In Claude Code:
 
----
-
-## The loop
-
-1. **Ingest** — `llm-wiki ingest file|url …` → **`raw/`**.
-2. **Compile** — **`/llm-wiki:ingest`** / **wiki-ingest** (and maintainer) → **`wiki/`**.
-3. **Query** — `llm-wiki search "…"`, or MCP; then optionally `validate` / `lint` / `build-site`.
-
-Compile one source end to end:
-
-```bash
-llm-wiki setup --root . --defaults
-llm-wiki --vault ./llm-wiki ingest file ./README.md --out notes/readme-clip.md
-# Compile step (agent): /llm-wiki:ingest  →  updates wiki/*.md from raw/
-llm-wiki --vault ./llm-wiki lint          # deterministic wiki health
-llm-wiki --vault ./llm-wiki search "llm-wiki"
-# Optional MCP: llm-wiki mcp
+```text
+/plugin marketplace add https://github.com/SkinnnyJay/wiki-llm
+/plugin install llm-wiki@llm-wiki-local
+/reload-plugins
+/llm-wiki:setup
 ```
 
-**Full green path:** **[`WORKFLOWS.md`](WORKFLOWS.md)**.
-
----
-
-## The compiler layers
-
-- **`raw/`** — Immutable evidence (ingest adapters, copies). Untrusted until compiled.
-- **`wiki/`** — Compiled knowledge: **`index.md`**, **`log.md`**, topic pages with sources, cross-linked with `[[Page]]` / `[[page.md|label]]` ([Markdown basics](https://www.markdownguide.org/basic-syntax/)).
-- **Gates** — **`validate`**, **`lint`**, **wiki-lint** (agent), optional knowledge tests — knowledge CI.
-- **Delivery** — **`search`**, MCP tools (prefer compiled pages), optional static viewer / graphs.
-
-Evidence vs claims: **[`ETHOS.md`](ETHOS.md)**. Ingest copies arbitrary web text—prompt injection is real: **[`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md)**.
-
----
-
-## Optional (not the product)
-
-Session memory, retrieval benchmarks, research loops, graphs, and the Agent desk (`apps/web`) are **optional modules**—useful, but they are not the knowledge compiler. See **[`docs/INSPIRATION.md`](docs/INSPIRATION.md)** when you want them.
-
-Static viewer and link graph, once a vault has compiled pages:
+From a clone:
 
 ```bash
-llm-wiki build-og --serve-background
-echo "Viewer on disk: $(pwd)/llm-wiki/wiki/.og/"
-
-llm-wiki graph-knowledge
-echo "Graph bundle: $(pwd)/.tmp/llm-wiki-graph/  →  http://127.0.0.1:8890/"
-cd .tmp/llm-wiki-graph && python3 -m http.server 8890
+git clone https://github.com/SkinnnyJay/wiki-llm.git
+cd wiki-llm
+./bin/llm-wiki setup --root . --defaults
 ```
 
----
+This creates a vault in `./llm-wiki/`. Other install paths are in [docs/INSTALL.md](docs/INSTALL.md).
 
-## CLI at a glance
+## Commands
 
-Run **`bin/llm-wiki`** from the plugin repo (any cwd if you use the absolute path to the script) or **`python3 scripts/llm_wiki.py`** **from the repository root**. Do **not** rely on `PYTHONPATH=scripts` with a relative path (Python 3.14+ can break); the script adds `scripts/` to `sys.path` itself.
+Run from the clone as `./bin/llm-wiki <command>`.
 
-Common subcommands: **`setup`**, **`doctor`**, **`search`**, **`ingest`**, **`validate`**, **`lint`**, **`diff`**, **`compile`**, **`build-site`**, **`configure`** (`-i`), **`raw …`**, **`mcp`**, **`kg …`**, optional **`memory`** / **`benchmark`**, **`check`**. Happy path: **QUICKSTART** (ingest → compile → search).
+| Command | What it does |
+|---------|--------------|
+| `setup` | Create a vault from the templates |
+| `ingest file\|url <source>` | Capture a source into `raw/` |
+| `validate` | Check the vault layout |
+| `lint` | Report orphan pages, broken links and schema problems |
+| `search <query>` | Search the vault |
+| `build-site --serve` | Build the static viewer and serve it locally |
+| `mcp` | Start the MCP server (stdio) |
+| `doctor` | Diagnose vault health |
 
----
+All commands: [docs/CLI.md](docs/CLI.md). Slash commands: [docs/SLASH-COMMANDS.md](docs/SLASH-COMMANDS.md).
 
-## Configuration
+## Example
 
-Toggles live in **`llm-wiki/config.json`**: `viewer` (including `open_file_scheme`, `og_base_url`), `integrations`, `git`, `research_loop`, `ingestion_security`, **`hooks.sound`**, and **`persona.name`** (default **Gennie**). Edit them with **`/llm-wiki:configure`** or **`llm-wiki configure -i`**.
+```bash
+printf '# Auth notes\n\nThe API uses OAuth 2.0 with PKCE.\n' > notes.md
+./bin/llm-wiki ingest file ./notes.md --out notes/auth-notes.md
+./bin/llm-wiki search OAuth
+```
 
-Boundaries worth knowing before you change anything:
+`search` returns JSON that includes `raw/notes/auth-notes.md`. To turn the captured note into wiki pages, run `/llm-wiki:ingest` in Claude Code. A small sample vault is in [`examples/minimal-vault/`](examples/minimal-vault/).
 
-- **Sound hook** — Optional `hooks.sound.enabled` + `hooks.sound.command` (argv JSON); restrict executables unless `allow_arbitrary_command` is set deliberately.
-- **Ingest URLs** — `ingest url` / Firecrawl allow http(s) to public hosts only; integration hosts are allowlisted.
-- **Ingest paths** — `--out` must stay under `raw/`.
-- **Viewer** — Serve `wiki/.og/` over HTTP; **DOMPurify** on rendered bodies; **Open file** via `viewer.open_file_scheme`.
-- **Vault git** — With `git.enabled`, **`llm-wiki git lifecycle`** audits commits by phase; see [`commands/git-lifecycle.md`](commands/git-lifecycle.md).
-
-**Full key reference**, including search backends, `performance.sqlite`, MCP response caps, and large-vault tuning: **[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md)**. Operational context: **[`WORKFLOWS.md`](WORKFLOWS.md)**.
-
----
-
-## Slash commands, skills, and agents (overview)
-
-**Full index** (every **`/llm-wiki:…`**, summary, links to prompt files and CLI): **[`docs/SLASH-COMMANDS.md`](docs/SLASH-COMMANDS.md)**. In Claude Code, **`/llm-wiki:…`** maps to **[`commands/`](commands/)**. Skills live under **[`skills/*/SKILL.md`](skills/)** (e.g. **wiki-pipeline**, **wiki-ingest**, **wiki-maintainer**, **wiki-query**, **wiki-research**, **wiki-research-loop**, **wiki-lint**, **wiki-retro**, **wiki-session-memory**). Agents are in **[`agents/`](agents/)**. See **[`WORKFLOWS.md`](WORKFLOWS.md)** for day-to-day flows.
-
-**Persona and agents:** [`prompts/PERSONA.md`](prompts/PERSONA.md), [`agents/`](agents/).
-
----
-
-## Testing (plugin repo)
+## Testing
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-llm-wiki smoke-test
+./bin/llm-wiki smoke-test
 ```
 
-Prefer **`llm-wiki smoke-test`** over ad-hoc `PYTHONPATH`; if you need raw pytest, use an **absolute** `PYTHONPATH` to `scripts/` (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+Opt-in tiers: `--network`, `--claude`, `--codex`, `--browser`, `--rerank-smoke`. See [docs/ENV.md](docs/ENV.md).
 
-Opt-in tiers, each of which sets its `RUN_*` variable: `--network`, `--claude`, `--codex`, `--browser`, `--rerank-smoke`. A tier switched on whose tool is missing **fails** rather than skipping, so a run cannot pass green having executed nothing. Also `--only-contracts` and `--replay` (a selector, not a tier), and **`llm-wiki test-report`** for a Markdown matrix. Variables and tiers: **[`docs/ENV.md`](docs/ENV.md)**.
+## Links
 
----
-
-## Documentation map
-
-| You want… | Read |
-|-----------|------|
-| Five-minute setup and tiers | [`docs/QUICKSTART.md`](docs/QUICKSTART.md) |
-| Install variants | [`docs/INSTALL.md`](docs/INSTALL.md) |
-| Inspiration + optional features | [`docs/INSPIRATION.md`](docs/INSPIRATION.md) |
-| Vault vs plugin, data flow | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Day-to-day flows and ops | [`WORKFLOWS.md`](WORKFLOWS.md) |
-| Web ingest / prompt injection | [`skills/references/access-sources-disclaimer.md`](skills/references/access-sources-disclaimer.md) |
-| Security boundaries | [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) |
-| Tool-specific wiring (Claude / Cursor / Codex) | [`AGENTS.md`](AGENTS.md) |
-| Slash commands — index, summaries, CLI hints | [`docs/SLASH-COMMANDS.md`](docs/SLASH-COMMANDS.md) |
-| Slash prompt sources (`commands/*.md`) | [`commands/`](commands/) |
-| Agent skills (`wiki-ingest`, `wiki-query`, …) | [`skills/`](skills/) |
-| Environment variables and integrations | [`docs/ENV.md`](docs/ENV.md), [`.env.example`](.env.example) |
-| MCP server, search backends, knowledge graph | [`skills/references/mcp-and-kg.md`](skills/references/mcp-and-kg.md) |
-| Full `config.json` key reference | [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) |
-| Retrieval benchmarks (LME / LoCoMo / ConvoMem) | [`benchmarks/README.md`](benchmarks/README.md) |
-| GitHub Pages (marketing site + Memory hub) | [`docs/README.md`](docs/README.md), [`docs/PUBLISHING.md`](docs/PUBLISHING.md) |
-| Contributing and tests | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
-| Shared agent text (synced into `AGENTS.md` / rules) | [`docs/AGENTS.shared.md`](docs/AGENTS.shared.md) |
-| CLI entrypoint and `PYTHONPATH` note | [`docs/CLI.md`](docs/CLI.md) |
-
----
-
-## Inspiration (pattern → product)
-
-> If I have seen further it is by standing on the shoulders of Giants.
-
-— Isaac Newton, letter to Robert Hooke (1675).
-
-The workflow borrows from **[Andrej Karpathy’s “LLM Wiki” gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)**—compile once, query the wiki—and related local-first memory ideas. Karpathy’s gist is the **pattern**; llm-wiki productizes **compilation quality**: provenance, lint gates, KG contradictions, MCP delivery. Full feature survey: **[`docs/INSPIRATION.md`](docs/INSPIRATION.md)**.
-
----
-
-## Marketplace
-
-[`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) lists the local marketplace entry.
-
----
-
-## Privacy and telemetry
-
-No phone-home telemetry from the plugin. Optional APIs (Firecrawl, Perplexity, etc.) use **your** keys. Vault and session memory stay **local** unless you sync them yourself.
-
----
+| Topic | Where |
+|-------|-------|
+| How it fits together | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [ETHOS.md](ETHOS.md) |
+| Day-to-day workflows | [WORKFLOWS.md](WORKFLOWS.md) |
+| Configuration and environment | [docs/CONFIGURATION.md](docs/CONFIGURATION.md), [docs/ENV.md](docs/ENV.md) |
+| MCP, search backends, knowledge graph | [skills/references/mcp-and-kg.md](skills/references/mcp-and-kg.md) |
+| Benchmarks | [benchmarks/README.md](benchmarks/README.md) |
+| Background and credits | [docs/INSPIRATION.md](docs/INSPIRATION.md) |
+| Contributing | [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md) |
+| Security | [SECURITY.md](SECURITY.md), [threat model](docs/THREAT-MODEL.md) |
+| Changes | [CHANGELOG.md](CHANGELOG.md) |
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

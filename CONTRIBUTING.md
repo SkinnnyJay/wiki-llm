@@ -1,21 +1,8 @@
-<p align="center">
-  <img src="docs/assets/readme-banner.png" alt="llm-wiki" width="100%" />
-</p>
-
-<p align="center">
-  <a href="https://github.com/SkinnnyJay/wiki-llm" title="Repository on GitHub"><img src="https://img.shields.io/badge/GitHub-repo-181717?logo=github&logoColor=white" alt="GitHub repo"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm#install-claude-code" title="Install the plugin in Claude Code"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D4A574?logo=anthropic&logoColor=white" alt="Claude Code plugin"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/AGENTS.md" title="AGENTS.md for Cursor and Codex"><img src="https://img.shields.io/badge/Cursor-rules%20%2B%20plugin-000000?logo=cursor&logoColor=white" alt="Cursor rules"/></a>
-</p>
-
-
 # Contributing to wiki-llm
 
 ## Pull requests and release scope
 
-- **Maintainer backlog:** Track follow-ups in issues or your team’s tool of choice (no separate `TODOS.md` in-repo).
+- **Backlog:** Track follow-ups in GitHub issues.
 - **Keep PRs reviewable:** Prefer one cohesive change set (e.g. pipeline + tests, or docs-only) over mixing unrelated refactors with new adapters and dozens of new skills.
 - **Split large work:** If you have both “core plugin behavior” and “optional ingest adapters / extract skills,” consider **two PRs** so `ingest --list`, contract tests, and reviewers stay aligned.
 - **What to include before merge:** Anything that should ship together should be **committed**; untracked files are invisible to CI and to `tests/plugin_contracts.test.py` registry checks.
