@@ -1,6 +1,9 @@
 import json
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
+
+import pytest
 
 from benchmarks.merge_driver.run import extract_all
 
@@ -165,3 +168,32 @@ def test_main_with_load_kg_stdout_is_a_single_parseable_json_object(tmp_path: Pa
     captured = capsys.readouterr()
     parsed = json.loads(captured.out)
     assert parsed["added"] == 1
+
+
+def test_duplicate_document_names_are_rejected_before_any_model_call(tmp_path: Path):
+    v = tmp_path / "v"
+    for folder in ("a", "b"):
+        p = v / "raw" / folder / "notes.md"
+        p.parent.mkdir(parents=True)
+        p.write_text("body\n")
+
+    def unexpected(prompt, *, timeout_s=300):
+        raise AssertionError("model called")
+
+    with pytest.raises(ValueError, match="notes"):
+        extract_all(v, tmp_path / "out", transport=unexpected)
+
+
+def test_main_fails_on_a_missing_vault(tmp_path: Path):
+    from benchmarks.merge_driver.run import main
+
+    assert main(["--vault", str(tmp_path / "nope"), "--out", str(tmp_path / "out")]) == 1
+
+
+def test_main_fails_when_extraction_fails(tmp_path: Path):
+    from benchmarks.merge_driver.run import main
+
+    v = _vault(tmp_path, 2)
+    proc = subprocess.CompletedProcess([], 1, stdout="error", stderr="")
+    with patch("benchmarks.merge_driver.llm.subprocess.run", return_value=proc):
+        assert main(["--vault", str(v), "--out", str(tmp_path / "out")]) == 1

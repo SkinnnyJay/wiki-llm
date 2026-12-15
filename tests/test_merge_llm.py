@@ -1,4 +1,7 @@
-from benchmarks.merge_driver.llm import CLAUDE_ARGV, extract_jsonl
+import subprocess
+from unittest.mock import patch
+
+from benchmarks.merge_driver.llm import CLAUDE_ARGV, cli_transport, extract_jsonl
 
 
 def test_argv_matches_the_repo_pattern():
@@ -44,3 +47,9 @@ def test_empty_input_returns_empty_list():
 
 def test_non_object_json_lines_are_dropped():
     assert extract_jsonl('[1, 2, 3]\n{"a": 1}\n') == [{"a": 1}]
+
+
+def test_nonzero_exit_with_output_is_a_failure():
+    proc = subprocess.CompletedProcess(CLAUDE_ARGV, 1, stdout="API Error: overloaded", stderr="")
+    with patch("benchmarks.merge_driver.llm.subprocess.run", return_value=proc):
+        assert cli_transport("prompt") is None

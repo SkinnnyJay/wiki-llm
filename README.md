@@ -71,7 +71,8 @@ printf '# Auth notes\n\nThe API uses OAuth 2.0 with PKCE.\n' > notes.md
 ## Testing
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
 ./bin/llm-wiki smoke-test
 ```
 
