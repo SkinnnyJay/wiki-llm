@@ -60,8 +60,8 @@ Session names map to acpx `-s` parallel sessions; the UI keeps a lightweight “
 - acpx is **alpha**; CLI output shapes may change — the NDJSON parser in `src/lib/acpx.ts` may need tweaks as upstream evolves.
 - This app is **not** edge-compatible: the chat route uses Node `child_process` and `runtime = "nodejs"`.
 
-## Phase 2 status and trust boundary
+## Status and trust boundary
 
-This is an optional graduate-path app, not part of the default plugin install or release runtime. Its source is tracked; `node_modules/`, `.next/`, local env files, and generated TypeScript state remain ignored.
+This is an optional app, not part of the default plugin install. Its source is tracked; `node_modules/`, `.next/`, local env files, and generated TypeScript state remain ignored.
 
 The server route starts `acpx`/Claude with the configured `ACP_WORKSPACE`, which gives authenticated requests the effective authority of that local workspace. Run it only for trusted users on **localhost**, keep `ACP_WEB_TOKEN` in server-side env (and the matching `NEXT_PUBLIC_` value for the desk UI), and do not expose it publicly — this is not multi-tenant SaaS auth.
