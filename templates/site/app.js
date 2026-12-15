@@ -1,6 +1,5 @@
 /* global d3, marked, DOMPurify */
 (async () => {
-  /* ── Helpers ─────────────────────────────────────────────────────── */
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -24,7 +23,6 @@
     return node;
   }
 
-  /* ── Load data ───────────────────────────────────────────────────── */
   var res = await fetch("wiki-data.json");
   if (!res.ok) {
     var emptyEl = document.getElementById("reader-empty");
@@ -89,7 +87,6 @@
     return "file://" + absPath;
   }
 
-  /* ── File tree ───────────────────────────────────────────────────── */
   (function buildTree() {
     var treeEl = document.getElementById("file-tree");
     var groups = {};
@@ -148,7 +145,6 @@
       });
   })();
 
-  /* ── D3 Graph ────────────────────────────────────────────────────── */
   var graphPane = document.getElementById("graph-pane");
   var svg = d3.select("#graph-svg");
   function w() { return graphPane.clientWidth || 800; }
@@ -208,7 +204,6 @@
 
   document.getElementById("graph-stats").textContent = nodes.length + " pages · " + simLinks.length + " links";
 
-  /* ── Graph highlight ─────────────────────────────────────────────── */
   function highlightNeighbors(d) {
     var nbs = neighborIds[d.id];
     circles.classed("dimmed", function (n) { return n.id !== d.id && !nbs.has(n.id); });
@@ -224,7 +219,6 @@
     linkSel.classed("dimmed", false).classed("highlighted", false);
   }
 
-  /* ── Select node ─────────────────────────────────────────────────── */
   function selectNode(d) {
     selectedNode = d;
     document.querySelectorAll(".tree-item").forEach(function (item) {
@@ -234,7 +228,6 @@
     showReader(d);
   }
 
-  /* ── Reader ──────────────────────────────────────────────────────── */
   function showReader(d) {
     document.getElementById("reader-empty").style.display = "none";
     var scroll = document.getElementById("reader-scroll");
@@ -251,7 +244,6 @@
       .filter(function (id) { return nodeById[id] && !seen[id] && (seen[id] = true); })
       .map(function (id) { return nodeById[id]; });
 
-    /* Reader header */
     var hdr = document.getElementById("reader-header");
     hdr.textContent = "";
     hdr.appendChild(el("div", { cls: "reader-title", text: d.title }));
@@ -282,7 +274,6 @@
     bodyEl.textContent = "";
     bodyEl.appendChild(safeContainer);
 
-    /* Linked pages */
     var section = document.getElementById("linked-section");
     section.textContent = "";
     if (uniqueLinked.length) {
@@ -301,7 +292,6 @@
     scroll.scrollTop = 0;
   }
 
-  /* ── Ledger (activity strip: date + tag + short title, readable wrap) ─ */
   (function renderLedger() {
     var ledgerEl = document.getElementById("app-ledger");
     var entries = data.ledger || [];
@@ -328,7 +318,6 @@
     });
   })();
 
-  /* ── Search ──────────────────────────────────────────────────────── */
   (function initSearch() {
     var input = document.getElementById("search-input");
     document.addEventListener("keydown", function (e) {
@@ -369,7 +358,6 @@
     }
   })();
 
-  /* ── Sidebar toggle ──────────────────────────────────────────────── */
   document.getElementById("toggle-sidebar").addEventListener("click", function () {
     var sidebar = document.getElementById("sidebar");
     var collapsed = sidebar.classList.toggle("collapsed");

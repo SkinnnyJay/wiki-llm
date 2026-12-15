@@ -89,7 +89,6 @@ function readSkillName(skillDir: string, folderName: string): string {
     const name = m?.[1]?.trim();
     if (name) return name;
   } catch {
-    /* use folder */
   }
   return folderName;
 }

@@ -58,7 +58,6 @@
     return t(d.degree || 0);
   }
 
-  /* Legend */
   var legend = document.getElementById("legend");
   var legendItems = document.getElementById("legend-items");
   if (mode === "knowledge" && (data.clusters || []).length > 1) {
@@ -77,7 +76,6 @@
     });
   }
 
-  /* Graph */
   var wrap = document.querySelector(".graph-pane");
   var svg = d3.select("#graph-svg");
   function w() { return wrap.clientWidth || 800; }
