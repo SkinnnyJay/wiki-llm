@@ -22,19 +22,26 @@ tests/fixtures/recordings/
 # Scratchpad — release plans, personal notes (not part of the published plugin)
 scratchpad/
 .playwright-mcp/
-.tmp/
-.cursor/
 # MCP server sidecar files (created in user vaults)
 .search.sqlite3
 .kg.json
 .chromadb/
 .metrics.jsonl
-./playwright-report/*
+playwright-report/
 # Web app source is tracked; its local artifacts remain ignored in apps/web/.gitignore.
 node_modules/*
 dist/*
 *.egg-info/
 build/
-./docs/memory/benchmarks/metrics/*
-./docs/memory/benchmarks/runs/*
-./test-results/*
+docs/memory/benchmarks/metrics/*
+docs/memory/benchmarks/runs/*
+test-results/
+# Logs and coverage
+*.log
+.coverage
+coverage/
+htmlcov/
+.env.*
+!.env.example
+!docs/memory/benchmarks/metrics/README.md
+!docs/memory/benchmarks/runs/README.md

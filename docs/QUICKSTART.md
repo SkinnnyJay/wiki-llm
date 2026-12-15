@@ -44,7 +44,7 @@ Then ingest a source into **`raw/`**, compile with **`/llm-wiki:ingest`** (write
 
 ### 2. CLI (same vault)
 
-From the **plugin repo** root:
+From the **plugin repo** root (use `./bin/llm-wiki` unless `llm-wiki` is on your `PATH`):
 
 ```bash
 llm-wiki setup --root . --defaults
@@ -87,7 +87,7 @@ Use **`llm-wiki --help`**. Full reference: [`CLI.md`](./CLI.md).
 
 | Feature | Doc |
 |---------|-----|
-| Compile one source end-to-end | This page + README recipe |
+| Compile one source end-to-end | This page |
 | Claude Code install | [`INSTALL.md`](./INSTALL.md) |
 | Slash commands | [`SLASH-COMMANDS.md`](./SLASH-COMMANDS.md) |
 | Skills | [`skills/*/SKILL.md`](../skills/) |

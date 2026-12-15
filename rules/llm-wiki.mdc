@@ -29,6 +29,6 @@ This repo is the **llm-wiki** plugin: a **Python CLI** (`bin/llm-wiki`), **slash
 
 **Static viewer “Open file”:** In **`llm-wiki/config.json`**, set **`viewer.open_file_scheme`** to **`cursor`** or **`vscode`** when you want wiki links to open the editor.
 
-**Python:** Match existing style in **`scripts/`**; run tests or **`python3 -m compileall`** if you touch CLI code. Personal/demo scripts belong in **`scripts/.tmp/`** (gitignored), not tracked **`scripts/`**. Optional pip deps (**`requirements-optional.txt`**, e.g. Chroma): use a **venv**; **PEP 668** / externally managed interpreters often block global `pip install` — see **README**.
+**Python:** Match existing style in **`scripts/`**; run tests or **`python3 -m compileall`** if you touch CLI code. Personal/demo scripts belong in **`scripts/.tmp/`** (gitignored), not tracked **`scripts/`**. Optional pip deps (**`requirements-optional.txt`**, e.g. Chroma): use a **venv**; **PEP 668** / externally managed interpreters often block global `pip install` — see **`requirements-optional.txt`**.
 
 When editing the **vault template** under **`templates/llm-wiki/`**, keep **`llm-wiki/CLAUDE.md`** and **`config.json`** schema consistent with **`README.md`** and **`WORKFLOWS.md`**.

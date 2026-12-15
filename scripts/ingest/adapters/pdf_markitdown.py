@@ -1,7 +1,7 @@
 """PDF ingest adapter using Microsoft MarkItDown (lightweight, MIT, no ML models).
 
 MarkItDown uses pdfminer.six for text extraction from digital PDFs. It is extremely
-fast and has zero additional dependencies beyond what is already in the main venv, but
+fast and needs no ML models, but
 it does NOT run OCR — it only extracts text that is already embedded in the PDF.
 
 Best for:
@@ -13,7 +13,7 @@ Not good for:
   - Scanned PDFs (no embedded text) — use pdf-vision or pdf-marker instead
   - Complex table layouts — use pdf-vision or pdf-marker instead
 
-Install (already included in main venv):
+Install:
   pip install 'markitdown[pdf]'
 
 Optional LLM image description (for PDFs with embedded images):
@@ -131,7 +131,7 @@ class PdfMarkitdownAdapter(Adapter):
     )
 
     META: ClassVar[AdapterMeta] = AdapterMeta(
-        setup_hint="pip install 'markitdown[pdf]' (already in the main venv)",
+        setup_hint="pip install 'markitdown[pdf]'",
         requires=("markitdown[pdf]",),
         notes=(
             "Extracts embedded text only — no OCR. Best for born-digital PDFs. "

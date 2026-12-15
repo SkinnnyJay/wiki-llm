@@ -22,6 +22,6 @@ sentence-transformers>=2.2
 
 # PDF (scanned or text): Claude Vision via Anthropic API
 # Also requires poppler on PATH (macOS: brew install poppler)
-# API key: ANTHROPIC_API_KEY in env or .claude/settings.local.json
+# API key: ANTHROPIC_API_KEY in env or ~/.claude/settings.json
 pdf2image
 anthropic>=0.52,<1

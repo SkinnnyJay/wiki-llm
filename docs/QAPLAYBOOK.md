@@ -231,7 +231,7 @@ Run through each section after significant changes; mark pass/fail in your notes
 
 | # | Test | Steps | Pass criteria |
 |---|------|-------|---------------|
-| 10.16 | MCP install | `bin/llm-wiki mcp install` | Writes `~/.claude/claude_desktop_config.json` entry and `./mcp.json` |
+| 10.16 | MCP install | `bin/llm-wiki mcp install` | Writes `~/.claude/claude_desktop_config.json` entry and `.cursor/mcp.json` in the plugin root |
 | 10.17 | MCP start (background) | `bin/llm-wiki mcp start --port 8891` | Background process; lock file; log at `.mcp-sse.log` |
 
 ---
@@ -326,7 +326,7 @@ Run through each section after significant changes; mark pass/fail in your notes
 |---|------|-------|---------------|
 | 17.1 | Integrations status | `bin/llm-wiki integrations status` | Lists adapters and their enabled/configured state |
 | 17.2 | Integrations validate | `bin/llm-wiki integrations validate` | Checks API keys / connectivity |
-| 17.3 | Set integration key | `bin/llm-wiki integrations set-key firecrawl <key>` | Key saved to config |
+| 17.3 | Set integration key | `bin/llm-wiki integrations set-key firecrawl <key>` | Key saved to `~/.claude/settings.json` |
 | 17.4 | Integrations wizard | `bin/llm-wiki integrations wizard` | Interactive adapter configuration |
 | 17.5 | Deps check | `bin/llm-wiki deps check` | Reports optional dependency status |
 | 17.6 | Claude plugin manifest | Check `.claude-plugin/plugin.json` | Valid JSON; `mcpServers`, `userConfig`, `commands` present |
@@ -620,7 +620,7 @@ claude -p --setting-sources project --no-session-persistence --dangerously-skip-
 | Reason | Examples (playbook) |
 |--------|---------------------|
 | **Browser / DOM** | §11 viewer (search, D3 graph, “Open in editor”) |
-| **Writes outside repo** | §10.16 `mcp install` → `~/.claude/`, `./mcp.json` |
+| **Writes outside repo** | §10.16 `mcp install` → `~/.claude/`, `.cursor/mcp.json` |
 | **Long-lived processes / ports** | §10b SSE server, §10.17 background MCP |
 | **Secrets / billing** | §17 live API validation; any row requiring real provider keys |
 | **Interactive UX** | Setup/configure wizards (`-i`) |

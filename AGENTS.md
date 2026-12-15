@@ -27,7 +27,7 @@ This repo is the **llm-wiki** plugin: a **Python CLI** (`bin/llm-wiki`), **slash
 
 **Static viewer “Open file”:** In **`llm-wiki/config.json`**, set **`viewer.open_file_scheme`** to **`cursor`** or **`vscode`** when you want wiki links to open the editor.
 
-**Python:** Match existing style in **`scripts/`**; run tests or **`python3 -m compileall`** if you touch CLI code. Personal/demo scripts belong in **`scripts/.tmp/`** (gitignored), not tracked **`scripts/`**. Optional pip deps (**`requirements-optional.txt`**, e.g. Chroma): use a **venv**; **PEP 668** / externally managed interpreters often block global `pip install` — see **README**.
+**Python:** Match existing style in **`scripts/`**; run tests or **`python3 -m compileall`** if you touch CLI code. Personal/demo scripts belong in **`scripts/.tmp/`** (gitignored), not tracked **`scripts/`**. Optional pip deps (**`requirements-optional.txt`**, e.g. Chroma): use a **venv**; **PEP 668** / externally managed interpreters often block global `pip install` — see **`requirements-optional.txt`**.
 
 When editing the **vault template** under **`templates/llm-wiki/`**, keep **`llm-wiki/CLAUDE.md`** and **`config.json`** schema consistent with **`README.md`** and **`WORKFLOWS.md`**.
 <!-- END AGENTS_SHARED -->
@@ -37,7 +37,7 @@ When editing the **vault template** under **`templates/llm-wiki/`**, keep **`llm
 | Tool | Mechanism | Best reference |
 |------|-----------|----------------|
 | **Claude Code** | **`/.claude-plugin/plugin.json`** — install via Anthropic plugin marketplace; slash commands map to **`commands/*.md`**. | [Discover plugins](https://docs.anthropic.com/en/discover-plugins), [`README.md`](README.md) |
-| **Cursor** | **Project rules:** **`rules/llm-wiki.mdc`** (canonical); also available as **`.cursor/rules/llm-wiki.mdc`** (symlink so Cursor discovers them). **Cursor Marketplace plugins** use **`.cursor-plugin/plugin.json`** plus **`rules/`**, **skills**, MCP, hooks — see Cursor docs. | [Cursor plugins](https://cursor.com/docs/plugins), [Rules](https://cursor.com/docs/context/rules), [Publish a plugin](https://cursor.com/marketplace/publish) |
+| **Cursor** | **Project rules:** **`rules/llm-wiki.mdc`** (copy or symlink it into **`.cursor/rules/`** if your Cursor setup only reads that folder). **Cursor Marketplace plugins** use **`.cursor-plugin/plugin.json`** plus **`rules/`**, **skills**, MCP, hooks — see Cursor docs. | [Cursor plugins](https://cursor.com/docs/plugins), [Rules](https://cursor.com/docs/context/rules), [Publish a plugin](https://cursor.com/marketplace/publish) |
 | **OpenAI Codex CLI** | Walks the tree for **`AGENTS.md`** / **`AGENTS.override.md`**. Project knobs: **`.codex/config.toml`** (this repo) and **`~/.codex/config.toml`**. Merges from repo root down; size limit applies. | [Custom instructions with AGENTS.md](https://developers.openai.com/codex/guides/agents-md/) |
 
 This file (**`AGENTS.md`**) is optimized for **Codex** and any agent that reads a single root instruction file. **Cursor** still loads **`rules/*.mdc`** automatically when you open the repo; the rule body matches the shared block above.

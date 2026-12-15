@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/readme-banner.png" alt="llm-wiki" width="100%" />
+  <img src="../docs/assets/readme-banner.png" alt="llm-wiki" width="100%" />
 </p>
 
 <p align="center">
@@ -68,7 +68,7 @@ Tune **one knob per experiment** and **merge only if quality does not regress** 
 python3 benchmarks/iterate_lme_rerank.py --dry-run --iterations 150
 
 # Example: 150 trials × 50 questions (faster); confirm on --limit 0 separately
-LLM_WIKI_BENCHMARK_LLM=1 python3 benchmarks/iterate_lme_rerank.py --iterations 150 --limit 50 \\
+LLM_WIKI_BENCHMARK_LLM=1 python3 benchmarks/iterate_lme_rerank.py --iterations 150 --limit 50 \
   --out-dir docs/memory/benchmarks/runs
 ```
 
@@ -86,7 +86,7 @@ Open the generated **`iteration_lme_rerank_*.html`** in a browser for charts. Ro
 
 A **250-slice** estimates the full score but has **higher variance** than 500. **Confirm** important claims on **`--limit 0`**. LoCoMo / ConvoMem: `--limit` caps the number of QA rows after conversion (`benchmark run locomo --limit 250`).
 
-### List suites (Memory Palace peers)
+### List suites 
 
 ```bash
 python3 scripts/llm_wiki.py benchmark suites
@@ -113,8 +113,6 @@ python3 scripts/llm_wiki.py benchmark analyze --json
 `benchmark analyze` (default `--suite lme`) prints bucket counts, **`question_id`** list, and one line per miss (from `<vault>/.benchmarks/lme_failures.jsonl`). Use **`--failures PATH`** to read a saved JSONL; **`--json`** for machine-readable output (includes full rows). Works even when `benchmark.enabled` is false (read-only).
 
 **After a missy run:** use the printed `question_id` values to spot-check retrieval order, then try **`benchmark.search.rerank_llm.model`** (e.g. a stronger Claude snapshot), **`fuse_original_weight`** (lower → trust LLM order more; raise if R@5 drops), or **`max_chars`** / **`excerpt_mode`** — re-measure full **500** after each change.
-
-**Measured follow-up (2026-04-09, N=500):** Haiku with **fuse 0.15**, Haiku with **`fuse_original_rrf: false`**, and **Sonnet 4.5** with default fusion all stayed at **0.98 R@5 / 10 failures** vs heuristic. Failure rows showed **`llm_rerank_reordered: false`** on every miss — the merged order did not change vs pre-LLM for those questions. See **`docs/memory/benchmarks/runs/lme_followup_experiments_2026-04-09.json`** and **`benchmark analyze --failures …`** on **`docs/memory/benchmarks/runs/lme_failures_sonnet_fuse_default.jsonl`**.
 
 Aliases: `lme` and `longmemeval` are the same suite.
 
@@ -225,5 +223,3 @@ Use `--limit 0` for the full 500-question set. Compare `recall_at_5` in printed 
 3. Flip one `benchmark.search.*` or `benchmark.chunking.*` toggle in `config.json` (hybrid, query expansion, rerank, LLM rerank, etc.).
 4. Re-run the same command; compare `benchmark report` / `benchmark history`.
 5. Keep changes that improve recall@K; revert if scores regress.
-
-Targets from the product plan: **LME 100% R@5**, LoCoMo **99%+ R@10**, ConvoMem **99%+** average across categories — achieved by repeating the loop until metrics plateau, then optional LLM rerank for the last few misses.

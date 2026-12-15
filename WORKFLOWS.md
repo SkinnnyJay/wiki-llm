@@ -19,7 +19,7 @@ Canonical paths through the vault. Voice and epistemics: [`prompts/PERSONA.md`](
 
 **Slash commands:** full index and per-command summaries → [`docs/SLASH-COMMANDS.md`](docs/SLASH-COMMANDS.md) (prompt sources: [`commands/`](commands/)).
 
-**Cursor / OpenAI Codex (no Claude Code plugin):** [`AGENTS.md`](AGENTS.md) (how each tool loads this repo) — use **`bin/llm-wiki`** from a terminal, **`rules/llm-wiki.mdc`** / **`.cursor/rules/`** in Cursor, and **`commands/*.md`** for the same prompts as **`/llm-wiki:…`** slash commands.
+**Cursor / OpenAI Codex (no Claude Code plugin):** [`AGENTS.md`](AGENTS.md) (how each tool loads this repo) — use **`bin/llm-wiki`** from a terminal, **`rules/llm-wiki.mdc`** in Cursor, and **`commands/*.md`** for the same prompts as **`/llm-wiki:…`** slash commands.
 
 **Quick install (plugin repo):** `./setup` from this repository prints next steps and verifies the CLI.
 
@@ -109,26 +109,11 @@ Slash commands and skills document a per-surface **`## Smoke check`** (CLI + age
 **`raw/` is the ingestion folder** (see [`ETHOS.md`](ETHOS.md) “Layers”). There is no second “inbox” path and no daemon watching a directory—you either copy into `raw/` or run **`llm-wiki ingest …`**, which writes there. The helper script below is **optional** (same as a `for` loop over PDFs).
 
 1. **Dependencies:** `pip install -r requirements-optional.txt` (and **Tesseract** for scans). Use a venv if system Python is PEP 668–locked.
-2. **Ingest every file under a folder** (outputs land under `raw/<out-prefix>/…/*.md`):
-
-   ```bash
-   python3 scripts/.tmp/batch_ingest_pdfs.py --vault ./llm-wiki --pdf-dir ./.tmp/PDFS --force
-   ```
-
-   (`--dry-run`, `--limit N` for testing.) Each PDF may take a long time if OCR runs on many pages. **Or** run `llm-wiki ingest pdf …` yourself per file.
+2. **Ingest a folder** by looping over it with `llm-wiki ingest pdf …`. Each PDF may take a long time if OCR runs on many pages.
 3. **Prepare:** `llm-wiki raw validate … --autofix` / **`raw finish`** / **wiki-raw-prepare** (LLM) per file or in batches — see **`skills/wiki-raw-prepare/SKILL.md`**.
 4. **Merge into `wiki/`** with **wiki-ingest** (and cross-link topics with **`[[wikilinks]]`**). The **link graph** (`llm-wiki graph`) is built from **`wiki/`** only — more pages + more wikilinks ⇒ bigger graph. `raw/` alone does not add graph nodes.
 5. **`llm-wiki research-loop`** is **not** a PDF-folder batch; it runs tasks from **`research_loop.tasks_file`** (URLs, HN, etc.). Enable **`research_loop.enabled`** for that path.
 
-## Automated demo (reset + full CLI)
-
-**Local-only helpers** live under **`scripts/.tmp/`** (listed in **`.gitignore`**—not part of the published plugin). Copy or recreate them from your own snippets if you clone fresh.
-
-From the plugin repo, **`scripts/.tmp/demo_full_flow.py`** resets **`wiki/`** from the template, clears **`raw/`**, ingests **`README.md`** into **`raw/notes/demo-readme.md`**, runs **`raw validate` / `raw finish`**, writes a stub **`wiki/demo.md`** (stand-in for **wiki-ingest** in chat), then **`build-site`**, **`validate --wikilinks`**, and **`graph`**. Default vault: **`.tmp/vault-smoke/llm-wiki`**; override with **`--vault`**.
-
-```bash
-python3 scripts/.tmp/demo_full_flow.py
-```
 
 ## Related
 

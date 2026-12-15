@@ -17,7 +17,7 @@
 
 | Disable auto-load | Set `LLM_WIKI_SKIP_DOTENV=1` (or `true` / `yes`). |
 
-**Claude Code:** you can mirror the same keys under **`env`** in **`.claude/settings.local.json`** (gitignored) or **`~/.claude/settings.json`** so tools and the IDE share credentials — see comments in `.env.example`.
+**Claude Code:** you can mirror the same keys under **`env`** in **`~/.claude/settings.json`** (or your own project's `.claude/settings.local.json`, never inside the plugin repo) so tools and the IDE share credentials — see comments in `.env.example`.
 
 ---
 
