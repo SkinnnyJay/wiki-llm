@@ -38,7 +38,7 @@ feed fetch <FEED_URL> --since 24h --format json > /tmp/feed-items.json
 llm-wiki ingest url <FEED_URL> --out feeds/<source-slug>.xml
 # Then parse with Python:
 python3 << 'EOF'
-import pathlib, re, xml.etree.ElementTree as ET
+import json, pathlib, re, xml.etree.ElementTree as ET
 # The url adapter adds a markdown header, so cut out the XML document first
 text = pathlib.Path('<vault>/raw/feeds/<source-slug>.xml').read_text()
 root = ET.fromstring(re.search(r'<(rss|feed|rdf:RDF)\b.*</\1>', text, re.S).group(0))
