@@ -102,7 +102,7 @@
               · <a href="https://x.com/karpathy/status/2039805659525644595">Karpathy on X</a>.
               Also inspired by
               <a href="https://github.com/milla-jovovich/mempalace">MemPalace</a>
-              · <a href="https://t.co/tQaFQWWn4y">Milla &amp; Ben on X</a>
+              · <a href="https://github.com/milla-jovovich/mempalace/issues/27">MemPalace issue #27</a>
               (<a href="https://x.com/bensig/status/2041229266432733356">more context</a>).
               This repo is a concrete plugin implementation for Claude Code and adjacent agent tooling.
             </p>
@@ -142,7 +142,7 @@
 /llm-wiki:setup
 
 ✓ Walks vault setup — same outcome as llm-wiki setup --root .
-✓ raw/, wiki/, .schema/, config in one guided flow</code></pre>
+✓ raw/, wiki/, outputs/, config in one guided flow</code></pre>
           </aside>
 
           <div class="hero-story" aria-labelledby="hero-story-title">
@@ -283,14 +283,14 @@
               The vault keeps raw inputs separate from curated knowledge. That lets you preserve the source of truth, revise derived notes safely, and keep schema-driven rules nearby.
             </p>
             <pre data-code="bash"><code>llm-wiki/
-  raw/        # immutable source captures
+  raw/        # captured sources
   wiki/       # curated markdown pages
-  .schema/    # validation and structure rules
+  config.json # vault settings and schema rules
   outputs/    # optional reports and generated artifacts</code></pre>
             <ul>
               <li><code class="inline-code">raw/</code> protects the original material.</li>
               <li><code class="inline-code">wiki/</code> holds maintained markdown the agent can improve over time.</li>
-              <li><code class="inline-code">.schema/</code> keeps ingest, query, and lint behavior disciplined.</li>
+              <li><code class="inline-code">config.json</code> and the vault <code class="inline-code">CLAUDE.md</code> keep ingest, query, and lint behavior disciplined.</li>
               <li>Generated viewer artifacts can live alongside the vault without replacing the markdown source.</li>
             </ul>
           </article>
@@ -316,7 +316,7 @@
               </div>
               <div class="flow-step">
                 <span class="flow-step-title">raw/</span>
-                <span class="flow-step-desc">captured without rewriting history</span>
+                <span class="flow-step-desc">captured sources, kept apart from the wiki</span>
               </div>
               <div class="flow-arrow" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -418,7 +418,7 @@ llm-wiki build-og --stop-serving
 # Identical flags on build-site, e.g. llm-wiki build-site --serve-background
 
 # Foreground (Ctrl+C stops): llm-wiki build-site --serve</code></pre>
-            <p class="detail-note">Static files must be served over HTTP, not <code class="inline-code">file://</code>, so graph assets and wiki data load predictably. The slash command runs the build only. From a shell, <code class="inline-code">--serve</code> / <code class="inline-code">--serve-background</code> work on <strong>both</strong> <code class="inline-code">build-site</code> and <code class="inline-code">build-og</code> (same flags); <code class="inline-code">--stop-serving</code> stops the background server (pid in <code class="inline-code">wiki/.og/.viewer-http.pid</code>). Docs often show <code class="inline-code">build-og</code> next to <code class="inline-code">--serve*</code> because the name matches <code class="inline-code">wiki/.og/</code>. You can use <code class="inline-code">./scripts/serve-viewer.sh</code> after a build if you prefer.</p>
+            <p class="detail-note">Static files must be served over HTTP, not <code class="inline-code">file://</code>, so graph assets and wiki data load predictably. The slash command runs the build only. From a shell, <code class="inline-code">--serve</code> / <code class="inline-code">--serve-background</code> work on <strong>both</strong> <code class="inline-code">build-site</code> and <code class="inline-code">build-og</code> (same flags); <code class="inline-code">--stop-serving</code> stops the background server (pid in <code class="inline-code">.tmp/viewer.json</code>). Docs often show <code class="inline-code">build-og</code> next to <code class="inline-code">--serve*</code> because the name matches <code class="inline-code">wiki/.og/</code>. You can use <code class="inline-code">./scripts/serve-viewer.sh</code> after a build if you prefer.</p>
           </article>
 
           <article class="detail-card" id="skills-commands" aria-labelledby="skills-commands-title">
@@ -630,7 +630,7 @@ llm-wiki build-og --stop-serving
 # Retrieval benchmarks (plugin repo)
 /llm-wiki:benchmark</code></pre>
             <pre data-code="bash"><code># After memory.enabled — CLI one-liners
-llm-wiki memory save --current "Pinned fact for this chat"
+llm-wiki memory save --current --summary "Pinned fact for this chat"
 llm-wiki memory list
 
 # Same benchmarks from the terminal (plugin repo)
@@ -691,7 +691,7 @@ llm-wiki benchmark suites</code></pre>
                 </div>
                 <div>
                   <dt><code>llm-wiki diff</code></dt>
-                  <dd>Show what a <code class="inline-code">raw/</code> source would change in <code class="inline-code">wiki/</code> before you merge.</dd>
+                  <dd>Show what changed in <code class="inline-code">wiki/</code> and the knowledge graph since a git ref (<code class="inline-code">--since</code>, default <code class="inline-code">HEAD~1</code>).</dd>
                 </div>
                 <div>
                   <dt><code>llm-wiki compile</code> · <code>--raw &lt;path&gt;</code></dt>
@@ -860,7 +860,7 @@ llm-wiki benchmark suites</code></pre>
         <span aria-hidden="true">·</span>
         <a href="https://github.com/milla-jovovich/mempalace">MemPalace</a>
         <span aria-hidden="true">·</span>
-        <a href="https://t.co/tQaFQWWn4y">Milla &amp; Ben on X</a>
+        <a href="https://github.com/milla-jovovich/mempalace/issues/27">MemPalace issue #27</a>
         (<a href="https://x.com/bensig/status/2041229266432733356">more context</a>)
       </p>
     </div>

@@ -85,7 +85,7 @@ def _add_build_site_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument(
         "--stop-serving",
         action="store_true",
-        help="Stop background HTTP server started with --serve-background (wiki/.og/.viewer-http.pid)",
+        help="Stop background HTTP server started with --serve-background (record: <vault>/.tmp/viewer.json)",
     )
 
 

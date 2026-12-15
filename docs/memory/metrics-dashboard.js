@@ -49,7 +49,7 @@
       new Chart(barEl, {
         type: 'bar',
         data: {
-          labels: ['PLAN target R@5', 'wiki-llm LME R@5 (N=' + (lme.limit || '?') + ')'],
+          labels: ['Target R@5', 'wiki-llm LME R@5 (N=' + (lme.limit || '?') + ')'],
           datasets: [
             {
               label: 'R@5',
