@@ -75,11 +75,7 @@ class RetrievalScorer:
 
     @staticmethod
     def rank_indices(ordered_ids: list[str], corpus_ids: list[str]) -> list[int]:
-        """Retrieved ids as corpus indices, de-duplicated, order preserved.
-
-        Uses a dict instead of `corpus_ids.index(...)` inside the loop, which was
-        an O(n^2) scan per question over haystacks of several hundred sessions.
-        """
+        """Retrieved ids as corpus indices, de-duplicated, order preserved."""
         position = {sid: i for i, sid in enumerate(corpus_ids)}
         out: list[int] = []
         seen: set[int] = set()

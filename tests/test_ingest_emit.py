@@ -31,7 +31,7 @@ def test_writes_and_reports_the_path(vault: Path) -> None:
 
 
 def test_backend_and_source_reach_the_commit_body(vault: Path) -> None:
-    """Which backend served the request was computed and then discarded."""
+    """The commit body records which backend served the request."""
     r = emit_raw(vault, "a.md", RawEmission(body="x", source="https://e.test", backend="firecrawl-cli"))
     assert "backend: firecrawl-cli" in (r.commit_body or "")
     assert "source: https://e.test" in (r.commit_body or "")

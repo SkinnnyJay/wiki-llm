@@ -1,9 +1,7 @@
 """Flags the CLI advertises must actually be read by something.
 
-`--alias-build-og` was a hidden flag on `build-site` that nothing read (the
-`build-og` alias is its own sub-parser). `benchmark compare --json` is parsed and
-ignored — that one is deliberate and stays accepted for compatibility, so it is
-listed explicitly rather than silently tolerated.
+`benchmark compare --json` is parsed and ignored on purpose for compatibility, so
+it is listed explicitly.
 """
 
 from __future__ import annotations

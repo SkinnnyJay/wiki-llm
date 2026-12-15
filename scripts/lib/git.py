@@ -43,7 +43,7 @@ def _require_git(cfg: dict[str, Any]) -> None:
 
 
 def has_repo(vault: Path) -> bool:
-    """Single answer to "is there a repository here"; it was asked six ways."""
+    """Single answer to "is there a repository here"."""
     return (vault / ".git").exists()
 
 

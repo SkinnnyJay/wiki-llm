@@ -1,10 +1,6 @@
-"""Re-asserting an invalidated fact must work identically on both backends.
-
-`_triple_id` is the content hash of (s,p,o). It was also the SQLite PRIMARY KEY,
-so an invalidated row kept occupying the key and the next `add_triple` raised
-`sqlite3.IntegrityError`. The JSON backend took the opposite path and appended a
-second row with the *same* id. `invalidate -> re-add` is the documented correction
-workflow (`fact_check_on_add` skips expired rows), and nothing tested it.
+"""Re-asserting an invalidated fact must work identically on both backends:
+`invalidate -> re-add` is the correction workflow (`fact_check_on_add` skips
+expired rows).
 """
 
 from __future__ import annotations

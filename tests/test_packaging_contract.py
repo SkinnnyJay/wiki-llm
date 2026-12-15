@@ -1,9 +1,5 @@
-"""Everything importable by packaged code must itself be packaged.
-
-`scripts/sync_agent_docs.py` was imported unguarded by two packaged modules but
-appeared in neither `py-modules` nor any `packages.find` include glob, so
-`llm-wiki sync-agent-docs` and `llm-wiki check --plugin-repo` raised
-ModuleNotFoundError from an installed wheel while working fine from a checkout.
+"""Everything importable by packaged code must itself be packaged, or an installed
+wheel fails where a checkout works.
 """
 
 from __future__ import annotations

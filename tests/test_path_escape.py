@@ -218,7 +218,7 @@ class TestContainmentPolicy:
 
 
 class TestRawSinks:
-    """The two most-used sinks had zero direct tests."""
+    """The two most-used raw sinks reject escapes."""
 
     def test_raw_destination_rejects_absolute(self, tmp_path: Path) -> None:
         from lib.paths import raw_destination

@@ -18,7 +18,7 @@ CORPUS = ["s0", "s1", "s2"]
 
 
 def test_empty_retrieval_scores_zero() -> None:
-    """This returned 1.0 across the board before the padding was removed."""
+    """Retrieving nothing scores zero on every metric."""
     s = RetrievalScorer()
     s.score([], CORPUS, {"s0"})
     summary = s.summary()
@@ -92,7 +92,7 @@ def test_hit_flag_tracks_recall_at_5() -> None:
 
 
 def test_only_one_recall_at_k_definition_remains() -> None:
-    """It was defined three times: bench_harness, lme_bench, peer_lme."""
+    """`recall_at_k` has a single definition."""
     import re
 
     hits = []

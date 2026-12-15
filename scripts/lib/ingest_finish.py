@@ -52,12 +52,8 @@ def _build_llm_wiki_frontmatter(
 def _inject_merged_frontmatter(clean_body: str, fm_block: str) -> str:
     """Prepend merged llm_wiki frontmatter, preserving any existing author frontmatter.
 
-    When the document already carries author frontmatter the ``llm_wiki_*`` keys
-    are merged *into* that block. Appending them as a second ``---`` block makes
-    two YAML documents: a frontmatter parser reads the first and treats the rest
-    as body, so the security verdict, content hash and tags post_ingest had just
-    computed became invisible to every consumer -- this repo's own
-    ``parse_wiki_frontmatter`` included.
+    The ``llm_wiki_*`` keys are merged *into* an existing block: a second ``---``
+    block would be read as body by frontmatter parsers.
     """
     if not fm_block:
         return clean_body

@@ -22,7 +22,7 @@ from ingest.pdf_policy import (  # noqa: E402
 
 
 def test_default_adapter_is_honoured() -> None:
-    """The documented knob had zero tracked consumers before this."""
+    """`pdf.default_adapter` picks the engine."""
     choice = resolve_pdf_adapter({"pdf": {"default_adapter": "pdf-markitdown"}})
     assert choice == PdfChoice("pdf-markitdown")
 

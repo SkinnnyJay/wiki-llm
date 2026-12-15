@@ -28,8 +28,7 @@ def test_bare_ingest_line_does_not_raise() -> None:
 
 
 def test_integrations_validate_is_skipped_not_run() -> None:
-    """``integrations validate`` exits 1 without keys, so it is always a skip; the
-    later ``argv[1] in ("status", "validate")`` run-arm was unreachable."""
+    """``integrations validate`` exits 1 without keys, so it is skipped."""
     for network in (False, True):
         action, reason = _classify_argv(["integrations", "validate"], network=network)
         assert action == "skip", network

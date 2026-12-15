@@ -1,9 +1,4 @@
-"""Every MCP handler must degrade to a dict, never raise, when preconditions fail.
-
-These pin three defects found by audit: `wiki_kg_rebuild` (the only mutating KG
-tool) had neither a vault nor an enabled guard; `wiki_doctor` and
-`wiki_search_index_status` raised instead of returning the `no_vault()` envelope.
-"""
+"""Every MCP handler must degrade to a dict, never raise, when preconditions fail."""
 
 from __future__ import annotations
 

@@ -42,7 +42,7 @@ def test_unknown_provider_is_a_nonzero_exit(tmp_path: Path, capsys) -> None:
 
 
 def test_unknown_source_still_a_nonzero_exit(tmp_path: Path) -> None:
-    """The behaviour the provider branch was inconsistent with."""
+    """An unknown task source exits non-zero."""
     vault = _vault(tmp_path, {"id": "t2", "run": True, "source": "not_a_source"})
 
     assert _run(vault) == 1

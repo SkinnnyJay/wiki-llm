@@ -1,7 +1,5 @@
-"""``rubric_overrides.json`` is editorial config with no schema behind it.
-
-A misspelled dimension or peer id was dropped silently and the row then reported
-``source: "proxy"`` — indistinguishable from a real measurement.
+"""``rubric_overrides.json`` has no schema behind it, so misspelled dimension or
+peer ids must be reported.
 """
 
 from __future__ import annotations

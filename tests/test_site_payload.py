@@ -77,7 +77,7 @@ def test_every_meta_key_the_viewer_reads_is_emitted(vault: Path) -> None:
 
 
 class TestMockFixture:
-    """`templates/site/_mock/` was a stale fork of the viewer, not a mock."""
+    """The `templates/site/_mock/` page stays in step with the viewer."""
 
     MOCK = REPO / "templates" / "site" / "_mock"
 

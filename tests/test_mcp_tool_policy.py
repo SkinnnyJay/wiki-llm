@@ -1,13 +1,5 @@
-"""Everything about a tool lives in its TOOLS entry.
-
-`READ_ONLY_TOOL_NAMES` was a hand-written 26-name list over the same key space as
-`TOOLS`: a new mutating tool simply absent from it was indistinguishable from one
-correctly classified, and the failure mode is a write tool exposed in read_only
-mode. Feature gates were name literals in registry.py, whose `ingest_enabled`
-default (True) contradicted the handler's (False) -- so for a config not passed
-through config_loader, `wiki_ingest` was advertised in tools/list and always
-refused when called. Enum constraints were prose in the schema plus name-keyed
-branches in the dispatcher plus a third check in the handler.
+"""Everything about a tool lives in its TOOLS entry: read-only classification,
+feature gates and enum constraints, so they cannot disagree with each other.
 """
 
 from __future__ import annotations

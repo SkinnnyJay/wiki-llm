@@ -76,7 +76,7 @@ def test_missing_chromadb_names_the_reason(
 def test_broken_chromadb_is_distinguished_from_missing(
     vault: Path, requested: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """"not installed" and "installed but broken" were indistinguishable."""
+    """"not installed" and "installed but broken" are reported differently."""
     import lib.search as search_mod
 
     class Boom:
