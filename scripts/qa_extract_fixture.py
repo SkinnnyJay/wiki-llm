@@ -33,7 +33,6 @@ def _looks_like_llm_wiki_bash(cmd: str) -> bool:
 def _split_llm_wiki_argv(cmd: str) -> list[str] | None:
     """If cmd is a simple `llm-wiki sub ...` or `python ... llm_wiki.py sub ...`, return argv after script."""
     s = cmd.strip()
-    # Strip common wrappers
     if s.startswith("cd ") and "&&" in s:
         parts = s.split("&&")
         s = parts[-1].strip()
@@ -94,7 +93,6 @@ def extract_from_recording(path: Path) -> dict:
             obj = json.loads(line)
         except json.JSONDecodeError:
             continue
-        # stream-json shapes vary by CLI version; try common keys
         msg = obj.get("message") or obj
         if isinstance(msg, dict):
             content = msg.get("content") or msg.get("delta", {})
@@ -121,11 +119,9 @@ def extract_from_recording(path: Path) -> dict:
                                         "stdout_contains": [],
                                     }
                                 )
-        # Anthropic-style message with tool_use blocks
         if obj.get("type") == "content_block_delta":
             pass
 
-    # De-duplicate consecutive identical argv steps
     deduped: list[dict] = []
     for s in steps:
         if deduped and deduped[-1].get("argv") == s.get("argv") and deduped[-1].get("command") == s.get(

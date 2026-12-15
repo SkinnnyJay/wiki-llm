@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# Shared preamble for llm-wiki hooks. Sourced, never executed directly.
-#
-# `_llm_wiki_find_vault` and the CLI-resolution block were copy-pasted into three
-# hooks and had already drifted: llm_wiki_stop.sh was missing the `config.json`
-# + `"wiki_root"` branch its two siblings have, so for a vault laid out as a bare
-# directory the Stop hook found nothing and exited 0 -- `wake-up --update-claude`
-# and `build-site --if-stale` silently never ran, while the identical resolution
-# on PreCompact succeeded. The failure mode was silence.
 
 # Discovery order (keep hooks/README.md in step with this list):
 #   1. $LLM_WIKI_VAULT
@@ -33,8 +25,6 @@ llm_wiki_find_vault() {
     return 1
 }
 
-# Resolve the CLI: plugin root first, then PATH. `quiet` suppresses the
-# not-found notice (llm_wiki_memory.sh has always been silent here).
 llm_wiki_resolve_bin() {
     local quiet="${1:-}"
     local root="${CURSOR_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"

@@ -1,4 +1,3 @@
-# tests/cli_help.test.py
 """Every llm-wiki subcommand --help exits 0."""
 
 from __future__ import annotations

@@ -28,8 +28,6 @@ class PeerCapabilities:
     requires_network: bool = False
     license_hint: str = ""
     verbatim_ingest: bool = False
-    #: Pulls in a large dependency tree. Was `peer_id == "mem0"` written twice in
-    #: peer_lme.py -- peer knowledge duplicated in a file that does not own peers.
     heavy_deps: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 

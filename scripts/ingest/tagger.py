@@ -10,7 +10,7 @@ from typing import Any
 @dataclass
 class TagResult:
     tags: list[str]
-    source: str  # "auto" | "manual" | "llm" | sorted combinations joined with "+"
+    source: str
 
 
 def _normalise(tags: list[str]) -> list[str]:
@@ -28,21 +28,18 @@ def detect_tags(text: str, path: Path, cfg: dict[str, Any]) -> TagResult:
     """Heuristic-only tag detection. Never calls LLM."""
     tags: list[str] = []
 
-    # 1. Path segments (exclude generic names)
     _SKIP = {"raw", "wiki", "outputs", "notes", "misc", "general", "inbox"}
     for part in path.parts:
         p = re.sub(r"\..*$", "", part).lower()
         if p and p not in _SKIP and not p.startswith("."):
             tags.append(p)
 
-    # 2. First H1 or H2 heading — split on spaces and common separators
     heading = re.search(r"^#{1,2}\s+(.+)", text, re.MULTILINE)
     if heading:
         words = re.findall(r"[a-z]+", heading.group(1).lower())
         _STOP = {"the", "a", "an", "and", "or", "of", "in", "on", "for", "to", "with", "how", "why"}
         tags.extend(w for w in words if len(w) > 3 and w not in _STOP)
 
-    # 3. Obsidian-style tags: frontmatter
     fm_match = re.search(r"^tags:\s*\[([^\]]+)\]", text, re.MULTILINE)
     if fm_match:
         tags.extend(t.strip().strip("'\"") for t in fm_match.group(1).split(","))
@@ -89,8 +86,6 @@ def merge_tags(
     source = "+".join(sorted(sources)) if sources else "auto"
     return TagResult(tags=combined, source=source)
 
-
-# ── Tag index (.tags.json) ──────────────────────────────────────────────────
 
 def _index_path(vault: Path) -> Path:
     return vault / "raw" / ".tags.json"

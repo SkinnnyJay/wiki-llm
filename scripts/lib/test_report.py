@@ -114,7 +114,6 @@ def _classify_argv(argv: list[str], *, network: bool) -> tuple[str, str]:
         return "skip", "foreground viewer server; stop manually with Ctrl+C"
     if a0 in ("validate", "build-site", "build-og", "wake-up", "list-topics", "deps", "check", "graph", "graph-knowledge"):
         return "run", ""
-    # "validate" is not listed here: it is caught by the skip rule above.
     if a0 == "integrations" and len(argv) >= 2 and argv[1] == "status":
         return "run", ""
     if a0 == "git" and len(argv) >= 2 and argv[1] in ("log", "lifecycle", "query"):
@@ -144,7 +143,6 @@ def run_test_report(
     llm = root / "scripts" / "llm_wiki.py"
     rows: list[ReportRow] = []
 
-    # Import parser for help coverage
     if str(root / "scripts") not in sys.path:
         sys.path.insert(0, str(root / "scripts"))
     from llm_wiki import build_parser
@@ -153,7 +151,6 @@ def run_test_report(
 
     env0 = _env_with_scripts(root)
 
-    # --- compileall ---
     import compileall
 
     t0 = time.perf_counter()
@@ -169,7 +166,6 @@ def run_test_report(
         )
     )
 
-    # --- top-level --help ---
     subs = sorted(top_level_subcommands(build_parser()))
     for sub in subs:
         t0 = time.perf_counter()
@@ -185,7 +181,6 @@ def run_test_report(
             )
         )
 
-    # --- nested --help (sample) ---
     nested = [
         ["integrations", "status"],
         ["git", "status"],
@@ -206,7 +201,6 @@ def run_test_report(
             )
         )
 
-    # --- temp vault flow ---
     with tempfile.TemporaryDirectory() as td:
         proj = Path(td) / "proj"
         proj.mkdir()
@@ -335,7 +329,6 @@ def run_test_report(
             )
         )
 
-        # --- harvested command docs ---
         for fname, line in harvest_llm_wiki_lines(root / "commands"):
             raw = line[len("llm-wiki ") :].strip() if line.startswith("llm-wiki ") else line
             try:
@@ -354,8 +347,6 @@ def run_test_report(
                 continue
             action, reason = _classify_argv(argv, network=network)
             rid = f"cmd.{fname}:{line[:48]}"
-            # "network" differs from "skip" only in the reason the classifier
-            # already produced; both record the same skipped row.
             if action in ("skip", "network"):
                 rows.append(
                     ReportRow(rid, "command_doc", line[:100], True, 0, reason, skipped=True)
@@ -377,7 +368,6 @@ def run_test_report(
                 )
             )
 
-    # --- skills: frontmatter ---
     for skill_md in sorted((root / "skills").glob("*/SKILL.md")):
         t0 = time.perf_counter()
         text = skill_md.read_text(encoding="utf-8", errors="replace")
@@ -395,7 +385,6 @@ def run_test_report(
             )
         )
 
-    # --- optional network ---
     if network:
         t0 = time.perf_counter()
         try:
@@ -417,7 +406,6 @@ def run_test_report(
             )
         )
 
-    # --- optional claude validate ---
     claude = shutil.which("claude")
     if claude:
         t0 = time.perf_counter()
@@ -445,7 +433,6 @@ def run_test_report(
             )
         )
 
-    # --- output ---
     failed = sum(1 for r in rows if not r.ok and not r.skipped)
     skipped = sum(1 for r in rows if r.skipped)
     passed = sum(1 for r in rows if r.ok and not r.skipped)

@@ -24,7 +24,6 @@ from cli.arguments import (
     required_text,
 )
 
-# ── Knowledge graph CLI ──────────────────────────────────────────────────────
 
 def cmd_kg(args: argparse.Namespace) -> int:
     from lib.knowledge_graph import get_kg_backend

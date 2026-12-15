@@ -1,4 +1,3 @@
-# tests/test_tagger.py
 import json
 import sys
 from pathlib import Path

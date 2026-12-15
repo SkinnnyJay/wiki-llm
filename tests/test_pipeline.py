@@ -1,4 +1,3 @@
-# tests/test_pipeline.py
 import json
 import sys
 from pathlib import Path
@@ -42,7 +41,7 @@ def test_pipeline_single_write(tmp_path):
     md = vault / "raw" / "note.md"
     md.write_text("# Billing\n\nContent.", encoding="utf-8")
     post_ingest(vault, cfg, md)
-    post_ingest(vault, cfg, md)  # run again
+    post_ingest(vault, cfg, md)
     text = md.read_text()
     assert text.count("llm_wiki_tags:") == 1
     assert text.count("llm_wiki_content_hash:") == 1
@@ -157,7 +156,6 @@ def test_security_key_absent_when_scanning_disabled(tmp_path):
     text = md.read_text()
     assert "llm_wiki_security" not in text
     assert "low_risk" not in text
-    # the stages that DID run still report
     assert "llm_wiki_content_hash:" in text
     assert "llm_wiki_tags:" in text
 

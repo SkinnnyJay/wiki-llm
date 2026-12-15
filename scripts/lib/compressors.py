@@ -6,7 +6,6 @@ import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-# Default steno abbreviations (extend via config benchmark.steno.custom_abbreviations)
 _DEFAULT_ABBREV: dict[str, str] = {
     "because": "bc",
     "should": "shd",
@@ -178,8 +177,7 @@ class ExtractCompressor:
     max_topics: int = 3
 
     def compress(self, text: str, *, metadata: dict[str, Any] | None = None) -> str:
-        del metadata  # Kept for the shared compressor interface.
-        # Topics: word freq
+        del metadata
         words = re.findall(r"[a-zA-Z][a-zA-Z_-]{2,}", text[:8000])
         freq: dict[str, int] = {}
         for w in words:
@@ -188,14 +186,12 @@ class ExtractCompressor:
                 continue
             freq[wl] = freq.get(wl, 0) + 1
         topics = [t for t, _ in sorted(freq.items(), key=lambda x: -x[1])[: self.max_topics]]
-        # Entities: TitleCase mid-sentence
         ents: list[str] = []
         for m in re.finditer(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b", text):
             if m.group() not in ents:
                 ents.append(m.group())
             if len(ents) >= self.max_entities:
                 break
-        # Key sentence: first long sentence with decision words
         decision = {"decided", "because", "chose", "instead", "prefer", "use", "using"}
         best = ""
         for sent in re.split(r"[.!?\n]+", text):

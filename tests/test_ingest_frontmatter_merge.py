@@ -51,8 +51,6 @@ def test_author_frontmatter_is_preserved():
 
 
 def test_single_frontmatter_block_is_emitted():
-    # Exactly two delimiters — a third would mean a second YAML document, which
-    # is the defect. The closing one must follow every provenance key.
     lines = _inject_merged_frontmatter(AUTHORED, FM).split("\n")
     delimiters = [i for i, line in enumerate(lines) if line == "---"]
     assert len(delimiters) == 2
@@ -77,5 +75,4 @@ def test_empty_block_leaves_document_untouched():
 
 
 def test_unterminated_author_frontmatter_does_not_lose_provenance():
-    # Malformed input: opening --- with no close. Provenance must still land.
     assert "llm_wiki_content_hash" in _inject_merged_frontmatter("---\nbroken\n", FM)

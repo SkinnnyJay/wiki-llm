@@ -188,7 +188,6 @@ def memory_save(
         fm["tags"] = _merge_tags(fm.get("tags", ""), tags)
     if metadata is not None:
         fm["meta_json"] = json.dumps(metadata, ensure_ascii=False)
-    # Body: ensure title
     if not body.strip():
         body = f"# Session {sid}\n\n{_SECTION_COMPACT}\n\n\n{_SECTION_AGENT}\n\n\n{_ROUNDS_MARKER}\n"
     elif _ROUNDS_MARKER not in body:
@@ -197,7 +196,6 @@ def memory_save(
         body = _replace_section(body, _SECTION_COMPACT, compact_summary.strip())
     if summary is not None:
         body = _replace_section(body, _SECTION_AGENT, summary.strip())
-    # Re-count rounds
     rounds = len(re.findall(r"\*\*[^*]+\*\* \| Round \d+", body))
     fm["rounds"] = str(rounds)
     out_text = _dump_frontmatter(fm) + body
@@ -246,7 +244,6 @@ def memory_log_round(
     fm.setdefault("session_id", sid)
     fm.setdefault("created", now)
     fm["updated"] = now
-    # Count rounds from frontmatter
     try:
         n = int(fm.get("rounds", "0") or "0")
     except ValueError:
@@ -315,7 +312,6 @@ def memory_recall(
     room: str | None = None,
 ) -> list[SearchResult]:
     backend = get_search_backend(vault, cfg)
-    # Widen limit for post-filter
     raw = backend.search(
         query, limit=limit * 4, tag=tag, scope="memory", wing=wing, room=room
     )
@@ -349,9 +345,7 @@ def memory_prune(
     mem_root = memory_dir(vault, cfg)
     if not mem_root.is_dir():
         return {"deleted": [], "dry_run": dry_run}
-    # _resolve_sessions already returns every session when no filter is given, and
-    # an empty list when a filter matched nothing. Never widen an empty match to
-    # "all sessions" — that turns a typo in --session-id into a full wipe.
+    # Never widen an empty match to "all sessions": a mistyped --session-id would wipe everything.
     pool = _resolve_sessions(vault, cfg, session_id=session_id, tag=tag)
     to_delete: list[Path] = []
     if older_than_days is not None:

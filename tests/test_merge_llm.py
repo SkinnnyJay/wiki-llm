@@ -2,7 +2,6 @@ from benchmarks.merge_driver.llm import CLAUDE_ARGV, extract_jsonl
 
 
 def test_argv_matches_the_repo_pattern():
-    # Same non-interactive invocation bench_harness.py uses.
     assert CLAUDE_ARGV == ["claude", "--print", "--tools", "", "--no-session-persistence"]
 
 
@@ -11,7 +10,7 @@ def test_parses_bare_jsonl():
     assert extract_jsonl(raw) == [{"a": 1}, {"a": 2}]
 
 
-FENCE = "`" * 3  # a literal fence cannot appear in a plan's code block
+FENCE = "`" * 3
 
 
 def test_strips_code_fences():
@@ -29,8 +28,6 @@ def test_accepts_a_json_array_instead_of_lines():
 
 
 def test_strips_language_tag_from_fenced_json_array():
-    # Without the tag strip, the leading "json" line breaks the array parse
-    # and the whole batch is lost.
     raw = f'{FENCE}json\n[{{"a": 1}}, {{"a": 2}}]\n{FENCE}'
     assert extract_jsonl(raw) == [{"a": 1}, {"a": 2}]
 

@@ -20,13 +20,8 @@ COMMANDS_DIR = REPO / "commands"
 
 sys.path.insert(0, str(REPO / "scripts"))
 
-# Slash names the page may link that deliberately have no commands/<name>.md file.
-# docs/SLASH-COMMANDS.md documents the one real case: wiki-setup is a skill, reached
-# via /llm-wiki:setup, so there is no commands/wiki-setup.md.
 SLASH_ALLOWLIST = {"wiki-setup"}
 
-# CLI subcommands deliberately left off the page (none today — keep the hook, not a
-# silent exemption: anything added here must be justified in a comment).
 CLI_ALLOWLIST: set[str] = set()
 
 

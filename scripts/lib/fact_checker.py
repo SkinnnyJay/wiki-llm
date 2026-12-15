@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-# Structural rebuild predicates are multi-valued (many targets per subject).
 MULTI_VALUED_PREDICATES = frozenset(
     {
         "mentions",

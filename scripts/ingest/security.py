@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-# Rule id -> regex (case-insensitive) or callable
 PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("ignore_prev_instr", re.compile(r"ignore\s+(all\s+)?(previous|prior)\s+instructions?", re.IGNORECASE)),
     ("system_prompt", re.compile(r"\b(system|developer)\s*:\s*you\s+are\b", re.IGNORECASE)),
@@ -21,7 +20,7 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 
 @dataclass
 class ScanResult:
-    prompt_injection: str  # suspected | low_risk | unknown
+    prompt_injection: str
     signals: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:

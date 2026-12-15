@@ -71,7 +71,7 @@ def test_user_slice_overrides_adapter_defaults() -> None:
     merged = integration_config(cfg, "brave")
     assert merged["api_key_env"] == "CUSTOM"
     assert merged["default_count"] == 99
-    assert merged["default_mode"] == "llm-context"  # untouched default survives
+    assert merged["default_mode"] == "llm-context"
 
 
 @pytest.mark.parametrize("path", VAULT_CONFIGS, ids=lambda p: p.parent.name)

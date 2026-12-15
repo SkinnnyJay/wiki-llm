@@ -227,8 +227,6 @@ class TestSafeRequestPolicy:
 
     @staticmethod
     def _has_proxy_handler(opener) -> bool:
-        # build_opener drops a ProxyHandler({}) entirely: with an empty proxy map
-        # it registers no *_open methods, so no proxying can occur.
         from urllib.request import ProxyHandler
 
         return any(isinstance(h, ProxyHandler) for h in opener.handlers)

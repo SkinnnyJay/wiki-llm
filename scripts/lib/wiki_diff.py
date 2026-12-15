@@ -57,7 +57,6 @@ def wiki_paths_changed(vault: Path, since: str = "HEAD~1") -> dict[str, Any]:
             else:
                 changed.append({"status": "?", "path": line})
     else:
-        # First commit / bad ref — fallback to listing wiki
         wiki = vault / "wiki"
         if wiki.is_dir():
             for p in wiki.rglob("*.md"):

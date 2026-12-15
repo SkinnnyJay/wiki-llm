@@ -1,4 +1,3 @@
-# tests/test_hooks.py
 """Hook shell scripts: stdin JSON, env, exit 0 — complements manual QAPLAYBOOK."""
 
 from __future__ import annotations
@@ -119,13 +118,6 @@ def test_hook_stop_exits_zero(hook_env: dict[str, str]) -> None:
     r = _run_hook("hooks/llm_wiki_stop.sh", None, hook_env)
     assert r.returncode == 0, r.stderr + r.stdout
 
-
-# ── vault discovery parity ───────────────────────────────────────────────────
-# Every existing hook test sets LLM_WIKI_VAULT, so discovery branches 2-4 were
-# entirely untested — which is how llm_wiki_stop.sh came to be missing the
-# `config.json` + "wiki_root" branch its two siblings had. For a vault laid out
-# as a bare directory the Stop hook found nothing and exited 0, so
-# `wake-up --update-claude` and `build-site --if-stale` silently never ran.
 
 _DISCOVERY_HOOKS = [
     "hooks/llm_wiki_precompact.sh",

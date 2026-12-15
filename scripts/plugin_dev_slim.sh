@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Shrink on-disk clutter before `claude plugin install` from a local clone.
-# Local installs copy the *entire* tree into ~/.claude/plugins/cache/ (not .gitignore-aware).
-# Daily dev: prefer `claude --plugin-dir /path/to/this/repo` to avoid that copy.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -65,7 +62,6 @@ for name in "${CANDIDATES[@]}"; do
   fi
 done
 
-# __pycache__ (skip .git)
 if [[ "$APPLY" -eq 0 ]]; then
   count=0
   while IFS= read -r -d '' d; do
@@ -87,7 +83,6 @@ else
   done < <(find "$ROOT" -name .git -prune -o -type d -name __pycache__ -print0 2>/dev/null)
 fi
 
-# *.egg-info
 if [[ "$APPLY" -eq 0 ]]; then
   count=0
   while IFS= read -r -d '' d; do

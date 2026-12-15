@@ -16,17 +16,15 @@ def resolve_vault(cwd: Path | None = None, override: str | None = None) -> Path:
     candidate = base / "llm-wiki"
     if (candidate / "config.json").is_file():
         return candidate
-    # Allow running from inside vault
     if (base / "config.json").is_file() and (base / "wiki").is_dir():
         return base
-    return candidate  # default expected path even if not created yet
+    return candidate
 
 
 def plugin_root() -> Path:
     root = os.environ.get("CLAUDE_PLUGIN_ROOT")
     if root:
         return Path(root).resolve()
-    # scripts/lib/paths.py -> plugin root is parents[2]
     return Path(__file__).resolve().parents[2]
 
 

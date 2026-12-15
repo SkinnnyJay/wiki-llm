@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# First argv allowed when not an absolute path (portable notification binaries).
 _SOUND_CMD_ALLOWLIST = frozenset(
     {"afplay", "say", "aplay", "paplay", "ffplay", "speaker-test", "play"}
 )

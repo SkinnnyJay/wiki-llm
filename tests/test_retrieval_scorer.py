@@ -84,8 +84,8 @@ def test_rank_indices_does_not_pad_to_corpus_size() -> None:
 
 def test_summary_averages_across_questions() -> None:
     s = RetrievalScorer()
-    s.score(["s0"], CORPUS, {"s0"})   # hit
-    s.score([], CORPUS, {"s0"})       # miss
+    s.score(["s0"], CORPUS, {"s0"})
+    s.score([], CORPUS, {"s0"})
     assert s.summary()["recall_at_1"] == pytest.approx(0.5)
 
 

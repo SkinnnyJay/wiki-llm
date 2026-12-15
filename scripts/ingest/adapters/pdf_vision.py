@@ -28,10 +28,6 @@ _TRANSCRIPTION_PROMPT = (
 )
 
 
-# ---------------------------------------------------------------------------
-# Dependency checks
-# ---------------------------------------------------------------------------
-
 def _has_pdf2image() -> bool:
     try:
         import pdf2image  # noqa: F401
@@ -77,10 +73,6 @@ def pdf_vision_preflight() -> str | None:
         )
     return None
 
-
-# ---------------------------------------------------------------------------
-# Conversion helpers
-# ---------------------------------------------------------------------------
 
 def _page_to_base64(pdf_path: Path, page_num: int, dpi: int) -> str:
     """Convert a single PDF page (1-indexed) to a base64-encoded PNG."""
@@ -170,10 +162,6 @@ def _vision_pdf_to_markdown(
 
     return "\n\n".join(parts), n
 
-
-# ---------------------------------------------------------------------------
-# CLI + Adapter
-# ---------------------------------------------------------------------------
 
 def _arg_parser() -> ArgumentParser:
     p = ArgumentParser(prog="llm-wiki ingest pdf")

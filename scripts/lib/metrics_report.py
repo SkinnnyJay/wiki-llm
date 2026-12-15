@@ -171,9 +171,8 @@ def _bucket_label(ts: str, use_day: bool) -> str:
         return ts
     if use_day:
         return ts[:10]
-    # hour
     if "T" in ts:
-        return ts[:13]  # YYYY-MM-DDTHH
+        return ts[:13]
     return ts[:10]
 
 
@@ -198,7 +197,6 @@ def _build_timeline_series(
         span_days = 30
     use_day = span_days > 7
 
-    # keys with at least one numeric value
     key_nums: dict[str, list[tuple[str, float]]] = {}
     for r in records:
         k = str(r.get("key", "?"))
@@ -222,7 +220,6 @@ def _build_timeline_series(
             all_buckets.add(b)
     labels = sorted(all_buckets)
 
-    # average values per bucket per key
     series: list[dict[str, Any]] = []
     palette = ["#38bdf8", "#a78bfa", "#67C4FF", "#9B82FF", "#69BFFF", "#c084fc", "#22d3ee", "#818cf8"]
     for idx, (k, pairs) in enumerate(sorted(key_nums.items())[:12]):

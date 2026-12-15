@@ -1,4 +1,3 @@
-# tests/claude.test.py
 """Optional tests that invoke the Claude Code CLI. Enable with RUN_CLAUDE_TESTS=1 or smoke-test --claude."""
 
 from __future__ import annotations

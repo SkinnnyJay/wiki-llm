@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-# Primary sources: LongMemEval paper/HF; snap-research/locomo; Salesforce ConvoMem HF.
 SUITES_MARKDOWN = """\
 # Retrieval benchmark suites (wiki-llm)
 

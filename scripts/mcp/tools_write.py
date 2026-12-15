@@ -45,10 +45,6 @@ def tool_wiki_agent_diary_append(
     return {"agent_id": agent_id, "path": str(p.relative_to(vault)), "ok": True}
 
 
-# ============================================================================
-# WRITE TOOLS
-# ============================================================================
-
 def tool_wiki_ingest(
     adapter: str,
     source: str,
@@ -200,16 +196,13 @@ def tool_wiki_configure(key: str, value: str) -> dict[str, Any]:
             parsed = value
         target[parts[-1]] = parsed
         save_config(vault, cfg)
-        # Hot-reload in-process config so subsequent tools see the change.
         set_cfg(load_config(vault))
         restart_required = configure_restart_required(key)
-        # Refresh search/KG backends when relevant knobs change.
         if key.startswith("mcp.search") or key.startswith("knowledge_graph.") or key == "knowledge_graph":
             metrics = factory_metrics(vault, get_cfg())
             set_metrics(metrics)
             search, selection = select_search_backend(vault, get_cfg())
             search._metrics = metrics  # type: ignore[attr-defined]
-            # Keep the stored selection in step, or wiki_status reports the old backend.
             set_search(search, selection)
             kg = get_kg_backend(vault, get_cfg())
             kg._metrics = metrics  # type: ignore[attr-defined]

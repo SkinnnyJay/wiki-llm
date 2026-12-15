@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
-# llm_wiki_memory.sh — session memory (Stop, PostCompact, SessionEnd). Exit 0 always.
 set -euo pipefail
 
-# Hooks must always exit 0; a missing shared file must not change that.
 _LLM_WIKI_COMMON="${BASH_SOURCE[0]%/*}/_common.sh"
 [ -f "$_LLM_WIKI_COMMON" ] || exit 0
 # shellcheck source=_common.sh
 . "$_LLM_WIKI_COMMON"
 
-# Read the hook payload before anything can consume stdin.
 INPUT=$(cat || true)
 
 VAULT=$(llm_wiki_find_vault) || exit 0
@@ -30,7 +27,7 @@ mv "$TMP" "$VAULT/.current-session"
 if [ "$HOOK_EVENT" = "Stop" ]; then
   STOP_ACTIVE=$(echo "$INPUT" | jq -r '.stop_hook_active // false')
   if [ "$STOP_ACTIVE" = "true" ]; then exit 0; fi
-  # Write preview to a temp file — do not pass via argv (quotes/newlines/box-drawing break shell quoting).
+  # Temp file, not argv: quotes and newlines break shell quoting.
   PREV=$(mktemp "${TMPDIR:-/tmp}/llm_wiki_mem_preview.XXXXXX")
   trap 'rm -f "$PREV"' EXIT
   echo "$INPUT" | jq -r '.last_assistant_message // ""' > "$PREV"

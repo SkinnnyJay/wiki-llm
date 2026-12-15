@@ -24,12 +24,10 @@ def test_kg_does_not_wipe_corrupt(tmp_path: Path) -> None:
     vault.mkdir()
     kg_path = vault / ".kg.json"
     kg_path.write_text('{"entities":{},"triples":[{"id":"x"}]}', encoding="utf-8")
-    # Corrupt after valid write
     kg_path.write_text("CORRUPT{{{", encoding="utf-8")
     kg = JSONFileKG(vault)
     with pytest.raises(CorruptIndexError):
         kg.add_triple("a", "b", "c")
-    # Original corrupt content preserved in quarantine, not overwritten as empty
     assert not kg_path.exists() or kg_path.read_text(encoding="utf-8").startswith("CORRUPT")
     assert list(vault.glob(".kg.json.corrupt.*"))
 

@@ -17,7 +17,6 @@ from ingest.emit import RawEmission, emit_raw
 
 _BRAVE_API = "https://api.search.brave.com/res/v1"
 
-# Modes exposed via --mode flag
 _MODES = ("web", "news", "llm-context", "answers")
 
 

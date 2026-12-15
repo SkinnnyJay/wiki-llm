@@ -27,7 +27,6 @@ from lib.metrics import (  # noqa: E402
 )
 from lib.metrics_report import load_metrics_records  # noqa: E402
 
-# blank line, non-JSON, bare array, numeric ts, and two good records
 HOSTILE = "\n".join(
     [
         "",
@@ -116,8 +115,6 @@ def test_history_is_readable_after_metrics_are_disabled(vault: Path) -> None:
 def test_clear_preserves_lines_it_cannot_parse(vault: Path) -> None:
     rec = MetricsRecorder(vault, _cfg())
     out = rec.clear(before="2026-01-03")
-    # Only the "2026-01-02" record precedes the cutoff: str(20260101) sorts after
-    # it lexically, and "2026-01-03" is not < itself.
     assert out["removed"] == 1
     remaining = (vault / ".metrics.jsonl").read_text(encoding="utf-8")
     assert "not json at all" in remaining

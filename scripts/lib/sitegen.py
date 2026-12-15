@@ -80,8 +80,6 @@ def wiki_data_meta(vault: Path, cfg: dict[str, Any]) -> dict[str, Any]:
     return {
         "vaultAbsolutePath": str(vault.resolve()),
         "openFileScheme": viewer.get("open_file_scheme") or "file",
-        # app.js has always read meta.folderLabels; nothing ever wrote it, so the
-        # lookup was permanently {} and only the regex heuristic ran.
         "folderLabels": labels if isinstance(labels, dict) else {},
         "personaName": str(persona.get("name") or "Gennie"),
     }
@@ -113,7 +111,6 @@ def build_site(vault: Path, cfg: dict[str, Any]) -> Path:
     og.mkdir(parents=True, exist_ok=True)
     data = collect_wiki(vault, cfg)
     data["meta"] = wiki_data_meta(vault, cfg)
-    # Optional git ledger in wiki-data
     git_cfg = cfg.get("git") or {}
     if git_cfg.get("enabled") and (vault / ".git").is_dir():
         try:

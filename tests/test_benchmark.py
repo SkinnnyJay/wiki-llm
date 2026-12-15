@@ -50,7 +50,6 @@ def test_recall_at_k_miss():
 
 
 def test_ndcg_perfect():
-    # Rankings: gold at position 0 → NDCG@3 should be 1.0
     assert ndcg_at_k([1, 0, 2], {1}, k=3) == pytest.approx(1.0)
 
 
@@ -60,7 +59,6 @@ def test_rrf_fusion():
 
 
 def test_rrf_weighted_downranks_second_list():
-    # Same as unweighted would prefer "x" from two lists; halving list2 lets list1 win.
     w = reciprocal_rank_fusion_weighted(
         [(["x", "y"], 1.0), (["y", "x"], 0.5)],
         k=60,
@@ -82,7 +80,6 @@ def test_excerpt_head_tail_preserves_ends():
 
 
 def test_bench_doc_tokens_head_tail_sees_tail_word(tmp_path):
-    # Pad so only the tail window (not the head-only prefix) contains the marker.
     body = "aaa " * 2000 + "bbb " * 2000 + " tailuniquexyz endpad"
     md = tmp_path / "raw" / "bench"
     md.mkdir(parents=True)

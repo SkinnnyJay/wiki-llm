@@ -66,7 +66,6 @@ def test_configure_survives_concurrent_dispatch(isolated_ctx: Path) -> None:
     errors: list[str] = []
 
     def reader() -> None:
-        # Stands in for request threads calling get_active_tools()/handlers.
         while not stop.is_set():
             snapshot = ms._cfg
             if snapshot.get("generation") not in (None, "after-configure"):

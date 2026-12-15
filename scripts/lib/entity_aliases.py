@@ -25,7 +25,6 @@ def alias_lookup_table(cfg: dict[str, Any] | None) -> dict[str, str]:
         if not a or not c:
             continue
         out[a.casefold()] = c
-        # Also allow looking up the canonical itself
         out[c.casefold()] = c
     return out
 

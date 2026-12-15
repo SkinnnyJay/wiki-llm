@@ -14,13 +14,12 @@ REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "scripts"
 ENV_DOC = REPO / "docs" / "ENV.md"
 
-# Host-injected or third-party names a user never sets in .env / ENV.md.
 ALLOWED_UNDOCUMENTED = {
-    "CURSOR_PLUGIN_ROOT",   # host-injected sibling of CLAUDE_PLUGIN_ROOT
+    "CURSOR_PLUGIN_ROOT",
     "PATH",
     "HOME",
     "PYTHONPATH",
-    "PYTORCH_ENABLE_MPS_FALLBACK",  # subprocess tuning for the marker venv
+    "PYTORCH_ENABLE_MPS_FALLBACK",
     "VIRTUAL_ENV",
     "TMPDIR",
     "NO_COLOR",

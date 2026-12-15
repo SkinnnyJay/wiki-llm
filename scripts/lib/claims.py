@@ -133,7 +133,7 @@ def extract_vault_claims(
     wiki = vault / "wiki"
     if not wiki.is_dir():
         return []
-    # None = full vault; empty list = surgical scope with zero pages (do not fall through)
+    # None = full vault; an empty list is a surgical scope with zero pages.
     allow: set[str] | None = (
         None if only_pages is None else {p.replace("\\", "/") for p in only_pages}
     )

@@ -113,9 +113,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     ps = sub.add_parser("setup", help="Scaffold vault from templates")
     ps.add_argument("--root", default=".", help="Project root containing llm-wiki/")
-    # Distinct dest: a sub-parser sharing the parent's `vault` dest would clobber
-    # the parent's parsed value with its own default on argparse copy-back, so
-    # `llm-wiki --vault PATH setup` silently lost PATH.
+    # Distinct dest, or argparse copy-back clobbers the global --vault with this default.
     ps.add_argument(
         "--vault",
         dest="setup_vault",
@@ -423,8 +421,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run full pytest suite (contracts, CLI help, vault flow, E2E, hooks, MCP stdio, golden replay, adapters) from plugin root",
     )
     pst.add_argument("-v", "--verbose", action="store_true", help="pytest -v")
-    # One --flag per opt-in tier, generated from the single lib.test_tiers table
-    # (which conftest gates on and self_check maps back to RUN_* env vars).
     add_tier_flags(pst)
     pst.add_argument(
         "--only-contracts",
@@ -464,7 +460,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ptr.set_defaults(func=cmd_test_report)
 
-    # ── MCP server ───────────────────────────────────────────────────────
     pmcp = sub.add_parser(
         "mcp",
         help="Start the MCP server (stdio JSON-RPC by default, or HTTP with --transport sse)",
@@ -505,10 +500,7 @@ def build_parser() -> argparse.ArgumentParser:
         "start",
         help="Ensure HTTP MCP (--transport sse) is listening; start in background if needed",
     )
-    # Distinct dests: sharing `mcp_port`/`mcp_host` with the parent `pmcp` made
-    # argparse copy-back clobber the parent's value with None, so
-    # `llm-wiki mcp --port N start` silently fell back to the config default.
-    # Both orderings are supported; the sub-parser value wins (see mcp_port_of).
+    # Distinct dests, or argparse copy-back clobbers the parent --port/--host with None.
     pmcp_start.add_argument(
         "--port",
         dest="mcp_start_port",
@@ -524,7 +516,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pmcp.set_defaults(func=cmd_mcp)
 
-    # ── Knowledge graph ──────────────────────────────────────────────────
     pkg = sub.add_parser("kg", help="Knowledge graph: add/query/invalidate/timeline/stats/rebuild/conflicts")
     pkg_sub = pkg.add_subparsers(dest="kg_sub", required=True)
 
@@ -559,7 +550,6 @@ def build_parser() -> argparse.ArgumentParser:
     pkg_conf.add_argument("--json", dest="json_out", action="store_true")
     pkg.set_defaults(func=cmd_kg)
 
-    # ── Metrics ──────────────────────────────────────────────────────────
     pmet = sub.add_parser("metrics", help="Operational metrics: record/query/stats/clear/report/summary (.metrics.jsonl)")
     pmet_sub = pmet.add_subparsers(dest="metrics_sub", required=True)
 
@@ -613,7 +603,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     pmet.set_defaults(func=cmd_metrics)
 
-    # ── Benchmarks ───────────────────────────────────────────────────────
     pbench = sub.add_parser(
         "benchmark",
         help="Retrieval benchmarks (LME / LoCoMo / ConvoMem) and recorded metrics",
@@ -763,7 +752,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     pbench.set_defaults(func=cmd_benchmark)
 
-    # ── Session memory ───────────────────────────────────────────────────
     pmemory = sub.add_parser("memory", help="Session memory files under raw/memory/")
     pmemory_sub = pmemory.add_subparsers(dest="memory_sub", required=True)
 

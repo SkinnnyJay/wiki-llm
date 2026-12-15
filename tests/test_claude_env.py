@@ -1,4 +1,3 @@
-# tests/test_claude_env.py
 """Unit tests for scripts/lib/claude_env.py (import via sys.path like conftest)."""
 
 from __future__ import annotations

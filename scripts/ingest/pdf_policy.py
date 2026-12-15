@@ -16,10 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-#: Claude Vision list price used for the pre-flight estimate.
 VISION_USD_PER_PAGE = 0.02
 
-#: Free, local engine used when the Vision estimate exceeds the configured cap.
 COST_FALLBACK_ADAPTER = "pdf-marker"
 
 
@@ -47,7 +45,6 @@ def resolve_pdf_adapter(
     pdf_cfg = cfg.get("pdf") or {}
     chosen = str(pdf_cfg.get("default_adapter") or "pdf")
 
-    # The cap only guards the paid engine.
     if chosen != "pdf":
         return PdfChoice(chosen)
 
@@ -60,7 +57,6 @@ def resolve_pdf_adapter(
 
         total = int(pdfinfo_from_path(str(path))["Pages"])
     except Exception:
-        # Cannot count pages (no poppler, unreadable file) — let the engine decide.
         return PdfChoice(chosen)
 
     pages = total if max_pages is None else min(total, max_pages)

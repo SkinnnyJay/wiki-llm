@@ -1,4 +1,3 @@
-# tests/skill_eval_cases.py
 """Shared skill-eval scenarios for agent smoke tests (single source of truth).
 
 Default runner is **Claude** (`claude -p`) in ``test_skill_evals.py``. Optional **Codex**
@@ -23,18 +22,14 @@ from __future__ import annotations
 import os
 from typing import Any
 
-# Subset used when RUN_MINIMAL_SKILL_EVALS=1 (faster local iteration).
 MINIMAL_SKILL_IDS: frozenset[str] = frozenset(
     {"wiki-query", "wiki-status", "wiki-session-memory"}
 )
 
-# Intentionally no ``claude -p`` smoke row: network/API or redundant with other tiers.
 SKILL_EVAL_EXCLUDE: frozenset[str] = frozenset(
     {
-        # Router index only (no standalone smoke test)
         "wiki-extract",
         "wiki-onboard",
-        # Extraction (live sources / paywalls / APIs)
         "wiki-extract-annas",
         "wiki-extract-crunchbase",
         "wiki-extract-ebook",
@@ -48,7 +43,6 @@ SKILL_EVAL_EXCLUDE: frozenset[str] = frozenset(
         "wiki-extract-wikipedia",
         "wiki-extract-youtube",
         "wiki-fetch",
-        # Research variants that assume external web/APIs
         "wiki-research-academic",
         "wiki-research-deep",
         "wiki-research-feeds",
@@ -108,7 +102,6 @@ SKILL_EVALS: list[dict[str, Any]] = [
             "Run `llm-wiki ingest --list`. Reply with one adapter id printed in the output."
         ),
         "timeout": 90,
-        # Model may quote any line from the list; accept common adapter ids (not the word "ingest").
         "check_output_any": [
             "file",
             "url",
@@ -139,8 +132,6 @@ SKILL_EVALS: list[dict[str, Any]] = [
             "In one sentence: what is raw preparation for in llm-wiki? "
             "Your reply must contain the letters RAW as substring."
         ),
-        # Claude occasionally needs more than the normal eval window to start this
-        # plugin context; keep the semantic assertion while avoiding a false timeout.
         "timeout": 180,
         "check_output": ["raw"],
     },

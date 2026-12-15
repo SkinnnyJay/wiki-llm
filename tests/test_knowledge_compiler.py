@@ -90,10 +90,6 @@ def test_fact_conflicts() -> None:
 def test_kg_add_fact_check(vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import cli.ops_commands as oc
 
-    # NB: use argparse.Namespace, not a local `class Args`. A class body does not
-    # close over the enclosing function's locals, so `vault = str(vault)` inside a
-    # class resolved `vault` to the module-global pytest fixture *function* and the
-    # test silently ran against a directory named after its repr.
     def _add(obj: str) -> argparse.Namespace:
         return argparse.Namespace(
             vault=str(vault),
@@ -213,7 +209,6 @@ def test_empty_raw_scope_does_not_full_vault_lint(vault: Path) -> None:
 
     (vault / "wiki" / "orphan.md").write_text("# Orphan\n", encoding="utf-8")
     cfg = load_config(vault)
-    # Full vault would flag orphan; empty surgical scope must not.
     full = lint_vault(vault, cfg, check_schema=False)
     assert any(i["code"] == "orphan" for i in full["issues"])
 
@@ -293,8 +288,6 @@ def test_compile_fails_on_kg_conflicts(vault: Path) -> None:
     cfg.setdefault("compile", {})["fail_on_kg_conflicts"] = True
     kg = get_kg_backend(vault, cfg)
     kg.add_triple("Auth", "uses", "OAuth")
-    # Bypass fact_check path by writing second object via invalidate-off: use backend directly
-    # after disabling fact check for second add through JSON file
     data = json.loads((vault / ".kg.json").read_text(encoding="utf-8"))
     data["triples"].append(
         {
@@ -307,7 +300,6 @@ def test_compile_fails_on_kg_conflicts(vault: Path) -> None:
     )
     (vault / ".kg.json").write_text(json.dumps(data), encoding="utf-8")
     result = run_compile(vault, cfg, skip_site=True, skip_kg=False)
-    # rebuild may add more triples but conflict Auth/uses remains
     kg_step = next(s for s in result["steps"] if s.get("step") == "kg")
     assert kg_step.get("conflicts", 0) >= 1
     assert result["exit_code"] == 1

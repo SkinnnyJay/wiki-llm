@@ -1,4 +1,3 @@
-# tests/test_build_output.py
 """Assert build-site and graph emit expected JSON/HTML structure."""
 
 from __future__ import annotations

@@ -81,5 +81,4 @@ def test_doctor_includes_compile_health(tmp_path: Path) -> None:
     assert "lint" in names
     assert "claims" in names
     assert "kg.conflicts" in names
-    # Doctor must not mutate claims index
     assert not (vault / "outputs" / "claims.json").exists()

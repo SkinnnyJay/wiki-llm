@@ -18,7 +18,6 @@ from ingest.emit import RawEmission, emit_raw
 
 HN_API = "https://hacker-news.firebaseio.com/v0"
 _ITEM_URL = re.compile(r"https?://news\.ycombinator\.com/item\?id=(\d+)", re.IGNORECASE)
-# Firebase can throttle bursty clients; small pause between requests in comments mode.
 _HN_REQUEST_GAP_S = 0.12
 _REQUEST_TIMEOUT_S = 20
 
@@ -33,7 +32,6 @@ def _parse_item_ref(raw: str) -> int | None:
     m = _ITEM_URL.search(s)
     if m:
         return int(m.group(1))
-    # Loose: ?id=NNN anywhere
     m2 = re.search(r"[?&]id=(\d+)", s)
     if m2:
         return int(m2.group(1))

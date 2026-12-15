@@ -36,10 +36,7 @@ class AdapterMeta:
 class Adapter(ABC):
     id: ClassVar[str] = "base"
     label: ClassVar[str] = "Base"
-    #: Adapter-owned metadata (keys, hints, prerequisites) — see AdapterMeta.
     META: ClassVar[AdapterMeta] = AdapterMeta()
-    #: Runtime *value* defaults merged under the user's ``integrations.<id>`` slice
-    #: by ``ingest.config.integration_config``. Documentation belongs in META.
     CONFIG_SCHEMA: ClassVar[dict[str, Any]] = {}
 
     @abstractmethod

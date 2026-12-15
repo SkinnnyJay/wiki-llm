@@ -108,11 +108,6 @@ def test_env_truthy_accepts_only_the_documented_values() -> None:
     assert not env_truthy("X", {})
 
 
-# ---------------------------------------------------------------------------
-# The actual bug: an *enabled* tier whose tool is missing must not pass green.
-# ---------------------------------------------------------------------------
-
-
 def test_tier_off_skips() -> None:
     tier = TIERS[0]
     decision = gate_tier(tier, {})
@@ -196,12 +191,7 @@ def test_requires_module_never_imports_the_module(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(builtins, "__import__", _boom)
     browser = next(t for t in TIERS if t.marker == "browser")
     assert browser.requires_module == ("playwright",)
-    browser.missing_requirements()  # _boom fires if this imports rather than find_spec's
-
-
-# ---------------------------------------------------------------------------
-# Banner: both call sites render from the same table.
-# ---------------------------------------------------------------------------
+    browser.missing_requirements()
 
 
 def test_cost_notice_lines_cover_every_enabled_tier() -> None:
@@ -233,11 +223,6 @@ def test_minimal_skill_evals_stays_in_the_banner() -> None:
     assert "RUN_MINIMAL_SKILL_EVALS=1" in lines[0]
 
 
-# ---------------------------------------------------------------------------
-# End-to-end: conftest's pytest_runtest_setup really fails (not skips).
-# ---------------------------------------------------------------------------
-
-
 def test_conftest_fails_an_enabled_tier_whose_tool_is_missing(tmp_path: Path) -> None:
     """Run the real suite's codex tier with an empty PATH.
 
@@ -261,9 +246,6 @@ def test_conftest_fails_an_enabled_tier_whose_tool_is_missing(tmp_path: Path) ->
         timeout=300,
     )
     out = r.stdout + r.stderr
-    # ``pytest.fail`` raised from ``pytest_runtest_setup`` is reported as an
-    # ERROR (pytest's classification for a broken environment) -- loud and
-    # non-zero, which is the whole point. What must NOT happen is a skip.
     assert r.returncode != 0, f"enabled tier with no codex CLI passed green:\n{out}"
     assert "error" in out.lower(), out
     assert "skipped" not in out, f"enabled tier skipped instead of failing:\n{out}"

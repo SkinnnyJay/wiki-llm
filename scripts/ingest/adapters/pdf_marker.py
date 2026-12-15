@@ -34,10 +34,6 @@ from ingest.adapters._venv_engine import (
 )
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
 MARKER_ENGINE = VenvEngine(
     venv_dir=".venv-marker",
     probe_module="marker",
@@ -82,18 +78,10 @@ def _deprecated_llm_cli_env(
     return env
 
 
-# ---------------------------------------------------------------------------
-# Dependency check
-# ---------------------------------------------------------------------------
-
 def pdf_marker_preflight() -> str | None:
     """Return an error message if .venv-marker is missing or marker-pdf absent."""
     return engine_preflight(MARKER_ENGINE)
 
-
-# ---------------------------------------------------------------------------
-# Conversion
-# ---------------------------------------------------------------------------
 
 def _marker_pdf_to_markdown(
     pdf_path: Path,
@@ -139,10 +127,6 @@ def _marker_pdf_to_markdown(
     return run_engine(MARKER_ENGINE, pdf_path, argv, env_extra=env_extra)
 
 
-# ---------------------------------------------------------------------------
-# CLI + Adapter
-# ---------------------------------------------------------------------------
-
 def _arg_parser() -> ArgumentParser:
     p = ArgumentParser(
         prog="llm-wiki ingest pdf-marker",
@@ -162,7 +146,6 @@ def _arg_parser() -> ArgumentParser:
         "--strip-existing-ocr", action="store_true",
         help="Remove existing OCR text and re-OCR with Surya (useful for bad embedded text)",
     )
-    # LLM enhancement (Marker v1.10+)
     p.add_argument(
         "--use-llm", action="store_true",
         help=(
@@ -233,7 +216,6 @@ class PdfMarkerAdapter(Adapter):
         if not path.is_file():
             raise SystemExit(f"Not a file: {path}")
 
-        # Resolve default LLM service: prefer claude if key is available
         llm_service = ns.llm_service
         if ns.use_llm and not llm_service:
             if ns.claude_api_key or os.environ.get("ANTHROPIC_API_KEY"):

@@ -13,7 +13,6 @@ def load_knowledge_tests(path: Path) -> list[dict[str, Any]]:
     if path.suffix.lower() in (".json",):
         data = json.loads(text)
     else:
-        # Minimal YAML: list of {id, contains} maps — prefer JSON for CI
         try:
             import yaml  # type: ignore
 
@@ -54,7 +53,6 @@ def run_knowledge_tests(vault: Path, tests: list[dict[str, Any]]) -> dict[str, A
             else:
                 body = p.read_text(encoding="utf-8", errors="replace")
         else:
-            # Search all wiki pages
             chunks = []
             wiki = vault / "wiki"
             if wiki.is_dir():

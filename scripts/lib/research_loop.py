@@ -64,12 +64,10 @@ def _run_task_ingest(
     return _post_ingest_quiet(vault, cfg, result.output_path, force_adapter)
 
 
-# Search adapters that support the `search_multi` fan-out, in priority order.
-# Each entry: (adapter_id, env_var_or_empty)
 _SEARCH_PROVIDERS: list[tuple[str, str]] = [
     ("brave", "BRAVE_SEARCH_API_KEY"),
     ("perplexity", "PERPLEXITY_API_KEY"),
-    ("hackernews", ""),   # no key needed; query maps to top-stories fetch
+    ("hackernews", ""),
 ]
 
 
@@ -158,7 +156,6 @@ def run_research_loop(
                         time.sleep(delay)
 
             elif source == "brave_search":
-                # Single Brave Search query → raw/
                 query = str(t.get("query") or "")
                 if not query:
                     print(f"task {tid}: brave_search requires 'query'", file=sys.stderr)
@@ -180,8 +177,6 @@ def run_research_loop(
                     exit_code = code
 
             elif source == "search_multi":
-                # Fan out the same query to ALL available search providers and save
-                # separate files — agents aggregate after all writes complete.
                 query = str(t.get("query") or "")
                 if not query:
                     print(f"task {tid}: search_multi requires 'query'", file=sys.stderr)
@@ -221,9 +216,6 @@ def run_research_loop(
                         out = f"{prefix}/hn_{slug}.md"
                         argv = ["--limit", str(min(count, 10)), "--out", out]
                     else:
-                        # An explicit providers: [...] list bypasses
-                        # _available_search_providers, so a typo here is the only
-                        # signal the user gets. Fail like an unknown source does.
                         print(f"  unknown provider {pid!r}", file=sys.stderr)
                         exit_code = 1
                         continue

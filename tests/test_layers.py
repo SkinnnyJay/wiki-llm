@@ -1,4 +1,3 @@
-# tests/test_layers.py
 import json
 import sys
 from pathlib import Path
@@ -36,14 +35,14 @@ def test_wake_up_shows_topics(tmp_path):
 def test_wake_up_shows_wiki_coverage(tmp_path):
     vault, cfg = _make_vault(tmp_path)
     out = build_wake_up(vault, cfg)
-    assert "✓" in out or "wiki/auth.md" in out  # auth has a wiki page
-    assert "⚠" in out or "no wiki" in out.lower()  # billing does not
+    assert "✓" in out or "wiki/auth.md" in out
+    assert "⚠" in out or "no wiki" in out.lower()
 
 def test_wake_up_handles_missing_log(tmp_path):
     vault, cfg = _make_vault(tmp_path)
     (vault / "wiki" / "log.md").unlink()
     out = build_wake_up(vault, cfg)
-    assert "TestBot" in out  # still works
+    assert "TestBot" in out
 
 def test_wake_up_handles_no_tags(tmp_path):
     vault, cfg = _make_vault(tmp_path)
@@ -71,5 +70,4 @@ def test_update_claude_md_replaces_existing_section(tmp_path):
 
 def test_update_claude_md_missing_file_is_noop(tmp_path):
     vault, cfg = _make_vault(tmp_path)
-    # No CLAUDE.md exists
-    update_claude_md(vault, cfg)  # should not raise
+    update_claude_md(vault, cfg)

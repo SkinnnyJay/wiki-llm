@@ -63,9 +63,6 @@ def run_lme_peers(
         cap = adapter.capabilities()
 
         if not h.ok:
-            # heavy_deps is static metadata: a peer does not become lightweight
-            # just because it was skipped. This previously hardcoded False, which
-            # scored a skipped heavy peer as if it had no dependency burden.
             ds = merge_dimension_scores(
                 peer_id,
                 cap,

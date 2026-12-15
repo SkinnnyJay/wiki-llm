@@ -32,9 +32,6 @@ from lib.paths import raw_destination
 from ingest.adapters._venv_engine import format_pages
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
-# ---------------------------------------------------------------------------
-# Dependency check
-# ---------------------------------------------------------------------------
 
 def pdf_markitdown_preflight() -> str | None:
     """Return an error message if markitdown or pdfminer is not installed."""
@@ -56,10 +53,6 @@ def pdf_markitdown_preflight() -> str | None:
         )
     return None
 
-
-# ---------------------------------------------------------------------------
-# Conversion
-# ---------------------------------------------------------------------------
 
 def _markitdown_pdf_to_markdown(
     pdf_path: Path,
@@ -83,8 +76,6 @@ def _markitdown_pdf_to_markdown(
     result = md.convert(str(pdf_path))
     text = result.text_content
 
-    # Estimate pages — MarkItDown does not expose a page count
-    # Use form-feed characters (common in pdfminer output) or fall back to 0
     pages = text.count("\f") or text.count("<!-- Page") or 0
 
     return text, pages
@@ -110,10 +101,6 @@ def _build_llm_client(llm_service: str | None, api_key: str | None) -> Any:
     return None
 
 
-# ---------------------------------------------------------------------------
-# CLI + Adapter
-# ---------------------------------------------------------------------------
-
 def _arg_parser() -> ArgumentParser:
     p = ArgumentParser(
         prog="llm-wiki ingest pdf-markitdown",
@@ -124,7 +111,6 @@ def _arg_parser() -> ArgumentParser:
     )
     p.add_argument("path", type=Path, help="Path to the PDF file")
     p.add_argument("--out", type=Path, help="Output path relative to raw/")
-    # LLM image descriptions (optional)
     p.add_argument(
         "--llm-service", default=None, choices=["openai", "anthropic"],
         help="LLM service for image descriptions in the PDF (optional)",

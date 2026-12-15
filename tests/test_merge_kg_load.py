@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from lib.knowledge_graph import get_kg_backend  # conftest puts scripts/ on sys.path
+from lib.knowledge_graph import get_kg_backend
 
 from benchmarks.merge_driver.claims import Claim
 from benchmarks.merge_driver.kg_load import load_claims
@@ -22,8 +22,6 @@ def test_loads_claims_as_triples(tmp_path: Path):
 
 
 def test_records_both_sides_of_a_contradiction(tmp_path: Path):
-    # The whole reason this step bypasses the CLI: fact_check_on_add would
-    # refuse the second fact and the conflict could never be detected.
     load_claims(tmp_path, CFG, [_c("GPT", "terminal_bench", "78.4"), _c("GPT", "terminal_bench", "87.4")])
     objects = {t["o"] for t in get_kg_backend(tmp_path, CFG).all_triples()}
     assert objects == {"78.4", "87.4"}

@@ -12,7 +12,6 @@ that layer when you want subscription auth.
 
 from __future__ import annotations
 
-# Env vars that steer the CLI toward API-key auth / API usage billing.
 ANTHROPIC_API_CREDENTIAL_ENV_VARS = (
     "ANTHROPIC_API_KEY",
     "ANTHROPIC_AUTH_TOKEN",

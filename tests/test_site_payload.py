@@ -77,8 +77,6 @@ def test_folder_labels_tolerates_a_bad_config_value(vault: Path) -> None:
 def test_every_meta_key_the_viewer_reads_is_emitted(vault: Path) -> None:
     """Catches the reverse drift: app.js reading a key nothing writes."""
     js = APP_JS.read_text(encoding="utf-8")
-    # `meta` is shadowed by a DOM element inside the ledger renderer, so ignore
-    # method calls (`meta.appendChild(...)`) and keep only property reads.
     read_keys = set(re.findall(r"\bmeta\.([A-Za-z_]\w*)(?![\w(])", js))
     emitted = set(wiki_data_meta(vault, DEFAULTS))
     missing = sorted(read_keys - emitted)

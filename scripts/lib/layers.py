@@ -28,7 +28,6 @@ def _load_recent_log(vault: Path, n: int = 3) -> list[str]:
     if not log.exists():
         return []
     lines = [line.strip() for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
-    # Find lines that look like log entries (start with - or *)
     entries = [line.lstrip("-* ").strip() for line in lines if line.startswith(("-", "*"))]
     return entries[-n:]
 
@@ -45,7 +44,6 @@ def wiki_page_for_tag(vault: Path, tag: str) -> str | None:
     return None
 
 
-# Back-compat private alias
 _wiki_page_for_tag = wiki_page_for_tag
 
 
@@ -68,7 +66,6 @@ def build_wake_up(vault: Path, cfg: dict[str, Any]) -> str:
     raw_count = len(list((vault / "raw").rglob("*.md"))) if (vault / "raw").exists() else 0
     wiki_count = len(list((vault / "wiki").rglob("*.md"))) if (vault / "wiki").exists() else 0
 
-    # Build topic list sorted by file count desc, top N
     topics_sorted = sorted(tags_index.items(), key=lambda kv: -len(kv[1]))[: max(1, l1_bullets)]
     overflow = max(0, len(tags_index) - l1_bullets)
 
@@ -95,7 +92,6 @@ def build_wake_up(vault: Path, cfg: dict[str, Any]) -> str:
         lines.append("Recent log: " + " · ".join(recent))
 
     blob = "\n".join(lines) + "\n"
-    # Soft trim if over budget (keep head lines)
     while _approx_tokens(blob) > max_tokens and len(lines) > 2:
         lines.pop()
         blob = "\n".join(lines) + "\n"
@@ -106,7 +102,7 @@ def update_claude_md(vault: Path, cfg: dict[str, Any]) -> None:
     """Refresh ## Memory Stack section in llm-wiki/CLAUDE.md."""
     claude_md = vault / "CLAUDE.md"
     if not claude_md.exists():
-        return  # non-standard layout, skip silently
+        return
 
     blob = build_wake_up(vault, cfg)
     section = (
@@ -118,7 +114,6 @@ def update_claude_md(vault: Path, cfg: dict[str, Any]) -> None:
     )
 
     text = claude_md.read_text(encoding="utf-8")
-    # Replace existing section
     pattern = re.compile(r"## Memory Stack\n.*?(?=\n## |\Z)", re.DOTALL)
     if pattern.search(text):
         new_text = pattern.sub(section.rstrip("\n"), text)

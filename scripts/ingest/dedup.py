@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-# Matches a YAML frontmatter block that contains ONLY llm_wiki_* keys
 _SOLO_LLM_BLOCK = re.compile(
     r"^---\n(?:llm_wiki_\S+:.*\n)+---\n?", re.MULTILINE
 )
@@ -31,17 +30,12 @@ def strip_llm_wiki_keys(body: str) -> str:
         ---
     → strips llm_wiki_security (+ its two indented children) and llm_wiki_tags.
     """
-    # Case 1: separate solo llm_wiki block (second --- block, only llm_wiki_* keys)
     body = _SOLO_LLM_BLOCK.sub("", body)
 
-    # Case 2: combined block — strip llm_wiki_* lines + indented continuation lines
     if body.startswith("---\n"):
         end = body.find("\n---", 3)
         if end != -1:
             fm_content = body[4:end]
-            # Remove any llm_wiki_* key and its indented continuation lines
-            # Pattern: line starting with llm_wiki_, followed by zero or more
-            # lines that start with whitespace (nested YAML values)
             cleaned = re.sub(
                 r"^llm_wiki_\w+:.*(?:\n[ \t]+.*)*\n?",
                 "",
@@ -51,7 +45,6 @@ def strip_llm_wiki_keys(body: str) -> str:
             if cleaned.strip():
                 body = "---\n" + cleaned.rstrip("\n") + "\n" + body[end:]
             else:
-                # All lines were llm_wiki_* — remove entire fm block
                 body = body[end + 4 :].lstrip("\n")
     return body
 

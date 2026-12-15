@@ -102,10 +102,7 @@ class MetricsRecorder:
         self._max_bytes = _max_file_size_bytes(
             metrics_config.get("max_file_size_mb", DEFAULT_MAX_FILE_SIZE_MB)
         )
-        # `enabled` gates *writes*. Disabling metrics must not also erase read
-        # access to history already collected -- `cmd_metrics` used to work around
-        # that by mutating the live config dict to force enabled=True before
-        # calling query/stats/report.
+        # `enabled` gates writes only; collected history stays readable.
         self._path = resolve_storage_path(vault, cfg, "metrics_db")
         if self._enabled:
             self._path.parent.mkdir(parents=True, exist_ok=True)

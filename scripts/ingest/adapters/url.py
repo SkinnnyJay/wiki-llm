@@ -54,8 +54,6 @@ class UrlAdapter(Adapter):
         if "html" in ct.lower():
             text = _strip_html(body)
             if not text.strip():
-                # web_playwright already guarded this; url wrote a header-only
-                # document and reported plain success.
                 degraded = "no text extracted after HTML strip (page may be empty or blocked)"
             md = f"# Source\n\nURL: {final_url}\n\n---\n\n{text}\n"
         else:

@@ -59,9 +59,6 @@ def test_a_failing_document_does_not_abort_the_run(tmp_path: Path):
 
 
 def test_transport_failure_leaves_no_claim_file_and_counts_as_failed(tmp_path: Path):
-    # A transport returning None (timeout, non-zero exit) must not be written
-    # as an empty claim file -- that would make resume skip the document
-    # permanently, silently discarding it forever.
     v = _vault(tmp_path, 3)
     out = tmp_path / "out"
 
@@ -85,7 +82,7 @@ def test_transport_failure_does_not_permanently_skip_the_document_on_resume(tmp_
     assert run1 == {"documents": 3, "claims": 0, "failed": 3, "skipped_existing": 0}
 
     run2 = extract_all(v, out, transport=_stub, workers=2)
-    assert run2["documents"] == 3          # nothing was skipped
+    assert run2["documents"] == 3
     assert run2["skipped_existing"] == 0
     assert run2["claims"] == 3
 
@@ -127,7 +124,7 @@ def test_load_all_folds_subjects_then_loads(tmp_path: Path):
     counts = load_all(tmp_path, claims_dir, cfg)
     assert counts["added"] == 2
     subjects = {t["s"] for t in get_kg_backend(tmp_path, cfg).all_triples()}
-    assert subjects == {"Anthropic"}     # folded, not two entities
+    assert subjects == {"Anthropic"}
 
 
 def test_main_stdout_is_a_single_parseable_json_object(tmp_path: Path, capsys):
@@ -146,7 +143,7 @@ def test_main_stdout_is_a_single_parseable_json_object(tmp_path: Path, capsys):
 
     assert rc == 0
     captured = capsys.readouterr()
-    parsed = json.loads(captured.out)  # Extra data raised here if printed twice
+    parsed = json.loads(captured.out)
     assert parsed["documents"] == 2
 
 
@@ -166,8 +163,5 @@ def test_main_with_load_kg_stdout_is_a_single_parseable_json_object(tmp_path: Pa
 
     assert rc == 0
     captured = capsys.readouterr()
-    parsed = json.loads(captured.out)  # Extra data raised here if printed twice
-    # Both stub documents produce the identical claim, so the dedupe in
-    # kg_load collapses them to one add -- this test is about the single
-    # JSON object on stdout, not the count itself.
+    parsed = json.loads(captured.out)
     assert parsed["added"] == 1

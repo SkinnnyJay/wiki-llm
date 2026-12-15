@@ -24,7 +24,7 @@ def _stub(rows):
 def test_prompt_forbids_multi_valued_predicates():
     p = build_prompt("body", source="raw/x.md", story_date="2026-07-31")
     assert "single-valued" in p.lower()
-    assert "terminal_bench_2_1" in p          # the good example
+    assert "terminal_bench_2_1" in p
     assert "raw/x.md" in p
     assert "2026-07-31" in p
 
@@ -44,7 +44,7 @@ def test_extracts_and_validates_claims(tmp_path: Path):
          "object": "82.7", "source_type": "vendor", "confidence": "stated",
          "quote": "Terminal Bench 2.1 82.7", "subject_ambiguous": False},
         {"subject": "DeepSeek V4 Flash 0731", "predicate": "mentions",
-         "object": "anything", "subject_ambiguous": False},   # must be dropped
+         "object": "anything", "subject_ambiguous": False},
     ]
     claims = extract_document(doc, vault, transport=_stub(rows))
     assert [c.predicate for c in claims] == ["terminal_bench_2_1"]
@@ -52,9 +52,6 @@ def test_extracts_and_validates_claims(tmp_path: Path):
 
 
 def test_returns_none_when_transport_fails(tmp_path: Path):
-    # None means the transport itself failed (timeout, non-zero exit) and is
-    # distinct from a genuine empty extraction -- the caller must not write a
-    # claim file for it.
     vault = tmp_path / "v"
     doc = vault / "raw" / "a.md"
     doc.parent.mkdir(parents=True)

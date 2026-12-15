@@ -14,9 +14,7 @@ REPO = Path(__file__).resolve().parent.parent
 INDEX = REPO / "docs" / "SLASH-COMMANDS.md"
 COMMANDS_DIR = REPO / "commands"
 
-# Names the index links that deliberately have no commands/<name>.md file.
 ALIAS_ROWS = {
-    # Documented in the index itself: use /llm-wiki:setup or load the skill.
     "wiki-setup",
 }
 

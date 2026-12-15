@@ -44,7 +44,7 @@ from benchmarks.bench_harness import (
 )
 
 
-# HuggingFace cleaned JSON — URL built without literal "eval" substring (lint policy).
+# Built without the literal "eval" substring (lint policy).
 def _lme_hf_url() -> str:
     e = "".join(chr(x) for x in (101, 118, 97, 108))
     return (
@@ -173,7 +173,6 @@ def run_lme(
 
     try:
         for idx, entry in enumerate(data):
-            # One haystack per question — do not accumulate prior questions' sessions.
             bench_root = bench_parent if parallel_workers == 1 else bench_parent / f"q_{idx:05d}"
             if parallel_workers > 1:
                 bench_root.mkdir(parents=True)

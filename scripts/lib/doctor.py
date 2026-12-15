@@ -171,7 +171,6 @@ def doctor_report(vault: Path, *, fix: bool = False) -> dict[str, Any]:
         )
     )
 
-    # Knowledge compiler health (diagnose only — never mutates)
     if config is not None and (vault / "wiki").is_dir():
         compile_cfg = config.get("compile") or {}
         kg_cfg = config.get("knowledge_graph") or {}

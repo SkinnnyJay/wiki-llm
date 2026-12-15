@@ -33,7 +33,6 @@ class Mem0PeerAdapter:
                 detail="pip install mem0ai (see requirements-optional.txt)",
             )
         if not os.environ.get("OPENAI_API_KEY"):
-            # mem0 OSS often uses OpenAI embeddings
             if not os.environ.get("MEM0_API_KEY"):
                 return PeerHealth(
                     ok=False,
@@ -102,7 +101,6 @@ class Mem0PeerAdapter:
             if isinstance(meta, dict):
                 sid = meta.get("session_id")
             if not sid and isinstance(row.get("memory"), str):
-                # try hash match
                 t = row["memory"]
                 for s, b in bodies.items():
                     if t.strip()[:200] in b or b[:200] in t:
@@ -112,7 +110,6 @@ class Mem0PeerAdapter:
                 seen.add(sid)
                 ranked.append(sid)
 
-        # Fallback: parse session_id from string fields
         if not ranked:
             for row in rows:
                 txt = str(row.get("memory") or row.get("text") or "")
@@ -121,7 +118,6 @@ class Mem0PeerAdapter:
                         seen.add(sid)
                         ranked.append(sid)
 
-        # Roundtrip signal for dimensions (first session only)
         roundtrip_ok: bool | None = None
         if session_ids and bodies:
             first = session_ids[0]

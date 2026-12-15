@@ -58,13 +58,12 @@ class FirecrawlAdapter(Adapter):
         p.add_argument("--out", type=Path)
         ns = p.parse_args(argv)
         validate_public_http_url(ns.url, context="ingest firecrawl")
-        # Preflight redirect chain with our SSRF policy. Firecrawl's cloud/CLI may
-        # still follow redirects independently — see docs/THREAT-MODEL.md residual.
+        # Preflight the redirect chain with our SSRF policy. Firecrawl may still follow
+        # redirects itself; see docs/THREAT-MODEL.md.
         try:
             safe_fetch(ns.url, context="ingest firecrawl (preflight)", max_bytes=1024)
         except Exception as e:
-            # NB: SystemExit derives from BaseException, so policy violations
-            # propagate past this handler on their own. Only network errors land here.
+            # SystemExit is a BaseException, so policy violations propagate past this handler.
             raise SystemExit(f"ingest firecrawl (preflight): {e}") from e
 
         prefer_cli = slice_.get("prefer_cli", True)
@@ -81,9 +80,6 @@ class FirecrawlAdapter(Adapter):
         if ns.out:
             rel = Path(ns.out)
         else:
-            # A fixed `firecrawl/page.md` meant every --out-less ingest overwrote
-            # the previous one, and post_ingest then re-pointed the dedup index at
-            # only the latest body. Slug the host like url/playwright do.
             slug = urlparse(ns.url).netloc.replace(":", "_") or "page"
             rel = Path("firecrawl") / f"{slug}.md"
 
@@ -113,7 +109,6 @@ class FirecrawlAdapter(Adapter):
         output = result.stdout.strip()
         if not output:
             raise SystemExit("firecrawl CLI returned empty output")
-        # CLI may write JSON; if so, extract markdown field
         if output.startswith("{"):
             try:
                 data = json.loads(output)
@@ -160,6 +155,4 @@ class FirecrawlAdapter(Adapter):
         markdown = (data.get("data") or {}).get("markdown")
         if markdown:
             return markdown, None
-        # Keep the payload (it is often the API's error object) but stop calling
-        # it a successful scrape.
         return json.dumps(data, indent=2), "firecrawl API returned no markdown field"

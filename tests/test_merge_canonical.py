@@ -42,7 +42,7 @@ def test_apply_aliases_rewrites_subjects_only():
     claims = [Claim(subject="anthropic", predicate="p", object="Anthropic", source="s")]
     out = apply_aliases(claims, {"anthropic": "Anthropic"})
     assert out[0].subject == "Anthropic"
-    assert out[0].object == "Anthropic"     # objects are untouched
+    assert out[0].object == "Anthropic"
 
 
 def test_apply_aliases_leaves_unknown_subjects_alone():
@@ -52,16 +52,13 @@ def test_apply_aliases_leaves_unknown_subjects_alone():
 
 def test_canonical_form_tiebreak_is_alphabetical():
     """When two spellings of the same word have equal frequency, alphabetically first wins."""
-    # Both "GPT-5" and "gpt-5" normalize to the same key and have equal count
     claims = [_c("GPT-5"), _c("gpt-5")]
     aliases = fold_subjects(claims)
-    # "GPT-5" < "gpt-5" alphabetically, so GPT-5 should be canonical
     assert aliases["gpt-5"] == "GPT-5"
     assert aliases["GPT-5"] == "GPT-5"
 
 
 def test_separator_variants_fold_together():
-    # -, _, and / are all separator punctuation, not part of a version token.
     subs = ["DeepSeek V4 Flash 0731", "DeepSeek-V4-Flash-0731", "DeepSeek_V4_Flash_0731",
             "DeepSeek/V4/Flash/0731"]
     aliases = fold_subjects([_c(s) for s in subs])
@@ -97,7 +94,6 @@ def _o(object_: str) -> Claim:
 
 
 def test_object_spelling_variants_fold_together():
-    # Same casefold+separator key as subjects: differ only by hyphen vs space.
     objs = ["open weights", "open-weights"]
     aliases = fold_objects([_o(o) for o in objs])
     assert len({aliases[o] for o in objs}) == 1
@@ -112,7 +108,7 @@ def test_apply_object_aliases_rewrites_objects_only():
     claims = [Claim(subject="open-weights", predicate="p", object="open-weights", source="s")]
     out = apply_object_aliases(claims, {"open-weights": "open weights"})
     assert out[0].object == "open weights"
-    assert out[0].subject == "open-weights"     # subjects are untouched
+    assert out[0].subject == "open-weights"
 
 
 def test_apply_object_aliases_leaves_unknown_objects_alone():

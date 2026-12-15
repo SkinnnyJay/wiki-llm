@@ -1,4 +1,3 @@
-# tests/test_adapters.py
 """Offline-safe smoke tests for every ingest adapter (id/label, setup_checks, clean exits)."""
 
 from __future__ import annotations

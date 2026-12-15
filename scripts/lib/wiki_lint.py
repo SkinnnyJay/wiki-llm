@@ -77,7 +77,7 @@ def lint_vault(
         check_schema = bool(compile_cfg.get("schema_required", False))
     require_sources = bool(compile_cfg.get("require_sources", check_schema))
     require_updated = bool(compile_cfg.get("require_updated", False))
-    # None = full vault; empty list = surgical scope with zero pages (do not fall through)
+    # None = full vault; an empty list is a surgical scope with zero pages.
     page_allow: set[str] | None = (
         None if only_pages is None else {p.replace("\\", "/") for p in only_pages}
     )
@@ -173,9 +173,6 @@ def lint_vault(
 
     extract_claims = bool(compile_cfg.get("extract_claims", True))
     fail_uncited = bool(compile_cfg.get("fail_on_uncited_claims", False))
-    # fail_on_uncited_claims is enforceable on its own: extraction runs for the
-    # check even when extract_claims is off, but writing outputs/claims.json
-    # stays gated on extract_claims.
     if extract_claims or fail_uncited:
         from lib.claims import (
             extract_vault_claims,

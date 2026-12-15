@@ -36,7 +36,7 @@ def test_unknown_provider_is_a_nonzero_exit(tmp_path: Path, capsys) -> None:
             "run": True,
             "source": "search_multi",
             "query": "widgets",
-            "providers": ["hackernewz"],  # typo
+            "providers": ["hackernewz"],
         },
     )
 

@@ -58,9 +58,7 @@ from cli.arguments import (
 )
 
 VIEWER_KIND = "viewer"
-#: Legacy artefacts from the two-file scheme (a PID record plus a separate
-#: identity token). Both lived inside wiki/.og/, which `teardown` deletes, so a
-#: rebuild could orphan a running server. Kept only to detect and clean them up.
+#: Legacy viewer state files, kept only to detect and clean them up.
 LEGACY_VIEWER_FILES = (".viewer-http.pid", ".viewer-http.identity")
 
 
@@ -391,8 +389,7 @@ def cmd_teardown(args: argparse.Namespace) -> int:
         if options.dry_run:
             print(f"Would remove {og}")
         else:
-            # Stop the viewer first: it serves this directory, and its record used
-            # to live inside it, so removing the tree orphaned a running process.
+            # Stop the viewer before removing the directory it serves.
             if bgsvc.read_record(vault, VIEWER_KIND) is not None:
                 cmd_stop_viewer_http(vault)
             shutil.rmtree(og, ignore_errors=True)
@@ -493,7 +490,7 @@ def _serve_viewer_http(og_dir: Path, port: int, *, background: bool, open_browse
                 ),
             )
         except OSError as e:
-            # An unrecorded child is unmanageable — do not leave it running.
+            # An unrecorded child is unmanageable; do not leave it running.
             proc.terminate()
             print(f"Could not record the viewer process, stopped it: {e}", file=sys.stderr)
             return 1
@@ -542,8 +539,6 @@ def cmd_build_site(args: argparse.Namespace) -> int:
         return 2
     cfg = load_config(vault)
     if (cfg.get("viewer") or {}).get("og_base_url"):
-        # The value used to fill an `og` block on every node that nothing read.
-        # Say so rather than silently ignoring a configured key.
         print(
             "Note: viewer.og_base_url is set but the static viewer does not emit "
             "Open Graph metadata; the value is unused.",
@@ -723,7 +718,6 @@ def cmd_knowledge_test(args: argparse.Namespace) -> int:
     vault = resolve_vault(override=options.vault)
     path = Path(options.file or "")
     if not path.is_file():
-        # default fixture path under vault or plugin examples
         candidates = [
             vault / "knowledge-tests.json",
             vault / "outputs" / "knowledge-tests.json",
@@ -936,14 +930,9 @@ def _set_integration_key(env_var: str, key_value: str) -> None:
     data = _read_claude_settings()
     _settings_env(data)[env_var] = key_value
     _write_claude_settings(data)
-    # Also export for current process so subsequent checks pass
     os.environ[env_var] = key_value
 
 
-# Adapter metadata is owned by the adapter classes (Adapter.META). These two
-# dicts used to be a hand-maintained shadow copy of the same facts and had already
-# drifted: `pdf` declared ANTHROPIC_API_KEY but was missing here, so
-# `integrations set-key pdf` returned 1; `playwright` had a hint but no env entry.
 def _integration_env(adapter_id: str) -> str | None:
     """Env var this adapter reads, or None when it needs no key."""
     cls = adapter_map().get(adapter_id)
@@ -1008,7 +997,6 @@ def cmd_integrations(args: argparse.Namespace) -> int:
         except ValueError as exc:
             print(f"Refusing to replace Claude settings: {exc}", file=sys.stderr)
             return 1
-        # Also enable in config.json
         cfg.setdefault("integrations", {}).setdefault(adapter_id, {})["enabled"] = True
         save_config(vault, cfg)
         print(f"Set {env_var} in ~/.claude/settings.json and enabled {adapter_id} in config.json.")

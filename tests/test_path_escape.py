@@ -45,7 +45,6 @@ def test_resolve_under_allows_inside(vault: Path, rel: str | Path) -> None:
     ],
 )
 def test_resolve_under_rejects_escape(vault: Path, rel: str, tmp_path: Path) -> None:
-    # Ensure escape target exists next to vault parent
     assert (tmp_path / "secret.txt").is_file() or True
     p = resolve_under(vault, rel)
     assert p is None
@@ -62,7 +61,6 @@ def test_grep_find_related_rejects_escape(vault: Path, tmp_path: Path) -> None:
 
     (tmp_path / "secret.txt").write_text("password leak material here\n", encoding="utf-8")
     backend = GrepSearchBackend(vault)
-    # Would previously read parent files via vault / "../secret.txt"
     assert backend.find_related("../secret.txt") == []
     assert backend.find_related("wiki/../../secret.txt") == []
 
@@ -71,7 +69,6 @@ def _patch_mcp_vault(monkeypatch: pytest.MonkeyPatch, vault: Path, cfg: dict) ->
     """Point MCP runtime at a test vault (state lives in mcp.ctx)."""
     from mcp import ctx
 
-    # mcp.ctx is the single owner; mcp_server only proxies reads now.
     monkeypatch.setattr(ctx, "_vault", vault)
     monkeypatch.setattr(ctx, "_cfg", cfg)
 

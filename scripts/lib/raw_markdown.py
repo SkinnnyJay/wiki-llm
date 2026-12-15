@@ -39,7 +39,6 @@ def validate_raw_markdown(text: str) -> list[str]:
         if len(line) > max_line:
             issues.append(f"line {i} exceeds {max_line} characters")
 
-    # Odd lone carriage returns (mixed line endings) — warning-style
     if "\r\n" in text and "\r" in text.replace("\r\n", ""):
         issues.append("mixed line endings (CRLF with stray CR)")
 
@@ -49,7 +48,6 @@ def validate_raw_markdown(text: str) -> list[str]:
 def autofix_raw_markdown(text: str) -> tuple[str, list[str]]:
     """Apply safe deterministic fixes; return (new_text, descriptions)."""
     applied: list[str] = []
-    # Normalize line endings to \n
     if "\r\n" in text:
         text = text.replace("\r\n", "\n")
         applied.append("normalized CRLF to LF")

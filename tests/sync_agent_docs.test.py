@@ -1,4 +1,3 @@
-# tests/sync_agent_docs.test.py
 """Agent doc sync verification (plugin repo)."""
 
 from __future__ import annotations
@@ -58,7 +57,6 @@ def test_sync_then_verify_round_trip(tmp_path: Path) -> None:
     assert verify_agent_docs(tmp_path, quiet=True) == 1
     assert sync_agent_docs(tmp_path) == 0
     assert verify_agent_docs(tmp_path, quiet=True) == 0
-    # Syncing again changes nothing.
     generated = (tmp_path / "AGENTS.md", tmp_path / "CLAUDE.md", tmp_path / "rules/llm-wiki.mdc")
     before = [p.read_bytes() for p in generated]
     assert sync_agent_docs(tmp_path) == 0

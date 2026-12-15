@@ -21,8 +21,6 @@ from lib.config_loader import load_config
 from lib.mcp_cli import cli_exit_if_mcp_disabled
 from lib.paths import plugin_root, resolve_vault
 
-# ── MCP server ───────────────────────────────────────────────────────────────
-
 DEFAULT_MCP_HTTP_PORT = 8891
 MCP_CONNECT_TIMEOUT_SECONDS = 0.35
 MCP_PROCESS_TERMINATE_TIMEOUT_SECONDS = 5.0
@@ -120,7 +118,6 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
         if sys.platform == "win32":
             import msvcrt
 
-            # Exclusive lock for the whole file (blocking).
             while True:
                 try:
                     lock_fd.seek(0)
@@ -132,7 +129,6 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
             import fcntl
 
             fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX)
-        # Another concurrent `mcp start` may have finished while we waited.
         state = bgsvc.resolve_state(vault, MCP_KIND, host=host, port=port)
         decided = _report_mcp_state(state, url)
         if decided is not None:
@@ -167,7 +163,6 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
             "stderr": subprocess.STDOUT,
         }
         if sys.platform == "win32":
-            # Background process without a console; child keeps inherited log fd.
             popen_kw["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(
                 subprocess, "DETACHED_PROCESS", 0
             )

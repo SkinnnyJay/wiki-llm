@@ -1,4 +1,3 @@
-# tests/url_safety.test.py
 """URL validation for ingest (scheme + SSRF guards)."""
 
 from __future__ import annotations

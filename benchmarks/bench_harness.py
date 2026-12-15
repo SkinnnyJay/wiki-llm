@@ -10,8 +10,6 @@ import re
 import select
 import signal
 import subprocess
-
-# Repo scripts on path when run as python -m or from llm_wiki
 import sys
 import threading
 import time
@@ -662,7 +660,6 @@ def compute_rerank_confidence(
     )
     end = min(len(paths), head_n + max(0, int(lookback)))
     if end <= head_n:
-        # No tail window: same as old branch — run LLM only when head is weak.
         return 0.0 if max_h < float(min_head_lex) else 1.0
     max_t = max(
         lexical_overlap_score_path(question, vault, p, max_chars=max_chars)
@@ -745,7 +742,6 @@ def rerank_paths_lexical(
         low = body.lower()
         words_in = {w for w in re.findall(r"\w+", low, flags=re.UNICODE) if len(w) > 2}
         overlap = len(q_words & words_in)
-        # Extra weight when a query term appears as substring (handles stems / variants)
         substr_hits = sum(1 for w in q_words if w in low)
         score = float(overlap) * 3.0 + float(substr_hits) * 0.15
         scored.append((score, orig_i, rel))
@@ -809,7 +805,6 @@ def _strip_rerank_model_output(text: str) -> str:
     t = (text or "").strip()
     if not t:
         return t
-    # Codex CLI JSONL mode: extract agent_message
     if t.startswith("{"):
         for line in t.splitlines():
             line = line.strip()
@@ -819,7 +814,6 @@ def _strip_rerank_model_output(text: str) -> str:
                     return (msg.get("msg", {}).get("message", "") or "").strip()
                 except (json.JSONDecodeError, AttributeError):
                     pass
-    # Codex CLI human-readable: lines start with [timestamp]
     if t.startswith("["):
         answer_lines: list[str] = []
         in_answer = False
@@ -838,7 +832,6 @@ def _strip_rerank_model_output(text: str) -> str:
                 answer_lines.append(stripped)
         if answer_lines:
             t = "\n".join(answer_lines).strip()
-    # Markdown code fences
     if t.startswith("```"):
         lines = t.split("\n")
         if lines and lines[0].startswith("```"):
@@ -846,7 +839,6 @@ def _strip_rerank_model_output(text: str) -> str:
         if lines and lines[-1].strip() == "```":
             lines = lines[:-1]
         t = "\n".join(lines).strip()
-    # Leading labels
     for prefix in ("answer:", "indices:", "documents:"):
         if t.lower().startswith(prefix):
             t = t.split(":", 1)[-1].strip()
@@ -1062,7 +1054,6 @@ def _claude_stream_json_collect_text(lines: list[str]) -> str:
                 c = m.get("content")
                 if isinstance(c, str) and c.strip():
                     chunks.append(c.strip())
-        # Some builds nest text under result / delta
         for key in ("text", "result", "content"):
             v = d.get(key)
             if isinstance(v, str) and v.strip() and len(v) < 50000:
@@ -1112,7 +1103,6 @@ class _ClaudeStreamWorker:
         # ``select`` on pipes is not portable on Windows; use one-shot CLI there.
         if sys.platform == "win32":
             return self._oneshot(prompt, timeout_s)
-        # Prefer persistent stream-json when the process is healthy
         if self._proc is None or self._proc.poll() is not None:
             self._spawn_stream()
         if self._proc is not None and self._proc.stdin and self._proc.stdout:
@@ -1139,7 +1129,6 @@ class _ClaudeStreamWorker:
                 out_lines.append(ln.rstrip("\n"))
                 text = _claude_stream_json_collect_text(out_lines)
                 if text and re.search(r"\b\d+\b", text):
-                    # Heuristic: model returned something with digits (indices)
                     return text
                 if len(out_lines) > 8000:
                     break
@@ -1413,12 +1402,9 @@ def rerank_paths_llm(
             original_weight=float(fuse_original_weight),
         )
 
-    # Session dedup: merge paths belonging to the same session into one document block
-    # so the LLM ranks sessions, not individual paths. After LLM returns indices,
-    # expand back to the original path ordering.
     if session_dedup and path_to_sid:
         seen_sids: dict[str, int] = {}
-        session_blocks: list[tuple[str, list[str]]] = []  # (merged_text, [paths])
+        session_blocks: list[tuple[str, list[str]]] = []
         for rel in paths[:n]:
             sid = path_to_sid.get(rel.replace("\\", "/"), rel)
             p = vault / rel
@@ -1463,7 +1449,6 @@ def rerank_paths_llm(
             picked = _parse_rerank_doc_indices(raw_text, n_dedup, max_picks=max_picks)
             return _expand_dedup(picked) if picked else None
 
-        # Dispatch with dedup expansion
         if invoke == "anthropic_api":
             payload = json.dumps(
                 {"model": model, "max_tokens": 256,
@@ -1520,7 +1505,6 @@ def rerank_paths_llm(
                 raw_out = _strip_rerank_model_output((proc.stderr or "").strip())
         return _maybe_fuse(_dispatch_dedup(raw_out or ""))
 
-    # Standard path-level reranking (no session dedup)
     blocks: list[str] = []
     for i, rel in enumerate(paths[:n]):
         p = vault / rel

@@ -25,7 +25,6 @@ def test_prefers_longest_article_block_not_first():
 
 
 def test_ignores_tiny_article_blocks():
-    # Under the 500-char floor, keep the whole page rather than a stub.
     html = "<html><body><article>tiny</article><p>" + ("Body text. " * 80) + "</p></body></html>"
     text = extract_article_text(html)
     assert "Body text." in text

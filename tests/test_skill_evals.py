@@ -1,4 +1,3 @@
-# tests/test_skill_evals.py
 """Agent skill smoke tests via **Claude Code** CLI (`claude -p`). Gated: ``RUN_CLAUDE_TESTS=1``.
 
 One **named test per skill** (e.g. ``test_claude_skill_wiki_query``) so pass/fail is obvious in

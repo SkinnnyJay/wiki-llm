@@ -80,15 +80,13 @@ logging.basicConfig(
 )
 logger = logging.getLogger("llm_wiki_mcp")
 
-# Advertise the current stable protocol while retaining the prior version for
-# clients that only negotiate that revision. Do not advertise unreleased dates.
 MCP_PROTOCOL_VERSION = "2025-11-25"
 MCP_LEGACY_PROTOCOL_VERSION = "2024-11-05"
 MCP_SUPPORTED_PROTOCOL_VERSIONS = frozenset(
     {MCP_PROTOCOL_VERSION, MCP_LEGACY_PROTOCOL_VERSION}
 )
 
-# Reject absurdly large JSON-RPC lines (DoS / accidental paste) — stdio transport.
+# Reject oversized JSON-RPC lines on the stdio transport.
 _MAX_JSON_RPC_LINE_BYTES = 32 * 1024 * 1024
 
 
@@ -125,12 +123,8 @@ def _parse_args() -> argparse.Namespace:
     return args
 
 
-# ``mcp.ctx`` is the single owner of runtime state. This module used to keep a
-# writable *copy* of the five globals plus bidirectional sync helpers, and
-# ``_sync_aliases_to_ctx()`` ran at dispatch time without holding ``state_lock``.
-# Under the threaded SSE server that let a request thread write a pre-configure
-# snapshot back over a ``wiki_configure`` that had already committed and returned
-# success. Reads are still proxied for compatibility; writes are gone.
+# mcp.ctx is the only owner of runtime state. These are read-only proxies: writing a copy back
+# can overwrite a concurrent wiki_configure.
 _MIRRORED_STATE = ("_vault", "_cfg", "_metrics", "_search", "_kg")
 
 
@@ -226,8 +220,6 @@ def _prepare_tool_arguments(
     for req in schema.get("required") or []:
         if req not in filtered:
             return filtered, f"Missing required argument: {req}"
-    # Enum constraints live on the schema (and now reach MCP clients via
-    # tools/list) instead of being restated as name-keyed branches here.
     for prop, spec in (schema.get("properties") or {}).items():
         allowed = spec.get("enum") if isinstance(spec, dict) else None
         if not allowed or prop not in filtered:

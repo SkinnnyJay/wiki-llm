@@ -59,7 +59,7 @@ def engine_python(engine: VenvEngine) -> Path | None:
 def engine_env(engine: VenvEngine, extra: dict[str, str] | None = None) -> dict[str, str]:
     """Caller env (so API keys pass through) plus engine-specific defaults."""
     env = os.environ.copy()
-    # Prevents an MPS index-out-of-bounds crash on macOS for large/high-res scans.
+    # Prevents an MPS index-out-of-bounds crash on macOS for large scans.
     env.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
     for k, v in engine.env_overrides.items():
         env.setdefault(k, v)
@@ -134,8 +134,6 @@ def run_engine(
             raise SystemExit(f"{engine.display_name} conversion failed (exit {result.returncode})")
         text = tmp.read_text(encoding="utf-8", errors="replace")
         if not text.strip():
-            # A worker exiting 0 with no output used to yield a zero-byte raw
-            # document reported as success.
             raise SystemExit(f"{engine.display_name} produced no output for {pdf.name}")
         return text, parse_pages(result.stderr)
     finally:

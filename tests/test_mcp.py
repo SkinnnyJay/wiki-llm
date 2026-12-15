@@ -1,4 +1,3 @@
-# tests/test_mcp.py
 """Tests for MCP server, search backends, and knowledge graph."""
 from __future__ import annotations
 
@@ -42,10 +41,6 @@ def vault(tmp_path):
     (v / "CLAUDE.md").write_text("# Vault rules\n")
     return v
 
-
-# ---------------------------------------------------------------------------
-# FTS5 Search Backend
-# ---------------------------------------------------------------------------
 
 class TestFTS5Search:
     def test_reindex_and_search(self, vault):
@@ -109,10 +104,6 @@ class TestFTS5Search:
         assert isinstance(related, list)
 
 
-# ---------------------------------------------------------------------------
-# Grep Search Backend
-# ---------------------------------------------------------------------------
-
 class TestGrepSearch:
     def test_search_re(self, vault):
         sys.path.insert(0, str(SCRIPTS))
@@ -150,11 +141,6 @@ class TestGrepSearch:
         assert backend.index_status()["backend"] == "grep"
 
 
-# ---------------------------------------------------------------------------
-# raw/ validation (shared lib — CLI + MCP)
-# ---------------------------------------------------------------------------
-
-
 class TestRawValidate:
     def test_validate_ok(self, vault):
         sys.path.insert(0, str(SCRIPTS))
@@ -179,11 +165,6 @@ class TestRawValidate:
         r = validate_raw_file_result(vault, cfg, "bad.md", autofix=False)
         assert r["valid"] is False
         assert r.get("issues")
-
-
-# ---------------------------------------------------------------------------
-# Search backend factory (get_search_backend)
-# ---------------------------------------------------------------------------
 
 
 class TestGetSearchBackend:
@@ -246,10 +227,6 @@ class TestGetSearchBackend:
         backend = get_search_backend(vault, cfg)
         assert backend.index_status()["backend"] == "fts5"
 
-
-# ---------------------------------------------------------------------------
-# JSON Knowledge Graph
-# ---------------------------------------------------------------------------
 
 class TestJSONKnowledgeGraph:
     def test_add_and_query(self, vault):
@@ -355,10 +332,6 @@ class TestSQLiteKnowledgeGraph:
         assert result["added"] > 0
 
 
-# ---------------------------------------------------------------------------
-# MCP Server JSON-RPC
-# ---------------------------------------------------------------------------
-
 class TestMCPServer:
     def _call(self, vault, method, params=None):
         req = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}
@@ -386,7 +359,6 @@ class TestMCPServer:
         assert "wiki_wake_up" in names
         assert "wiki_search" in names
         assert "wiki_kg_query" in names
-        # Safer defaults: benchmark + ingest tools off unless opted in
         assert "wiki_benchmark_run" not in names
         assert "wiki_ingest" not in names
         assert "wiki_metrics_stats" in names
@@ -895,10 +867,6 @@ class TestMCPHardening:
         raise AssertionError("Expected 401 from MCP HTTP without token")
 
 
-# ---------------------------------------------------------------------------
-# FTS5 SQLite PRAGMAs and config
-# ---------------------------------------------------------------------------
-
 class TestFTS5Pragmas:
     def test_default_wal_journal(self, vault):
         sys.path.insert(0, str(SCRIPTS))
@@ -923,7 +891,7 @@ class TestFTS5Pragmas:
         backend = FTS5SearchBackend(vault, cfg)
         with backend._conn() as conn:
             assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
-            assert conn.execute("PRAGMA synchronous").fetchone()[0] == 2  # FULL=2
+            assert conn.execute("PRAGMA synchronous").fetchone()[0] == 2
             assert conn.execute("PRAGMA cache_size").fetchone()[0] == -4096
             assert conn.execute("PRAGMA busy_timeout").fetchone()[0] == 2000
 
@@ -948,10 +916,6 @@ class TestFTS5Pragmas:
         backend = FTS5SearchBackend(vault, cfg)
         assert backend._db_path == abs_path
 
-
-# ---------------------------------------------------------------------------
-# Metrics
-# ---------------------------------------------------------------------------
 
 class TestMetrics:
     def test_disabled_noop(self, vault):
@@ -1044,10 +1008,6 @@ class TestMetrics:
         assert isinstance(recorder.stats(), dict)
 
 
-# ---------------------------------------------------------------------------
-# Metrics report / summary
-# ---------------------------------------------------------------------------
-
 class TestMetricsReport:
     def test_build_metrics_summary_json_structure(self, vault):
         sys.path.insert(0, str(SCRIPTS))
@@ -1088,10 +1048,6 @@ class TestMetricsReport:
         assert "METRICS_DATA" in text or "search.query_ms" in text
         assert "Chart" in text or "chart" in text
 
-
-# ---------------------------------------------------------------------------
-# Knowledge Graph config
-# ---------------------------------------------------------------------------
 
 class TestKGConfig:
     def test_custom_kg_path(self, vault):

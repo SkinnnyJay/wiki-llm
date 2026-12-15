@@ -28,7 +28,6 @@ def _build_config(args: argparse.Namespace) -> dict:
         "disable_image_extraction": True,
     }
     if args.max_pages is not None:
-        # ConfigParser.generate_config_dict() calls parse_range_str() which expects a string
         cfg["page_range"] = f"0-{args.max_pages - 1}"
     if args.strip_existing_ocr:
         cfg["strip_existing_ocr"] = True
@@ -87,7 +86,6 @@ def main() -> int:
     p.add_argument("--no-force-ocr", action="store_true")
     p.add_argument("--strip-existing-ocr", action="store_true",
                    help="Remove existing OCR text and re-OCR with Surya")
-    # LLM enhancement
     p.add_argument("--use-llm", action="store_true",
                    help="Use an LLM to improve accuracy (merges tables, fixes inline math, etc.)")
     p.add_argument("--llm-service", default=None,
@@ -108,7 +106,6 @@ def main() -> int:
     rendered = converter(str(args.pdf_path))
     text, _, _ = text_from_rendered(rendered)
 
-    # Use metadata page count when available, fall back to header heuristic
     pages = 0
     if hasattr(rendered, "metadata") and rendered.metadata:
         meta = rendered.metadata
@@ -117,7 +114,6 @@ def main() -> int:
             if page_stats:
                 pages = len(page_stats)
     if pages == 0:
-        # Heuristic fallback; 0 here means "could not determine", not "no pages".
         pages = text.count("\n## ") or args.max_pages or 0
 
     if args.out:

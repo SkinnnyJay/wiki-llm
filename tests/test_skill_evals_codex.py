@@ -1,4 +1,3 @@
-# tests/test_skill_evals_codex.py
 """Optional **Codex** CLI mirror — one named test per skill; failures logged to
 ``.tmp/logs/skills_evals.md``.
 

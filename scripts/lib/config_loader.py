@@ -18,8 +18,6 @@ DEFAULTS: dict[str, Any] = {
     "viewer": {
         "enabled": True,
         "port": 8765,
-        # Optional display names for wiki/ subdirectories, consumed by the viewer
-        # sidebar (templates/site/app.js). Empty means "derive from the folder name".
         "folder_labels": {},
         "og_base_url": "",
         "open_file_scheme": "file",
@@ -53,9 +51,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "ingestion_security": {
         "enabled": True,
-        # Fail closed on suspected prompt injection. The scaffolded template
-        # already shipped True; leaving DEFAULTS False meant the security posture
-        # flipped based on how the vault happened to be created.
+        # Fail closed on suspected prompt injection.
         "block_on_suspected": True,
         "log_to_raw_frontmatter": True,
         "llm_triage": False,
@@ -70,7 +66,6 @@ DEFAULTS: dict[str, Any] = {
         "block_on_duplicate": False,
     },
     "ingestion": {
-        # Maximum response body accepted by the built-in URL ingest adapter.
         "max_download_bytes": 32 * 1024 * 1024,
     },
     "layers": {
@@ -90,18 +85,11 @@ DEFAULTS: dict[str, Any] = {
             "on_ingest": True,
             "on_research_loop": True,
             "timeout_seconds": 30,
-            # Read by lib.hooks; absent from DEFAULTS until now, so a vault that
-            # predated the template could never have it repaired by doctor --fix.
             "allow_arbitrary_command": False,
         }
     },
     "pdf": {
-        # "pdf" = Claude Vision (best quality, ~$0.02/page, requires ANTHROPIC_API_KEY)
-        # "pdf-marker" = Marker/Surya OCR (free, local, requires .venv-marker)
         "default_adapter": "pdf",
-        # If estimated Vision cost exceeds this, auto-fallback to pdf-marker with a warning.
-        # Set to null to always use Vision regardless of cost. Default matches the
-        # scaffolded template: an uncapped paid API is a poor default.
         "max_cost_usd": 1.0,
     },
     "mcp": {
@@ -111,32 +99,23 @@ DEFAULTS: dict[str, Any] = {
         "host": "127.0.0.1",
         "search_backend": "fts5",
         "hybrid_rrf_k": 60,
-        # Tool surface: full (default) | read_only | custom (use tools_allowlist; empty allowlist = read_only)
         "tools_mode": "full",
         "tools_allowlist": [],
-        # 0 = unlimited JSON response size
         "max_response_chars": 500000,
-        # 0 = no truncation of wiki_read_page body (still subject to max_response_chars on output)
         "read_page_max_chars": 0,
         # Empty allowlist: deny mcp.*/security.*/storage.*/hooks.* and path-bearing keys
         "configure_allowlist": [],
         "benchmark_tool_enabled": False,
         "ingest_enabled": False,
-        # Allow wiki_compile / wiki_lint over MCP (writes reports + optional KG/site)
         "compile_enabled": False,
-        # When compile_enabled, allow wiki_compile to rebuild the static viewer
         "compile_allow_site": False,
-        # Allow wiki_ingest local-path adapters (file/pdf-*/convo); default off — host path read
+        # Allow wiki_ingest local-path adapters (file/pdf-*/convo); default off: host path read
         "allow_local_file_ingest": False,
-        # Allow wiki_ingest force_security=true (default off)
         "allow_force_security": False,
-        # HTTP MCP: refuse non-loopback bind when true; set false only with firewall/TLS/proxy
         "sse_require_loopback": True,
-        # If non-empty, HTTP MCP requires Authorization: Bearer <token> or X-LLM-Wiki-Token
         "sse_token": "",
         # Allow empty sse_token on non-loopback (insecure; default false)
         "sse_allow_empty_token": False,
-        # Cache TTL for raw/wiki *.md counts in wiki_status (seconds)
         "status_file_count_ttl_seconds": 45,
     },
     "knowledge_graph": {
@@ -145,21 +124,17 @@ DEFAULTS: dict[str, Any] = {
         "auto_update_on_ingest": True,
         "entity_detection": True,
         "fact_check_on_add": True,
-        # alias → canonical entity label (case-insensitive match)
         "aliases": {},
-        # Non-empty list: only these predicates (+ builtins unless ontology_strict)
         "allowed_predicates": [],
         "ontology_strict": False,
     },
     "compile": {
-        # Knowledge CI: provenance schema + lint gates for llm-wiki compile/lint
         "schema_required": False,
         "require_sources": False,
         "require_updated": False,
         "fail_on_kg_conflicts": True,
         "extract_claims": True,
         "fail_on_uncited_claims": False,
-        # Write draft claim stubs under outputs/stubs/ (never wiki/)
         "auto_stubs": False,
     },
     "memory": {

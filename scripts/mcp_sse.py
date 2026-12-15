@@ -251,7 +251,7 @@ def run_sse_server(
                     "error": {"code": -32000, "message": "Server error — see logs"},
                 }
             if response is None:
-                # JSON-RPC notifications: no response body (MCP cancel / initialized).
+                # JSON-RPC notifications get no response body.
                 self.send_response(204)
                 self.end_headers()
                 return

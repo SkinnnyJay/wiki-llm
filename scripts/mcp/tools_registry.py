@@ -52,7 +52,6 @@ from mcp.tools_write import (
 )
 
 TOOLS: dict[str, dict[str, Any]] = {
-    # -- Read --
     "wiki_wake_up": {
         "description": "Load L0+L1 context blob — persona, topics, recent activity. Call this on session start.",
         "input_schema": {"type": "object", "properties": {}},
@@ -269,7 +268,6 @@ TOOLS: dict[str, dict[str, Any]] = {
         "handler": tool_wiki_agent_diary_append,
         "mutates": True,
     },
-    # -- Write --
     "wiki_ingest": {
         "gate": "ingest_enabled",
         "description": "Trigger an ingest adapter (url, file, pdf, youtube, etc.) and run post-ingest pipeline (CLI parity).",
@@ -602,10 +600,6 @@ TOOLS: dict[str, dict[str, Any]] = {
     },
 }
 
-#: Derived from TOOLS so it cannot drift. It used to be a hand-written list of 26
-#: names over the same key space: a new mutating tool simply absent from it was
-#: indistinguishable from one correctly classified, and the failure mode is a
-#: write tool exposed in read_only mode.
 READ_ONLY_TOOL_NAMES: frozenset[str] = frozenset(
     name for name, spec in TOOLS.items() if not spec.get("mutates")
 )

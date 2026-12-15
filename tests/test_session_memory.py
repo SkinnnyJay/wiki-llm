@@ -89,7 +89,6 @@ def test_resolve_sessions_tag(vault: Path) -> None:
 def test_memory_recall_uses_scope(vault: Path) -> None:
     cfg = json.loads((vault / "config.json").read_text())
     mem.memory_save(vault, cfg, "x", summary="uniquekeywordxyz123")
-    # grep backend may be used in minimal env
     results = mem.memory_recall(vault, cfg, "uniquekeywordxyz123", limit=3)
     assert isinstance(results, list)
 
@@ -103,7 +102,6 @@ def test_auto_prune_respects_max_sessions(vault: Path) -> None:
     (vault / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
     cfg = json.loads((vault / "config.json").read_text())
     mem_root = mem.memory_dir(vault, cfg)
-    # Distinct mtimes (seconds apart) so prune order is deterministic across platforms.
     base = time.time() - 400.0
     for i, sid in enumerate(["old", "mid", "new"]):
         p = mem_root / f"{sid}.md"

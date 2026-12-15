@@ -6,7 +6,6 @@ from typing import Any
 
 from lib.fact_checker import MULTI_VALUED_PREDICATES
 
-# Always permitted structural / common edges from rebuild + docs.
 BUILTIN_ALLOWED = frozenset(MULTI_VALUED_PREDICATES) | frozenset(
     {
         "is_a",
@@ -38,8 +37,6 @@ def allowed_predicates(cfg: dict[str, Any] | None) -> frozenset[str] | None:
     cleaned = {str(p).strip() for p in raw if str(p).strip()}
     if not cleaned:
         return None
-    # Structural rebuild predicates (mentions/links_to/tagged/…) always allowed so
-    # ontology_strict cannot be bypassed-or-broken by kg rebuild / compile.
     structural = frozenset(MULTI_VALUED_PREDICATES)
     if kg.get("ontology_strict"):
         return frozenset(cleaned) | structural

@@ -9,9 +9,6 @@ from typing import Any, Protocol
 
 from lib.config_loader import resolve_storage_path
 
-# ---------------------------------------------------------------------------
-# Protocol
-# ---------------------------------------------------------------------------
 
 class KGBackend(Protocol):
     def add_triple(
@@ -43,10 +40,6 @@ def rebuild_knowledge_graph(
         return {"disabled": True}
     return (backend or get_kg_backend(vault, cfg)).rebuild(vault)
 
-
-# ---------------------------------------------------------------------------
-# JSON file KG (default — zero deps)
-# ---------------------------------------------------------------------------
 
 _KG_FILENAME = ".kg.json"
 
@@ -242,8 +235,7 @@ class JSONFileKG:
         with self._lock:
             data = _load_kg(self._path)
             added = 0
-            # Keyed on ACTIVE facts: an expired row must not block re-assertion,
-            # or rebuild could never restore something a user had invalidated.
+            # Keyed on active facts: an expired row must not block re-assertion.
             existing = {
                 _fact_key_of(t) for t in data["triples"] if not t.get("valid_until")
             }
@@ -290,10 +282,6 @@ class JSONFileKG:
 
         return shortest_path_triples(self._all_triples(), a, b, max_depth=max_depth)
 
-
-# ---------------------------------------------------------------------------
-# Factory
-# ---------------------------------------------------------------------------
 
 def get_kg_backend(vault: Path, cfg: dict[str, Any]) -> KGBackend:
     backend_name = (cfg.get("knowledge_graph") or {}).get("backend", "json")

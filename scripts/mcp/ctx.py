@@ -62,7 +62,7 @@ _CONFIGURE_RESTART_RULES: tuple[str, ...] = (
     "mcp.transport",
     "mcp.port",
     "mcp.host",
-    "mcp.sse_",  # sse_token, sse_require_loopback, sse_allow_empty_token
+    "mcp.sse_",
 )
 
 
@@ -79,7 +79,6 @@ def configure_restart_required(key: str) -> bool:
     return any(_key_matches(r, key) or key.startswith(r) for r in _CONFIGURE_RESTART_RULES)
 
 
-#: Backwards-compatible view; prefer configure_restart_required().
 CONFIGURE_RESTART_KEYS = frozenset(
     {
         "mcp.enabled",
@@ -274,8 +273,6 @@ def init_runtime(
     search._metrics = metrics  # type: ignore[attr-defined]
     kg = get_kg_backend(vault_path, cfg)
     kg._metrics = metrics  # type: ignore[attr-defined]
-    # Build everything first, then publish under the lock, so no reader can observe
-    # a refreshed _cfg next to a stale _search/_kg.
     with _state_lock:
         _vault, _cfg, _metrics, _search, _kg = vault_path, cfg, metrics, search, kg
         _search_selection = selection

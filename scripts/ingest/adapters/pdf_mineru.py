@@ -37,10 +37,6 @@ from ingest.adapters._venv_engine import (
 )
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
 MINERU_ENGINE = VenvEngine(
     venv_dir=".venv-mineru",
     probe_module="mineru",
@@ -56,18 +52,10 @@ MINERU_ENGINE = VenvEngine(
 )
 
 
-# ---------------------------------------------------------------------------
-# Dependency check
-# ---------------------------------------------------------------------------
-
 def pdf_mineru_preflight() -> str | None:
     """Return an error message if .venv-mineru is missing or mineru absent."""
     return engine_preflight(MINERU_ENGINE)
 
-
-# ---------------------------------------------------------------------------
-# Conversion
-# ---------------------------------------------------------------------------
 
 def _mineru_pdf_to_markdown(
     pdf_path: Path,
@@ -84,10 +72,6 @@ def _mineru_pdf_to_markdown(
         argv += ["--lang", lang]
     return run_engine(MINERU_ENGINE, pdf_path, argv)
 
-
-# ---------------------------------------------------------------------------
-# CLI + Adapter
-# ---------------------------------------------------------------------------
 
 def _arg_parser() -> ArgumentParser:
     p = ArgumentParser(

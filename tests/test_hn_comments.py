@@ -74,8 +74,8 @@ def test_count_comment_nodes_counts_every_node_unfiltered():
     itself dropped, not what HN's API separately reports."""
     item = {"children": [
         _c(1, "root with a reply", [_c(2, "reply")]),
-        _c(3, "short", []),          # filtered out by select_comments
-        _c(4, None, [_c(5, "real")]),  # deleted node, still present
+        _c(3, "short", []),
+        _c(4, None, [_c(5, "real")]),
     ]}
     assert count_comment_nodes(item) == 5
 

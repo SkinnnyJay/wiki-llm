@@ -64,7 +64,6 @@ def _inject_merged_frontmatter(clean_body: str, fm_block: str) -> str:
     ``parse_wiki_frontmatter`` included.
     """
     if not fm_block:
-        # Every stage disabled — leave the body exactly as ingested.
         return clean_body
     if clean_body.startswith("---\n"):
         end = clean_body.find("\n---", 3)
@@ -107,11 +106,9 @@ def post_ingest(
       7. register_hash, register_tags
       8. Git snapshot
     """
-    # Step 1 — read and strip
     raw_text = output_path.read_text(encoding="utf-8", errors="replace")
     clean_body = strip_llm_wiki_keys(raw_text)
 
-    # Step 2 — hash
     sec_cfg = cfg.get("ingestion_security") or {}
     dedup_cfg = cfg.get("ingestion_dedup") or {}
     tag_cfg = cfg.get("ingestion_tagging") or {}
@@ -119,7 +116,6 @@ def post_ingest(
     if dedup_cfg.get("enabled", True):
         hash_str = content_hash(clean_body)
 
-    # Step 3 — dedup
     if hash_str:
         dupes = check_duplicate(vault, hash_str)
         dupes = [p for p in dupes if p != output_path]
@@ -133,8 +129,6 @@ def post_ingest(
                 )
                 return 2
 
-    # Step 4 — security scan (pure text, no file I/O)
-    # None until a scan actually runs; also None in sidecar mode (key omitted either way).
     security_result: dict[str, Any] | None = None
     write_security_to_frontmatter = sec_cfg.get("log_to_raw_frontmatter", True)
     if force_security or sec_cfg.get("enabled", False):
@@ -153,12 +147,10 @@ def post_ingest(
                     file=sys.stderr,
                 )
                 return 2
-        # Sidecar mode: write .security.json instead of frontmatter
         if not write_security_to_frontmatter:
             secscan.write_sidecar(output_path, scan)
-            security_result = None  # omit llm_wiki_security from merged FM
+            security_result = None
 
-    # Step 5 — tag detection
     tags: list[str] | None = None
     tags_source: str | None = None
     if tag_cfg.get("enabled", True):
@@ -184,18 +176,15 @@ def post_ingest(
         tags = merged.tags
         tags_source = merged.source
 
-    # Step 6 — build merged frontmatter and write file (ONCE)
     fm_block = _build_llm_wiki_frontmatter(security_result, tags, tags_source, hash_str)
     new_text = _inject_merged_frontmatter(clean_body, fm_block)
     output_path.write_text(new_text, encoding="utf-8")
 
-    # Step 7 — update indexes
     if hash_str:
         register_hash(vault, hash_str, output_path)
     if tags:
         register_tags(vault, tags, output_path)
 
-    # Step 8 — git snapshot
     if cfg.get("git", {}).get("snapshot_after_ingest"):
         try:
             prefix = cfg.get("git", {}).get("snapshot_message_prefix") or "[ingest]"
@@ -210,7 +199,6 @@ def post_ingest(
     if not suppress_sound:
         maybe_play_sound(cfg, "ingest")
 
-    # Optional knowledge graph refresh after raw ingest
     kg_cfg = cfg.get("knowledge_graph") or {}
     if kg_cfg.get("enabled", True) and kg_cfg.get("auto_update_on_ingest", True):
         try:

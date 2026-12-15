@@ -23,7 +23,6 @@ from lib.http_defaults import DEFAULT_TIMEOUT_S, USER_AGENT
 
 _log = logging.getLogger("llm_wiki.url_safety")
 
-# Default fetch limits (overridable by callers).
 DEFAULT_FETCH_TIMEOUT_S = DEFAULT_TIMEOUT_S
 DEFAULT_MAX_REDIRECTS = 5
 DEFAULT_MAX_BYTES = 32 * 1024 * 1024
@@ -93,7 +92,6 @@ def validate_public_http_url(url: str, *, context: str = "URL") -> str:
     if not host:
         raise SystemExit(f"{context}: missing hostname in URL")
 
-    # Reject bare IPv4/IPv6 literals in URL without resolution ambiguity
     try:
         ipaddress.ip_address(host)
     except ValueError:
@@ -142,7 +140,6 @@ def _is_blocked_ssrf_ip(ip_str: str) -> bool:
             or ip == ipaddress.IPv4Address("0.0.0.0")
         ):
             return True
-        # AWS / cloud instance metadata (IPv4)
         if ip_str == "169.254.169.254":
             return True
     else:

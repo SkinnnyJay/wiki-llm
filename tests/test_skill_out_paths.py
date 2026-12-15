@@ -19,7 +19,6 @@ REPO = Path(__file__).resolve().parent.parent
 SKILLS = REPO / "skills"
 
 _FENCE = re.compile(r"^(```|~~~)")
-# --out <token>, quoted or bare, up to the next whitespace / line continuation.
 _OUT = re.compile(r"--out(?:=|\s+)(\"[^\"]*\"|'[^']*'|[^\s\\]+)")
 
 
@@ -47,7 +46,6 @@ def _fenced_out_paths(text: str) -> list[tuple[int, str]]:
 
 def _offence(value: str) -> str | None:
     """Return why this --out value is wrong, or None if it is fine."""
-    # Placeholders like [--out research/topic.md] keep their bracket in the token.
     candidate = value.lstrip("[").rstrip("]")
     if candidate.startswith("/") or candidate.startswith("~"):
         return "absolute path (raw_destination raises SystemExit)"

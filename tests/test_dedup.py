@@ -28,7 +28,6 @@ def test_strip_removes_separate_llm_wiki_block():
     assert "title: Auth" in result
 
 def test_strip_removes_nested_llm_wiki_keys():
-    # llm_wiki_security has indented child lines
     body = (
         "---\ntitle: Auth\n"
         "llm_wiki_security:\n"
@@ -56,7 +55,7 @@ def test_content_hash_differs_for_different_content():
 def test_hash_format():
     h = content_hash("hello")
     assert h.startswith("sha256:")
-    assert len(h) == 7 + 64  # "sha256:" + 64 hex chars
+    assert len(h) == 7 + 64
 
 def test_check_duplicate_empty_vault(tmp_path):
     assert check_duplicate(tmp_path, "sha256:abc") == []
@@ -68,7 +67,6 @@ def test_register_and_check_duplicate(tmp_path):
     assert result[0] == tmp_path / "raw" / "file.md"
 
 def test_register_hash_atomic(tmp_path):
-    # Register twice — second write should not corrupt
     register_hash(tmp_path, "sha256:abc", tmp_path / "a.md")
     register_hash(tmp_path, "sha256:def", tmp_path / "b.md")
     assert check_duplicate(tmp_path, "sha256:abc") == [tmp_path / "a.md"]

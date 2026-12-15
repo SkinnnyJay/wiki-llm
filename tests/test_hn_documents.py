@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from lib.raw_markdown import validate_raw_markdown  # conftest puts scripts/ on sys.path
+from lib.raw_markdown import validate_raw_markdown
 
 from benchmarks.hn.documents import (
     build_article_document,
@@ -22,7 +22,7 @@ def test_sanitize_removes_nul_bytes():
     assert "\x00" not in sanitize_raw_body("a\x00b")
 
 
-FENCE = "`" * 3  # see documents.py: literal fences cannot live inside markdown
+FENCE = "`" * 3
 
 
 def test_sanitize_balances_odd_code_fences():
@@ -146,7 +146,7 @@ def test_discussion_document_over_50000_chars_is_capped_and_flagged():
     ]}
     doc = build_discussion_document(STORY, item)
     assert "hn_discussion_body_truncated: true" in doc
-    assert len(doc) < 51_500  # 50,000-char body cap + frontmatter overhead
+    assert len(doc) < 51_500
     assert validate_raw_markdown(doc) == []
 
 
@@ -168,7 +168,7 @@ def test_escaped_markup_in_a_comment_stays_inert():
          "children": [{"id": 2, "author": "c", "text": "reply", "children": []}]}
     ]}
     doc = build_discussion_document(STORY, item)
-    assert "<script>evil()</script>" in doc  # unescaped once, never re-stripped
+    assert "<script>evil()</script>" in doc
 
 
 def test_comment_html_entities_are_unescaped():
@@ -182,7 +182,7 @@ def test_comment_html_entities_are_unescaped():
 
 
 def test_points_is_coerced_to_int():
-    story = dict(STORY, points=170.0)  # Algolia always sends an int; be defensive anyway
+    story = dict(STORY, points=170.0)
     doc = build_article_document(story, "<p>x</p>", {}, "ok")
     assert "hn_points: 170" in doc
 
@@ -229,10 +229,10 @@ def test_article_fetch_truncation_flag_defaults_false():
 
 
 def test_article_body_is_capped_at_50000_chars_and_flagged():
-    long_html = "<p>" + ("word " * 20_000) + "</p>"  # ~100,000 chars, well over the cap
+    long_html = "<p>" + ("word " * 20_000) + "</p>"
     doc = build_article_document(STORY, long_html, {}, "ok")
     assert "hn_article_body_truncated: true" in doc
-    assert len(doc) < 60_000  # frontmatter + headers stay well under the 50k body cap + slack
+    assert len(doc) < 60_000
     assert validate_raw_markdown(doc) == []
 
 

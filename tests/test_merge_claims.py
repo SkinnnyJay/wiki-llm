@@ -22,7 +22,6 @@ def test_parses_a_well_formed_claim():
 
 
 def test_rejects_multi_valued_structural_predicates():
-    # These are kg rebuild's job and are skipped by conflict detection.
     for bad in ("mentions", "links_to", "tagged", "curated_by"):
         assert parse_claim({**GOOD, "predicate": bad}, source="s") is None
 
@@ -44,13 +43,11 @@ def test_normalises_predicate_to_snake_case():
 
 def test_unknown_source_type_and_confidence_fall_back_to_conservative_values():
     c = parse_claim({**GOOD, "source_type": "wat", "confidence": "wat"}, source="s")
-    assert c.source_type == "comment"      # least authoritative
-    assert c.confidence == "unverified"    # least trusted
+    assert c.source_type == "comment"
+    assert c.confidence == "unverified"
 
 
 def test_subject_ambiguous_defaults_true_when_absent():
-    # Absent means the extractor did not answer; assume ambiguous rather than
-    # silently asserting a checkpoint-specific subject.
     c = parse_claim({k: v for k, v in GOOD.items() if k != "subject_ambiguous"}, source="s")
     assert c.subject_ambiguous is True
 
@@ -70,8 +67,6 @@ def test_read_skips_unparseable_lines(tmp_path: Path):
 
 
 def test_falsy_values_survive_across_fields():
-    # 0, 0.0, and False are valid values for subject/predicate/object and must
-    # survive coercion to string rather than being treated as missing.
     for field in ("subject", "predicate", "object"):
         for falsy in (0, 0.0, False):
             c = parse_claim({**GOOD, field: falsy}, source="s")
@@ -80,7 +75,6 @@ def test_falsy_values_survive_across_fields():
 
 
 def test_none_object_is_rejected():
-    # None means truly absent (not provided at all); it should be rejected.
     assert parse_claim({**GOOD, "object": None}, source="s") is None
 
 
@@ -88,9 +82,7 @@ def test_write_claims_is_atomic(tmp_path: Path):
     claims = [parse_claim(GOOD, source="s"), parse_claim({**GOOD, "object": "87.4"}, source="s")]
     p = tmp_path / "claims.jsonl"
     write_claims(p, claims)
-    # Verify no temp file is left behind on success
     temp_files = list(tmp_path.glob(".*.tmp"))
     assert len(temp_files) == 0
-    # Verify the file was written correctly
     back = read_claims(p)
     assert len(back) == 2

@@ -155,5 +155,4 @@ def test_run_engine_returns_text_and_pages(tmp_path, monkeypatch, capsys):
         worker.unlink(missing_ok=True)
     assert text == "# hi\n"
     assert pages == 7
-    # Worker chatter must not contaminate stdout.
     assert "__PAGES__" in capsys.readouterr().err

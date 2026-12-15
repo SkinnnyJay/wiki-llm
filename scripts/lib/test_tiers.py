@@ -127,8 +127,6 @@ TIERS: tuple[Tier, ...] = (
     ),
 )
 
-# Cost-bearing switches that are *modifiers*, not tiers: no marker, no flag,
-# they only reshape a tier that is already on. They still belong in the banner.
 EXTRA_COST_NOTICES: tuple[tuple[str, str], ...] = (
     (
         "RUN_MINIMAL_SKILL_EVALS",

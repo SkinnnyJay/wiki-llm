@@ -141,7 +141,7 @@ def _run_claude(
     if bare:
         cmd.append("--bare")
     else:
-        # Match tests/conftest claude_runner: avoid merging ~/.claude/settings.json env (API key).
+        # Avoid merging ~/.claude/settings.json env (API key).
         ss = os.environ.get("CLAUDE_RUNNER_SETTING_SOURCES", "project").strip()
         if ss:
             cmd.extend(["--setting-sources", ss])

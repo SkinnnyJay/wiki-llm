@@ -31,7 +31,6 @@ def test_every_hooks_sh_file_is_listed_in_hooks_json() -> None:
     """No orphan shell under hooks/ — every *.sh appears in hooks.json."""
     blob = HOOKS_JSON.read_text(encoding="utf-8")
     for script in sorted((REPO / "hooks").glob("*.sh")):
-        # `_`-prefixed files are sourced helpers, not registered entrypoints.
         if script.name.startswith("_"):
             continue
         assert script.name in blob, (

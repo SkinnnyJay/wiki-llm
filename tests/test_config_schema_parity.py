@@ -27,7 +27,6 @@ from lib.config_loader import DEFAULTS  # noqa: E402
 TEMPLATE = REPO / "templates" / "llm-wiki" / "config.json"
 EXAMPLE = REPO / "examples" / "minimal-vault" / "config.json"
 
-# Deliberate divergences: dotted key -> (config path stem, reason)
 INTENTIONAL_OVERRIDES: dict[tuple[str, str], str] = {
     ("llm-wiki", "git.enabled"): "interactive `setup` opts the user into git; an embedded consumer resolving DEFAULTS should not get git side effects",
     ("llm-wiki", "git.init_on_setup"): "same rationale as git.enabled",
@@ -38,7 +37,7 @@ INTENTIONAL_OVERRIDES: dict[tuple[str, str], str] = {
 def _leaves(d: dict[str, Any], prefix: str = "") -> dict[str, Any]:
     out: dict[str, Any] = {}
     for k, v in d.items():
-        if k.startswith("_"):  # _comment / _meta annotations
+        if k.startswith("_"):
             continue
         key = f"{prefix}.{k}" if prefix else k
         if isinstance(v, dict):
@@ -50,7 +49,6 @@ def _leaves(d: dict[str, Any], prefix: str = "") -> dict[str, Any]:
 
 def _config_leaves(path: Path) -> dict[str, Any]:
     leaves = _leaves(json.loads(path.read_text(encoding="utf-8")))
-    # `integrations.*` is owned by the adapter classes, not DEFAULTS.
     return {k: v for k, v in leaves.items() if not k.startswith("integrations.")}
 
 

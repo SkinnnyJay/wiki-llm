@@ -34,8 +34,6 @@ def _record(vault: Path, *, pid: int = 4321, port: int = 8765, kind: str = "view
     return rec
 
 
-# ── record round-trip ────────────────────────────────────────────────────────
-
 def test_record_round_trips(vault: Path) -> None:
     rec = _record(vault)
     assert bgsvc.read_record(vault, "viewer") == rec
@@ -56,8 +54,6 @@ def test_record_lives_outside_the_served_directory(vault: Path) -> None:
 def test_malformed_records_parse_to_none(text: str) -> None:
     assert bgsvc.ServiceRecord.parse(text) is None
 
-
-# ── state resolution ─────────────────────────────────────────────────────────
 
 def test_state_not_running_without_a_record(vault: Path, monkeypatch) -> None:
     monkeypatch.setattr(bgsvc, "port_is_listening", lambda *a, **k: False)
@@ -103,8 +99,6 @@ def test_matching_record_and_live_port_is_running(vault: Path, monkeypatch) -> N
     monkeypatch.setattr(bgsvc, "port_is_listening", lambda *a, **k: True)
     assert bgsvc.resolve_state(vault, "viewer", host="127.0.0.1", port=8765).status == "running"
 
-
-# ── stop command ─────────────────────────────────────────────────────────────
 
 def test_stop_without_a_record_reports_and_fails(vault: Path, capsys) -> None:
     assert core_commands.cmd_stop_viewer_http(vault) == 1

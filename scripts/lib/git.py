@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-# Default phase order for classification (first matching prefix wins)
 _LIFECYCLE_ORDER = ("ingest", "prepare", "wiki", "build", "graph", "research", "config")
 
 
@@ -111,7 +110,6 @@ def lifecycle_prefixes(cfg: dict[str, Any]) -> list[tuple[str, str]]:
             ("config", "[config]"),
         ]
     else:
-        # Ensure ingest aligns with legacy snapshot_message_prefix when phases.ingest absent
         has_ingest = any(x[0] == "ingest" for x in out)
         if not has_ingest:
             out.insert(0, ("ingest", g.get("snapshot_message_prefix") or "[ingest]"))

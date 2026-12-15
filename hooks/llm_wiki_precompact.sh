@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# llm_wiki_precompact.sh — emergency save before Claude context compression
-# Exit code MUST be 0 always (a failing hook must not interrupt Claude).
+# Exit code must always be 0: a failing hook must not interrupt Claude.
 set -euo pipefail
 
-# Hooks must always exit 0; a missing shared file must not change that.
 _LLM_WIKI_COMMON="${BASH_SOURCE[0]%/*}/_common.sh"
 [ -f "$_LLM_WIKI_COMMON" ] || exit 0
 # shellcheck source=_common.sh

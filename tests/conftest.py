@@ -17,10 +17,6 @@ REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
-# `benchmarks` is a top-level package imported by several test modules. Without
-# the repo root on sys.path those files could only be collected as part of a full
-# run, when some earlier module happened to add it -- so running them in isolation
-# (`pytest tests/test_peer_benchmarks.py`) failed with ModuleNotFoundError.
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from lib.claude_env import strip_anthropic_api_credentials
@@ -221,8 +217,7 @@ def claude_runner() -> Any:
         if bare:
             cmd.append("--bare")
         else:
-            # Default ``project`` only: do not merge ``~/.claude/settings.json`` (often has
-            # env.ANTHROPIC_API_KEY → API billing) or ``local`` (repo settings.local.json keys).
+            # Default ``project`` only: user and local settings often carry ANTHROPIC_API_KEY (API billing).
             # Override: ``CLAUDE_RUNNER_SETTING_SOURCES=user,project,local``.
             ss = os.environ.get("CLAUDE_RUNNER_SETTING_SOURCES", "project").strip()
             if ss:
@@ -250,7 +245,7 @@ def claude_runner() -> Any:
         )
         if extra_args:
             cmd.extend(extra_args)
-        # ``--add-dir`` accepts multiple paths; ``--`` stops option parsing so ``prompt`` is not a dir.
+        # ``--`` stops option parsing so ``prompt`` is not read as an ``--add-dir`` path.
         cmd.extend(["--", prompt])
         return subprocess.run(
             cmd,
@@ -281,7 +276,7 @@ def codex_runner() -> Any:
         home: Path | None = None,
         bare: bool = False,
     ) -> subprocess.CompletedProcess[str]:
-        _ = (budget_usd, output_format, plugin_dir, bare)  # Claude-only; kept for call compatibility
+        _ = (budget_usd, output_format, plugin_dir, bare)
         codex = shutil.which("codex")
         if not codex:
             pytest.skip("codex CLI not on PATH")
@@ -307,8 +302,6 @@ def codex_runner() -> Any:
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            # Codex startup and workspace discovery are slower than Claude in CI;
-            # retain case-specific minimums without turning healthy calls into flakes.
             timeout=max(timeout, int(os.environ.get("CODEX_SKILL_EVAL_MIN_TIMEOUT", "180"))),
         )
 
@@ -327,14 +320,6 @@ def skill_eval_runner(request: Any) -> Any:
     pytest.skip(f"Unknown SKILL_EVAL_BACKEND={backend!r} (use codex or claude)")
 
 
-# ---------------------------------------------------------------------------
-# Repo-root pollution guard
-# ---------------------------------------------------------------------------
-# A test that shells out (or builds an args object) with a bogus `--vault` makes
-# the CLI resolve a path relative to the repo root and create it on first write.
-# That is how 45 directories named `<pytest_fixture(<function vault at 0x…>)>`
-# accumulated unnoticed: their only content is `.kg.json`, which is gitignored,
-# and git does not track empty directories, so `git status` stayed clean.
 _ROOT_SNAPSHOT_IGNORE = {
     ".pytest_cache",
     ".ruff_cache",

@@ -53,10 +53,6 @@ class SearchBackend(Protocol):
     def reindex(self) -> dict[str, Any]: ...
 
 
-# ---------------------------------------------------------------------------
-# Shared helpers
-# ---------------------------------------------------------------------------
-
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?", re.DOTALL)
 
 
@@ -256,15 +252,11 @@ def _walk_vault_md(vault: Path) -> list[tuple[str, str]]:
     return files
 
 
-# ---------------------------------------------------------------------------
-# FTS5 backend (default) — BM25 ranked full-text search via stdlib sqlite3
-# ---------------------------------------------------------------------------
-
 _FTS5_DB_NAME = ".search.sqlite3"
 
 _SQLITE_PERF_DEFAULTS = DEFAULTS["performance"]["sqlite"]
 
-# SQLite journal_mode / synchronous — only allow known-safe tokens (config may be user-edited).
+# Allow only known-safe PRAGMA tokens: config may be user-edited.
 _ALLOWED_JOURNAL_MODES = frozenset({"wal", "delete", "truncate", "persist", "memory", "off"})
 _ALLOWED_SYNCHRONOUS_STR = frozenset({"off", "normal", "full", "extra", "0", "1", "2", "3"})
 _INT32_MIN = -(2**31)
@@ -337,7 +329,6 @@ class FTS5SearchBackend:
             min_v=_INT32_MIN,
             max_v=_INT32_MAX,
         )
-        # SQLite allows large mmap values; cap to avoid absurd config.
         self._mmap_size = _sanitize_int_pragma(
             perf.get("mmap_size", _SQLITE_PERF_DEFAULTS["mmap_size"]),
             int(_SQLITE_PERF_DEFAULTS["mmap_size"]),
@@ -351,8 +342,7 @@ class FTS5SearchBackend:
             max_v=_INT32_MAX,
         )
         self._metrics: Any = None
-        # One SQLite connection per OS thread — avoids connect/teardown on every search/reindex step.
-        # Safe with ThreadingHTTPServer (each request thread gets its own connection to the same DB file).
+        # One SQLite connection per OS thread; safe with ThreadingHTTPServer.
         self._conn_local = threading.local()
         self._ensure_table()
 
@@ -538,10 +528,6 @@ class FTS5SearchBackend:
         return info
 
 
-# ---------------------------------------------------------------------------
-# Grep backend (fallback) — ripgrep or stdlib re
-# ---------------------------------------------------------------------------
-
 class GrepSearchBackend:
     def __init__(self, vault: Path):
         self._vault = vault
@@ -654,9 +640,7 @@ class GrepSearchBackend:
         wing: str | None = None,
         room: str | None = None,
     ) -> list[SearchResult]:
-        # Keep fallback semantics aligned with ripgrep's --fixed-strings mode.
-        # Compiling caller-controlled regexes permits pathological patterns to
-        # monopolize the process during a local or MCP search request.
+        # Literal matching only: caller-controlled regexes could stall the process.
         pattern = re.compile(re.escape(query), re.IGNORECASE)
 
         results: list[SearchResult] = []
@@ -728,11 +712,6 @@ class GrepSearchBackend:
 
     def reindex(self) -> dict[str, Any]:
         return {"backend": "grep", "note": "grep backend has no index to rebuild"}
-
-
-# ---------------------------------------------------------------------------
-# Hybrid (FTS5 + ChromaDB RRF)
-# ---------------------------------------------------------------------------
 
 
 class HybridSearchBackend:
@@ -829,11 +808,6 @@ class HybridSearchBackend:
         return {"backend": "hybrid", "fts": fts_r, "chromadb": chroma_r}
 
 
-# ---------------------------------------------------------------------------
-# Factory
-# ---------------------------------------------------------------------------
-
-#: Where each Chroma-dependent backend degrades to when Chroma is unusable.
 FALLBACK_BACKEND: dict[str, str] = {"chromadb": "grep", "hybrid": "fts5"}
 
 VALID_BACKENDS: frozenset[str] = frozenset({"fts5", "grep", "chromadb", "hybrid"})
@@ -896,7 +870,6 @@ def select_search_backend(
     if requested == "grep":
         return GrepSearchBackend(vault), BackendSelection(requested, "grep")
 
-    # An unrecognised name silently became grep and was reported as "no fallback".
     log.warning("unknown mcp.search_backend %r; using grep.", requested)
     return GrepSearchBackend(vault), BackendSelection(requested, "grep", "unknown-backend")
 

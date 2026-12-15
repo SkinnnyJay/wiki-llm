@@ -35,7 +35,6 @@ def normalize_transcript_to_markdown(text: str, *, title: str = "Conversation") 
     lines = text.splitlines()
     pairs = exchange_pairs_from_lines(lines)
     if not pairs:
-        # Fallback: chunk non-empty lines as single-column notes
         chunks = [ln.strip() for ln in lines if ln.strip()]
         body = "\n\n".join(f"- {c}" for c in chunks[:200])
         return f"---\ntitle: {title}\n---\n\n# Transcript\n\n{body}\n"

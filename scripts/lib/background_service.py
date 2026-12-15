@@ -112,7 +112,7 @@ def pid_is_running(pid: int) -> bool:
             import ctypes
 
             k = ctypes.windll.kernel32  # type: ignore[attr-defined]
-            handle = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+            handle = k.OpenProcess(0x1000, False, pid)
             if not handle:
                 return False
             k.CloseHandle(handle)

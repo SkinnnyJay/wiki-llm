@@ -1,4 +1,3 @@
-# tests/test_error_paths.py
 """Error-path coverage: config, empty dirs, broken wikilinks."""
 
 from __future__ import annotations
@@ -118,7 +117,6 @@ def test_validate_wikilinks_broken_link_exits_nonzero(tmp_path: Path) -> None:
     assert r.returncode == 0, r.stderr + r.stdout
 
     vault = proj / "llm-wiki"
-    # Link to a page that does not exist
     (vault / "wiki" / "broken.md").write_text("# Broken\n\n[[missing-page]]\n", encoding="utf-8")
 
     env = {"LLM_WIKI_VAULT": str(vault)}

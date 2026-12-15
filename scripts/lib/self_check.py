@@ -69,7 +69,6 @@ def cmd_check(args) -> int:
     print("  llm-wiki smoke-test              # full pytest (offline by default)")
     print("  llm-wiki smoke-test --replay     # only replay tests (@pytest.mark.replay)")
     for tier in TIERS:
-        # Generated from lib.test_tiers so a new tier cannot be missing here.
         print(f"{'  llm-wiki smoke-test ' + tier.flag:<34} # also run {tier.label} ({tier.env}=1)")
     print("  llm-wiki test-report             # executable CLI + vault + doc harvest (PASS/FAIL table)")
     print("  Each commands/*.md and skills/*/SKILL.md has a ## Smoke check section (CLI + agent prompt).")

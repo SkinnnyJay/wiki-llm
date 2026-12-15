@@ -7,7 +7,6 @@ from ingest.adapters import ADAPTERS
 from ingest.base import Adapter, IngestResult
 from ingest.config import integration_config, integration_enabled
 
-# Adapters whose primary input is a local filesystem path (MCP-gated).
 LOCAL_PATH_ADAPTER_IDS = frozenset(
     {
         "file",

@@ -1,4 +1,3 @@
-# tests/plugin_contracts.test.py
 """Static contracts: commands/skills markdown, CLI mentions, smoke sections, ingest registry."""
 
 from __future__ import annotations
@@ -136,7 +135,6 @@ def test_skill_directory_matches_frontmatter_name():
         assert name == parent, f"{path}: frontmatter name {name!r} != directory {parent!r}"
 
 
-# Core skills that must declare when_to_use (third-person routing hint).
 _WHEN_TO_USE_SKILLS = (
     "wiki-query",
     "wiki-ingest",
@@ -146,7 +144,6 @@ _WHEN_TO_USE_SKILLS = (
     "wiki-onboard",
 )
 
-# Skills that must include a vault path preamble (LLM_WIKI_VAULT or section title).
 _VAULT_PREAMBLE_SKILLS = (
     "wiki-setup",
     "wiki-status",

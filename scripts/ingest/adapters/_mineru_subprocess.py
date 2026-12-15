@@ -35,7 +35,6 @@ def main() -> int:
                    help="OCR language hint (e.g. 'en', 'ch'). Leave unset for auto.")
     args = p.parse_args()
 
-    # MinerU CLI writes a directory tree; use a temp dir to collect output
     with tempfile.TemporaryDirectory() as tmpdir:
         cmd_parts = [
             sys.executable, "-m", "mineru.cli.main",
@@ -44,7 +43,6 @@ def main() -> int:
             "-b", args.backend,
         ]
         if args.max_pages is not None:
-            # MinerU uses 0-indexed end_page (exclusive upper bound)
             cmd_parts += ["--end-page", str(args.max_pages - 1)]
         if args.lang:
             cmd_parts += ["--lang", args.lang]
@@ -57,19 +55,15 @@ def main() -> int:
             print(f"  MinerU CLI failed (exit {result.returncode})", file=sys.stderr)
             sys.exit(result.returncode)
 
-        # Find the generated .md file — MinerU outputs to tmpdir/<stem>/<stem>.md
         md_files = glob.glob(os.path.join(tmpdir, "**", "*.md"), recursive=True)
-        # Exclude auto_layout and other debug files
         md_files = [f for f in md_files if not os.path.basename(f).startswith("_")]
         if not md_files:
             print("  MinerU: no .md output found in output directory", file=sys.stderr)
             sys.exit(1)
 
-        # Pick the largest .md (main content, not a sidecar)
         md_path = max(md_files, key=lambda f: os.path.getsize(f))
         text = Path(md_path).read_text(encoding="utf-8")
 
-        # Count pages from MinerU's page separators or header heuristic
         pages = text.count("\n\n---\n\n") + 1 if "\n\n---\n\n" in text else 0
         if pages <= 1:
             pages = text.count("\n## ") or args.max_pages or 0

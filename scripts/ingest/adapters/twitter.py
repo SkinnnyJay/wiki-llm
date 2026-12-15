@@ -15,14 +15,11 @@ from lib.paths import raw_destination
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
-# Public proxy API — no auth, works for any public tweet.
 _FXTW_API = "https://api.fxtwitter.com"
 
-# Regex to extract screen name + tweet ID from twitter.com / x.com URLs.
 _TWEET_URL_RE = re.compile(
     r"(?:twitter\.com|x\.com)/(@?\w+)/status/(\d+)", re.IGNORECASE
 )
-# Regex for bare tweet ID (numeric only).
 _TWEET_ID_RE = re.compile(r"^\d+$")
 
 
@@ -49,8 +46,6 @@ def _parse_tweet_url(url_or_id: str) -> tuple[str, str]:
     if m:
         return m.group(1).lstrip("@"), m.group(2)
     if _TWEET_ID_RE.match(url_or_id):
-        # Bare numeric ID — we don't know the screen name; use a generic path
-        # FxTwitter accepts any valid screen_name placeholder for ID-only lookups
         raise SystemExit(
             "Please pass a full twitter.com or x.com URL (not just a tweet ID). "
             "Example: https://x.com/user/status/123456789"
@@ -85,14 +80,12 @@ def _format_fxtwitter(data: dict) -> str:
         f"❤️ {likes}  🔁 {retweets}  👁 {views}",
     ]
 
-    # Quoted tweet
     quoted = tweet.get("quote")
     if quoted:
         q_handle = (quoted.get("author") or {}).get("screen_name") or "?"
         q_text = quoted.get("text") or ""
         lines += [f"\n\n> **Quoting @{q_handle}:**\n> {q_text}"]
 
-    # Media
     media = tweet.get("media") or {}
     photos = media.get("photos") or []
     videos = media.get("videos") or []
@@ -128,7 +121,6 @@ def _bird_tweet_to_md(raw: str, source_url: str) -> str:
         return f"# Twitter / X\n\nSource: {source_url}\n\n{raw}\n"
 
     if isinstance(data, list):
-        # Search or timeline result — list of tweet objects
         lines = [f"# Twitter results\n\nQuery: {source_url}\n\n---\n"]
         for item in data:
             handle = (item.get("author") or item.get("user") or {}).get("screen_name") or "?"
@@ -137,7 +129,6 @@ def _bird_tweet_to_md(raw: str, source_url: str) -> str:
             lines.append(f"## @{handle}\n\n{text}\n\n_{url}_\n")
         return "\n".join(lines)
 
-    # Single tweet
     handle = (data.get("author") or data.get("user") or {}).get("screen_name") or "?"
     text = data.get("text") or data.get("full_text") or ""
     url = data.get("url") or source_url
@@ -210,7 +201,6 @@ class TwitterAdapter(Adapter):
         p.add_argument("--out", type=Path)
         ns = p.parse_args(argv)
 
-        # Determine mode
         if ns.search:
             return self._run_search(vault, ns, has_cli and prefer_cli)
         if ns.user:
@@ -232,7 +222,6 @@ class TwitterAdapter(Adapter):
             raw = _run_bird(["tweet", url])
             md = _bird_tweet_to_md(raw, url)
         else:
-            # FxTwitter zero-config fallback
             screen_name, tweet_id = _parse_tweet_url(url)
             data = _fxtwitter_fetch(screen_name, tweet_id)
             md = _format_fxtwitter(data)

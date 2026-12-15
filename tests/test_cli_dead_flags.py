@@ -18,11 +18,8 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 PARSER_PY = REPO / "scripts" / "cli" / "parser.py"
 
-# dest -> why it is legitimately unread
 INTENTIONALLY_INERT = {
-    # Always emits JSON; the flag exists so older invocations keep working.
     "benchmark_compare_json": "documented no-op, kept for CLI compatibility",
-    # Positional with choices=["check"] — argparse validates it, nothing reads it.
     "deps_cmd": "argparse validates the single allowed value",
 }
 

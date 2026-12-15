@@ -1,4 +1,3 @@
-# tests/vault_flow.test.py
 """Deterministic vault: setup → ingest file → raw validate → build-site → validate → graph."""
 
 from __future__ import annotations

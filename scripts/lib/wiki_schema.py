@@ -6,7 +6,6 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-# Reserved / structural wiki files that may omit full provenance schema.
 SCHEMA_EXEMPT_NAMES = frozenset(
     {
         "index.md",

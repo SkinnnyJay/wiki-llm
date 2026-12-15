@@ -43,12 +43,8 @@ class SQLiteKG:
                 )
                 """
             )
-            # `id` is the content hash of (s,p,o). Making it the PRIMARY KEY meant an
-            # invalidated row kept occupying the key, so re-asserting a fact that had
-            # been invalidated — the documented correction workflow — raised
-            # IntegrityError. Row identity and fact identity are now separate:
-            # `fact_key` addresses the fact, and a partial unique index declares the
-            # real invariant (at most one *open* version per fact).
+            # fact_key addresses the fact; a partial unique index allows one open version of it,
+            # so an invalidated fact can be asserted again.
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS triples (
@@ -136,8 +132,6 @@ class SQLiteKG:
             ).fetchone()
             if row:
                 return tid
-            # Safe after an invalidate: the expired row keeps its own rowid_pk and
-            # the partial unique index only constrains rows with valid_until IS NULL.
             conn.execute(
                 """
                 INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
@@ -263,7 +257,6 @@ class SQLiteKG:
         today = _today()
 
         with self._conn() as conn:
-            # Active facts only: an expired row must not block re-assertion.
             existing = {
                 r[0]
                 for r in conn.execute(
@@ -282,9 +275,6 @@ class SQLiteKG:
                     )
                     existing.add(tid)
                     added += 1
-                # Registered unconditionally, matching the JSON backend. This copy
-                # used to register only for *new* triples, so entity counts
-                # diverged between backends after a second rebuild.
                 for entity in (fact.s, fact.o):
                     conn.execute(
                         "INSERT OR IGNORE INTO entities (name, first_seen) VALUES (?, ?)",

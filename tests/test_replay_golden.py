@@ -1,4 +1,3 @@
-# tests/test_replay_golden.py
 """Replay committed golden fixtures (CLI argv sequences) — see docs/QAPLAYBOOK.md §25."""
 
 from __future__ import annotations
@@ -66,7 +65,6 @@ def test_replay_golden_fixture(fixture_path: Path, tmp_path: Path) -> None:
         if "argv" in step:
             argv = [str(x) for x in step["argv"]]
         elif "command" in step:
-            # Legacy: single shell command string (avoid in new fixtures)
             r = subprocess.run(
                 step["command"],
                 shell=True,

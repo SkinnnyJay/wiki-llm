@@ -5,7 +5,6 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-# User-facing text when mcp.enabled is false (CLI stderr and server log).
 MCP_DISABLED_MESSAGE = (
     "MCP server disabled in config.json (mcp.enabled=false). Enable it to start."
 )
