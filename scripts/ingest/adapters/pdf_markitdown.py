@@ -17,7 +17,7 @@ Install:
   pip install 'markitdown[pdf]'
 
 Optional LLM image description (for PDFs with embedded images):
-  pip install openai  # or anthropic via the markitdown-ocr plugin
+  pip install openai
   See: https://github.com/microsoft/markitdown
 """
 from __future__ import annotations

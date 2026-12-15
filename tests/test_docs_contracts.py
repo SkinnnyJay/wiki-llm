@@ -1,9 +1,8 @@
 """docs/index.html is the public landing page — it hand-lists the command surface.
 
-Two lists on that page were maintained by hand and drifted: the slash-command catalog
-(links to ``commands/<name>.md``) and the CLI reference (``llm-wiki <subcommand>``).
-Nothing compared either one against the real thing, so a shipped command could be
-invisible on the site indefinitely. These tests pin both directions.
+Two hand-maintained lists on that page, the slash-command catalog
+(links to ``commands/<name>.md``) and the CLI reference (``llm-wiki <subcommand>``),
+are compared against the real commands in both directions.
 
 Sibling: ``tests/test_command_index.py`` does the same for ``docs/SLASH-COMMANDS.md``.
 """

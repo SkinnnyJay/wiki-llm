@@ -74,7 +74,7 @@ def scenario_name(path: Path) -> str:
     """Recover the scenario name from ``<name>-<timestamp>.jsonl``.
 
     The timestamp (``%Y%m%dT%H%M%SZ``) has no hyphens, so only the last segment is
-    the timestamp — ``split`` truncated every hyphenated scenario name.
+    the timestamp; scenario names may contain hyphens.
     """
     stem = path.stem
     if not stem:

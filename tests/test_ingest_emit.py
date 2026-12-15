@@ -1,14 +1,5 @@
-"""One emission tail; "nothing usable came back" is a value, not five policies.
-
-Each adapter invented its own answer: web_playwright substituted a placeholder,
-url wrote a header-only document silently, web_firecrawl raised on an empty CLI
-response yet wrote the *error payload* as the document body on the REST path,
-brave_search emitted a bare header for zero results, twitter passed unparsed CLI
-output through verbatim. All reported plain success, and the artifact flowed into
-post_ingest to be hashed, dedup-registered, tagged and committed as a real source.
-
-`web_firecrawl` also used a fixed `firecrawl/page.md`, so every `--out`-less
-ingest overwrote the previous one.
+"""Every adapter writes through one emission path, and "nothing usable came back"
+is reported as degraded rather than as plain success.
 """
 
 from __future__ import annotations
@@ -83,7 +74,7 @@ class TestFirecrawlPath:
         assert "urlparse" in src and "netloc" in src
 
     def test_rest_path_marks_a_missing_markdown_field(self, monkeypatch) -> None:
-        """It used to write the API's error object as the document body."""
+        """The API's error object must not pass as a normal document body."""
         import json as _json
 
         from ingest.adapters import web_firecrawl as fc

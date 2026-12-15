@@ -20,8 +20,7 @@ def test_report_runs_nonblocking_viewer_build() -> None:
 
 
 def test_bare_ingest_line_does_not_raise() -> None:
-    """A doc fence containing just ``llm-wiki ingest`` used to IndexError and abort
-    the whole report before any row was written."""
+    """A doc fence containing just ``llm-wiki ingest`` must not abort the report."""
     action, reason = _classify_argv(["ingest"], network=False)
 
     assert action == "skip"

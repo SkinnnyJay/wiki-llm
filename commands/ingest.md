@@ -41,7 +41,7 @@ Do **not** silently run a long ingest. Follow this pattern in the **user-visible
 4. **Narrate milestones** — after the command returns, restate **where files landed** (`raw/...`) and what still **has not** happened (**`wiki/`** is unchanged until **wiki-ingest**).
 5. **Next step** — either **wiki-ingest** merge (with its own visible steps — see **wiki-ingest** skill), **`llm-wiki validate`**, or **`build-site --if-stale`** as appropriate.
 
-5. **Missing tools** — If **`playwright`** or **Firecrawl** are chosen but **`llm-wiki integrations status`** shows warnings, **offer** install/enable: **`pip install playwright && playwright install chromium`** for the **`playwright`** adapter, or Firecrawl CLI/API per **`commands/integrations.md`**. **Playwright MCP** in Cursor/Claude is a **separate** editor tool server from the vault **`llm-wiki` MCP**; use MCP for interactive browsing, **`llm-wiki ingest playwright …`** for the same **`raw/`** markdown contract as other adapters.
+6. **Missing tools** — If **`playwright`** or **Firecrawl** are chosen but **`llm-wiki integrations status`** shows warnings, **offer** install/enable: **`pip install playwright && playwright install chromium`** for the **`playwright`** adapter, or Firecrawl CLI/API per **`commands/integrations.md`**. **Playwright MCP** in Cursor/Claude is a **separate** editor tool server from the vault **`llm-wiki` MCP**; use MCP for interactive browsing, **`llm-wiki ingest playwright …`** for the same **`raw/`** markdown contract as other adapters.
 
 If **`knowledge_graph.auto_update_on_ingest`** is enabled, run **`llm-wiki kg rebuild`** after merging — see **`skills/references/mcp-and-kg.md`**.
 

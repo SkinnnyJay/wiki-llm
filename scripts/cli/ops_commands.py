@@ -211,13 +211,7 @@ def cmd_memory(args: argparse.Namespace) -> int:
     sub = options.command
 
     def _resolve_session(explicit: str | None, *, label: str) -> tuple[str | None, int | None]:
-        """(session_id, exit_code). `--current` wins over an explicit id.
-
-        The precedence rule and its error handling were implemented four times --
-        twice as a redundant pre-guard duplicating `resolve_session_arg`'s own
-        raise (with a different message), and once by hand in `show` purely
-        because its id arrives on a positional rather than a flag.
-        """
+        """(session_id, exit_code). `--current` wins over an explicit id."""
         if not options.current and not explicit:
             print(f"{label}: pass --session-id or --current", file=sys.stderr)
             return None, 1
@@ -497,14 +491,7 @@ def cmd_metrics(args: argparse.Namespace) -> int:
 def _benchmark_run_config(
     vault: Path, *, no_metrics: bool, compress: str | None = None
 ) -> dict[str, object]:
-    """A fresh, fully-resolved config for one benchmark run.
-
-    `--no-metrics` used to be applied two different ways: an in-place mutation of
-    the caller's `cfg` (dead for every LME path, which reloads) plus a
-    reload-and-mutate at each LME call site. The outer `cfg` is now read-only,
-    which also makes the `bcfg` alias -- sometimes a live view of
-    `cfg["benchmark"]`, sometimes a detached `{}` -- safe by construction.
-    """
+    """A fresh, fully-resolved config for one benchmark run, with `--no-metrics` applied."""
     run_cfg = load_config(vault)
     bench: dict[str, object] = run_cfg.setdefault("benchmark", {})
     if no_metrics:
@@ -749,7 +736,7 @@ def cmd_interactive_configure() -> int:
     print()
     print("─── MCP server ───")
     mcp_cur = (cfg.get("mcp") or {}).get("enabled", True)
-    v = input(f"  MCP server — agents query wiki via 33 tools (y/n) [{'y' if mcp_cur else 'n'}]: ").strip().lower()
+    v = input(f"  MCP server — agents query the wiki via MCP tools (y/n) [{'y' if mcp_cur else 'n'}]: ").strip().lower()
     if v in ("y", "n"):
         cfg.setdefault("mcp", {})["enabled"] = v == "y"
 

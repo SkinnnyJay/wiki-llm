@@ -1,15 +1,7 @@
-"""What counts as a fact in a vault — stated once, for every KG backend.
+"""What counts as a fact in a vault, stated once for every KG backend.
 
-`JSONFileKG.rebuild` and `SQLiteKG.rebuild` were the same ~155-line algorithm
-written twice: same wikilink regex, same three predicate passes (tagged /
-links_to / mentions), same entity-detection config read, same existing-id guard.
-Only *persistence* differs between the backends; extraction does not, yet
-`KGBackend.rebuild(vault)` declared it a backend responsibility.
-
-The duplication had already drifted. The JSON copy registered entities on every
-encounter, while the SQLite copy registered them only when the triple was new, so
-`stats()["entities"]` disagreed between backends after a second rebuild of an
-unchanged vault.
+Extraction (wikilinks, the tagged / links_to / mentions predicates, entity
+detection) is shared; backends differ only in persistence.
 """
 
 from __future__ import annotations

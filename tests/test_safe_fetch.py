@@ -210,13 +210,8 @@ def test_safe_fetch_rejects_blocked_peer(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 class TestSafeRequestPolicy:
-    """The outbound policy must not be reachable only by wanting a GET.
-
-    `build_opener(ProxyHandler({}), ...)` lived inside `safe_fetch` with
-    `method="GET"` hardcoded, so the two requests that carry an API key used a
-    bare `urlopen` — an ambient proxy was refused for anonymous page fetches and
-    honoured for credentialed ones, the exact inversion of what the API-host
-    allowlist exists to prevent.
+    """The outbound policy applies to every method, including the credentialed
+    requests that are not GETs.
     """
 
     def test_safe_fetch_is_a_thin_get_wrapper(self) -> None:

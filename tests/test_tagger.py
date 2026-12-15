@@ -77,9 +77,7 @@ def test_rebuild_tag_index(tmp_path):
 
 
 def test_llm_detect_knob_is_not_silently_inert(tmp_path, capsys):
-    """`ingestion_tagging.llm_detect` shipped in DEFAULTS and both vault configs
-    but nothing ever called detect_tags_llm, so enabling it did nothing at all —
-    no tags, no warning, no error."""
+    """Enabling `ingestion_tagging.llm_detect` must produce a visible signal."""
     import sys as _sys
     from pathlib import Path as _Path
 

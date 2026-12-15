@@ -269,13 +269,7 @@ def test_compressor_smoke(name: str):
 
 
 class TestBenchmarkRunConfig:
-    """One factory builds the config for a run; the caller's cfg stays read-only.
-
-    `--no-metrics` was applied two different ways: an in-place mutation of the
-    caller's `cfg` (dead for every LME path, which reloads) plus a
-    reload-and-mutate at each LME call site. Only locomo/convomem ever saw the
-    in-place version, so the two mechanisms silently covered different suites.
-    """
+    """`--no-metrics` applies to every benchmark suite without mutating the caller's config."""
 
     def _vault(self, tmp_path):
         import json as _json

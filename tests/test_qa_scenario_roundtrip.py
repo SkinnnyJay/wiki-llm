@@ -1,7 +1,5 @@
-"""``qa_record`` writes ``<name>-<timestamp>.jsonl``; ``qa_extract_fixture`` reads it back.
-
-``path.stem.split("-")[0]`` truncated every hyphenated scenario name — and all of
-``RECORD_SCENARIOS`` is hyphenated, so ``cli-smoke-<ts>.jsonl`` produced ``"cli"``.
+"""``qa_record`` writes ``<name>-<timestamp>.jsonl``; ``qa_extract_fixture`` reads
+it back, including hyphenated scenario names.
 """
 
 from __future__ import annotations

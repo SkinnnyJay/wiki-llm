@@ -76,7 +76,7 @@ def test_verify_catches_a_perturbed_target(tmp_path: Path) -> None:
 
 
 def test_verify_catches_whitespace_only_drift(tmp_path: Path) -> None:
-    """The old check ``.strip()``-ed the block, so padding drift slipped through."""
+    """Padding-only drift in the shared block must be caught."""
     from lib.agent_docs import MARKER_START, sync_agent_docs, verify_agent_docs
 
     _seed_fake_repo(tmp_path)

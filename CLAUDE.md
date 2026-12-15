@@ -56,7 +56,7 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
-**Mirror:** same content as **[`AGENTS.md`](AGENTS.md)** (canonical for Codex); keep them in sync when changing the tool list or plugin overview. **Plugin workflows** are maintained in **[`docs/AGENTS.shared.md`](docs/AGENTS.shared.md)** and synced with **`bin/llm-wiki sync-agent-docs`** (or **`python3 scripts/llm_wiki.py sync-agent-docs`**).
+**Mirror:** the shared block below is the same as in **[`AGENTS.md`](AGENTS.md)** (canonical for Codex); the guidance above is specific to this file. **Plugin workflows** are maintained in **[`docs/AGENTS.shared.md`](docs/AGENTS.shared.md)** and synced with **`bin/llm-wiki sync-agent-docs`** (or **`python3 scripts/llm_wiki.py sync-agent-docs`**).
 
 <!-- BEGIN AGENTS_SHARED -->
 ## Repo summary

@@ -815,13 +815,8 @@ VALID_BACKENDS: frozenset[str] = frozenset({"fts5", "grep", "chromadb", "hybrid"
 
 @dataclass(frozen=True)
 class BackendSelection:
-    """Why the active search backend is the one you got.
-
-    The factory knew whether Chroma was missing, broken, or simply not asked for,
-    logged it, and then discarded it — returning only an object. Two other call
-    sites re-derived the answer from ``(configured, active)`` pairs and a third
-    from an ``importlib.util.find_spec`` probe, so `doctor` could report
-    "chromadb available" while the factory had already degraded to grep at runtime.
+    """Why the active search backend is the one you got, so callers such as `doctor`
+    need not re-derive it.
     """
 
     requested: str

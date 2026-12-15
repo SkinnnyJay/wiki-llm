@@ -17,7 +17,7 @@ Searches Anna's Archive (the largest shadow library aggregator) for ebooks, pape
 
 ```bash
 # Check key is set
-echo "${ANNAS_ARCHIVE_KEY:0:8}..."   # should print first 8 chars if set
+[ -n "${ANNAS_ARCHIVE_KEY:-}" ] && echo "ANNAS_ARCHIVE_KEY is set" || echo "ANNAS_ARCHIVE_KEY is not set"
 
 # If not set, inform user:
 # "ANNAS_ARCHIVE_KEY is required. Get a key at https://annas-archive.org/account"

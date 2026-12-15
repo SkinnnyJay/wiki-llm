@@ -27,7 +27,7 @@ Crunchbase has two tiers: public web pages (no key needed, JS-heavy) and the Cru
 
 ```bash
 # Check for API key
-echo "${CRUNCHBASE_API_KEY:0:8}..."
+[ -n "${CRUNCHBASE_API_KEY:-}" ] && echo "CRUNCHBASE_API_KEY is set" || echo "CRUNCHBASE_API_KEY is not set"
 
 # If set, use API (Step 3). Otherwise use Firecrawl on web pages (Step 4).
 ```
@@ -72,8 +72,10 @@ print(f"\n## Funding Rounds\n")
 for r in funding:
     p = r.get('properties', {})
     leads = ', '.join(i.get('value','?') for i in p.get('lead_investor_identifiers', []))
+    usd = p.get('money_raised',{}).get('value_usd')
+    amount = f"${usd:,}" if usd else 'undisclosed amount'
     print(f"- **{p.get('announced_on',{}).get('value','?')}** — {p.get('investment_type','?')} "
-          f"${p.get('money_raised',{}).get('value_usd','?'):,} | Lead: {leads or 'undisclosed'}")
+          f"{amount} | Lead: {leads or 'undisclosed'}")
 ```
 
 ```bash

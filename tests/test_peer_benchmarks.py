@@ -133,14 +133,7 @@ def test_registry_unknown_peer() -> None:
 
 
 class TestPeerQueryResultContract:
-    """Per-question signals must be returned by the call that produced them.
-
-    mem0's data-integrity signal travelled on a mutable adapter field read
-    afterwards through `isinstance(adapter, Mem0PeerAdapter)`. That field outlived
-    its call: if the query raised before setting it, the error path scored the
-    *previous* question's roundtrip. `heavy_deps` was likewise `peer_id == "mem0"`
-    written twice in a file that does not own peers.
-    """
+    """Per-question signals must be returned by the call that produced them."""
 
     def test_result_carries_the_ranking_and_the_signal(self) -> None:
         from benchmarks.peers.base import PeerQueryResult

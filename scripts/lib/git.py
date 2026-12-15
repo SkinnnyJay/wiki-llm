@@ -23,10 +23,8 @@ class GitRepoMissingError(RuntimeError):
 class Snapshot:
     """Outcome of `git_snapshot`.
 
-    The function used to return a bare `str` that muxed four different outcomes --
-    "no repo", "nothing to commit", "committed", and a raw git error -- into one
-    channel. Callers printed it and returned 0, so a *failed* commit wrote git's
-    stderr to stdout and exited successfully.
+    Distinguishes "no repo", "nothing to commit", "committed" and a git error, so a
+    failed commit is not reported as success.
     """
 
     committed: bool

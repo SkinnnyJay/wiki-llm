@@ -31,7 +31,7 @@ Mirrors **wiki-extract-youtube** but for audio-only sources with RSS-based disco
 PODCAST_INDEX_KEY="${PODCAST_INDEX_KEY:-}"
 PODCAST_INDEX_SECRET="${PODCAST_INDEX_SECRET:-}"
 
-python3 << 'PYEOF'
+python3 - "Lex Fridman Podcast" << 'PYEOF'
 import hashlib, time, urllib.request, urllib.parse, json, os, sys
 
 API_KEY    = os.environ['PODCAST_INDEX_KEY']
@@ -55,7 +55,6 @@ with urllib.request.urlopen(req) as r:
 for f in data.get('feeds', []):
     print(f"{f['id']:8} {f['title'][:50]:<50} {f['url']}")
 PYEOF
-python3 -c "..." "Lex Fridman Podcast"
 ```
 
 ### From an episode page URL (Apple Podcasts, Overcast, etc.)
@@ -78,7 +77,7 @@ VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
 OUT_DIR="${VAULT}/raw/podcasts/${SLUG}"   # absolute — these tools write directly, not via --out
 mkdir -p "$OUT_DIR"
 
-python3 << 'PYEOF'
+python3 - "$RSS_URL" > "${OUT_DIR}/feed.json" << 'PYEOF'
 import urllib.request, xml.etree.ElementTree as ET, json, sys
 
 rss_url = sys.argv[1]
@@ -110,7 +109,6 @@ print(json.dumps({
     'episodes':    episodes[:10]
 }, indent=2))
 PYEOF
-python3 -c "..." "$RSS_URL" > "${OUT_DIR}/feed.json"
 ```
 
 Ask the user which episodes to transcribe (default: latest 1). Show title + date list.
@@ -168,7 +166,7 @@ Model selection guide:
 # Requires: pip install assemblyai
 # Requires: ASSEMBLYAI_API_KEY env var
 
-python3 << 'PYEOF'
+python3 - "${OUT_DIR}/${SLUG}.mp3" > "${OUT_DIR}/transcript.txt" << 'PYEOF'
 import assemblyai as aai, os, sys
 
 aai.settings.api_key = os.environ['ASSEMBLYAI_API_KEY']
@@ -181,7 +179,6 @@ transcript = transcriber.transcribe(sys.argv[1])  # file path or URL
 for utt in transcript.utterances:
     print(f"[{utt.speaker}] {utt.text}\n")
 PYEOF
-python3 -c "..." "${OUT_DIR}/${SLUG}.mp3" > "${OUT_DIR}/transcript.txt"
 ```
 
 AssemblyAI is preferred when `ASSEMBLYAI_API_KEY` is available: it's faster than local Whisper, supports speaker diarization, and returns chapter markers automatically.

@@ -1,18 +1,8 @@
 """One place that turns fetched content into a raw/ document.
 
-Every adapter ended with the same mkdir/write/IngestResult tail, but each invented
-its own answer to "is this result usable?": web_playwright substituted a
-placeholder for empty text, url wrote a header-only document silently,
-web_firecrawl raised on an empty CLI response yet wrote the *error payload* as the
-document body on the REST path, brave_search emitted a bare header for zero
-results, and twitter passed unparsed CLI output through verbatim. All of them
-then reported plain success, and the artifact flowed on into post_ingest to be
-hashed, dedup-registered, tagged and committed as a legitimate source.
-
 `degraded` makes "we wrote something, but it is not what was asked for" a value
-rather than five inconsistent inline policies. The backend that produced the
-document is recorded too: for adapters that choose one at runtime it is the single
-most useful fact about the artifact, and it was being computed and thrown away.
+that the result carries, and the backend that produced the document is recorded
+with it.
 """
 
 from __future__ import annotations

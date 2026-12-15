@@ -167,7 +167,7 @@ When the user has a subscriber copy and forwards the `.eml` file or HTML:
 # Save the .eml or .html to raw/newsletters/<pub>/
 EMAIL_FILE="raw/newsletters/<pub>/issue-<date>.eml"
 
-python3 << 'PYEOF'
+python3 - "$EMAIL_FILE" > "${OUT_DIR}/issue-<date>.md" << 'PYEOF'
 import email, sys, pathlib, re
 from html.parser import HTMLParser
 
@@ -203,7 +203,6 @@ body = '\n'.join(ext.text)
 
 print(f"# {subject}\n\n**From:** {sender}  \n**Date:** {date}\n\n{body}")
 PYEOF
-python3 -c "..." "$EMAIL_FILE" > "${OUT_DIR}/issue-<date>.md"
 ```
 
 ---

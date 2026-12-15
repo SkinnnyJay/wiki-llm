@@ -51,7 +51,7 @@ def test_empty_input_returns_empty_string():
 def test_unterminated_script_dropped_at_eof():
     """A parser in CDATA mode simply never finds the closing tag: no
     ``truncated`` flag is needed for a page cut off mid-``<script>`` to keep
-    its JS payload out of the corpus (this was C1 — see extract.py docstring)."""
+    its JS payload out of the corpus."""
     html = "<html><body><p>Real article text.</p><script>self.__next_f.push(['leak-payload']);"
     text = extract_article_text(html)
     assert "leak-payload" not in text

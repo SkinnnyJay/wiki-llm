@@ -168,8 +168,9 @@ def test_enabled_tier_with_satisfied_requirements_runs(monkeypatch: pytest.Monke
 
 
 def test_claude_tier_would_fail_when_claude_cli_is_absent(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The concrete CI shape: skill-evals.yml sets RUN_CLAUDE_TESTS=1 but npm's
-    global bin dir may be off PATH — the job used to be green with zero evals."""
+    """RUN_CLAUDE_TESTS=1 with no `claude` on PATH (as in CI) must fail, not pass with
+    zero evals.
+    """
     claude = next(t for t in TIERS if t.marker == "claude")
     monkeypatch.setattr(shutil, "which", lambda _name, *a, **k: None)
     decision = gate_tier(claude, {"RUN_CLAUDE_TESTS": "1"})
@@ -206,7 +207,7 @@ def test_cost_notice_lines_cover_every_enabled_tier() -> None:
 
 
 def test_rerank_smoke_is_in_the_cost_banner() -> None:
-    """It makes paid Anthropic calls and used to be invisible to both banners."""
+    """It makes paid Anthropic calls, so the banner must list it."""
     from lib.test_tiers import cost_notice_lines
 
     lines = cost_notice_lines("llm-wiki smoke-test: ", {"RUN_RERANK_SMOKE": "1"})
@@ -224,11 +225,7 @@ def test_minimal_skill_evals_stays_in_the_banner() -> None:
 
 
 def test_conftest_fails_an_enabled_tier_whose_tool_is_missing(tmp_path: Path) -> None:
-    """Run the real suite's codex tier with an empty PATH.
-
-    Before the tier table this exact shape went green with zero tests executed:
-    the env var was set, ``codex`` was not on PATH, and the fixture skipped.
-    """
+    """Run the real suite's codex tier with an empty PATH; it must fail."""
     import os
     import subprocess
 

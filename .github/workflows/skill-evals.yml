@@ -15,10 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  # `secrets` is NOT one of the contexts available to a job-level `if:` (only
-  # github, needs, vars, inputs). Referencing it there made this whole workflow
-  # fail to parse, so it never ran a single job. Read the secret through `env`,
-  # where it IS available, and publish the answer as a job output.
+  # `secrets` is not available in a job-level `if:` (the workflow would fail to
+  # parse), so read it through `env` and publish the answer as a job output.
   gate:
     runs-on: ubuntu-latest
     outputs:

@@ -70,12 +70,7 @@ class BoundedMCPHTTPServer(ThreadingHTTPServer):
 
 
 def is_loopback_host(host: str) -> bool:
-    """True when `host` names the local machine.
-
-    This was written out twice inside run_sse_server, and the second copy was
-    provably-True-dead whenever `sse_require_loopback` was on (the first block
-    already exited for non-loopback). Two copies of one predicate can drift.
-    """
+    """True when `host` names the local machine."""
     hl = (host or "").strip().lower()
     if hl in ("localhost", "::1", "127.0.0.1"):
         return True

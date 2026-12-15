@@ -25,7 +25,9 @@ python3 -c "import fitz; print('pdf/pymupdf: ok')" 2>/dev/null || \
   pip install pymupdf
 
 # PDF (Marker — AI-powered, better for academic papers with equations/tables)
-which marker 2>/dev/null || pip install marker-pdf
+# Install in an isolated venv only; see ingest-pdf-marker.md
+[ -x .venv-marker/bin/python ] || \
+  { python3 -m venv .venv-marker && .venv-marker/bin/pip install marker-pdf; }
 
 # MOBI / AZW3 (requires Calibre)
 which ebook-convert 2>/dev/null || echo "Install Calibre: https://calibre-ebook.com/download"

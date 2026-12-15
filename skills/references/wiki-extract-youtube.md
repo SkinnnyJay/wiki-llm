@@ -62,7 +62,7 @@ yt-dlp \
   "$VIDEO_URL"
 
 # Convert VTT to plain text (strips timestamps)
-python3 << 'PYEOF'
+python3 - "${OUT_DIR}/${SLUG}.en.vtt" > "${OUT_DIR}/transcript.txt" << 'PYEOF'
 import re, sys, pathlib
 
 vtt_file = sys.argv[1]
@@ -80,8 +80,6 @@ for line in lines[1:]:
         deduped.append(line)
 print('\n'.join(deduped))
 PYEOF
-# Usage:
-python3 -c "..." "${OUT_DIR}/${SLUG}.en.vtt" > "${OUT_DIR}/transcript.txt"
 ```
 
 ### pytube transcript extraction (fallback)
@@ -166,7 +164,7 @@ transcript_source: auto_captions | manual_captions | none
 ## Transcript
 
 EOF
-cat /tmp/transcript-cleaned.txt >> "raw/videos/${SLUG}.md"
+cat "${OUT_DIR}/transcript.txt" >> "raw/videos/${SLUG}.md"
 ```
 
 ---

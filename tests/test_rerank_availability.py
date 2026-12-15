@@ -1,11 +1,5 @@
-"""Rerank availability must be observed, not guessed.
-
-`_resolve_auto_invoke` checks `shutil.which` before picking a CLI, but an
-*explicit* `invoke: claude_cli` skipped that check, so `can_run` was True on a
-host without the binary. The run then recorded `llm_invoked: true` for a rerank
-that raised OSError and fell straight back to the input order — and failure
-bucket "L" ("LLM/env cannot run") became unreachable in exactly the case it
-exists to describe.
+"""Rerank availability must be observed, not guessed: an explicit CLI `invoke`
+whose binary is missing is not available.
 """
 
 from __future__ import annotations

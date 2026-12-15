@@ -1,11 +1,5 @@
 """`DEFAULTS` is the schema; shipped vault configs are deltas against it.
 
-`templates/llm-wiki/config.json` was a second, hand-maintained 254-line copy of
-`DEFAULTS` with six value divergences and one live key (`allow_arbitrary_command`)
-that `DEFAULTS` lacked entirely — so `merge_missing_defaults` / `doctor --fix`
-could never repair it, and two of the divergences flipped a *security posture*
-based on how the vault happened to be created.
-
 Anything a shipped config restates must either match `DEFAULTS` or be listed here
 as a deliberate starter override, with a reason.
 """

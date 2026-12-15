@@ -30,7 +30,7 @@ Extracts structured content from GitHub repositories into `raw/` for wiki ingest
 gh --version
 
 # Check if GITHUB_TOKEN is set (for REST API)
-echo "${GITHUB_TOKEN:0:8}..."
+[ -n "${GITHUB_TOKEN:-}" ] && echo "GITHUB_TOKEN is set" || echo "GITHUB_TOKEN is not set"
 
 # If neither is available, fall back to unauthenticated REST (60 req/hr limit)
 # Inform user: "Using unauthenticated GitHub API — rate limit is 60 requests/hour.
@@ -91,7 +91,7 @@ gh api "repos/${OWNER}/${REPO}/releases?per_page=10" \
   > "${OUT_DIR}/releases.json"
 
 # Format as markdown
-python3 << 'PYEOF'
+python3 - "${OUT_DIR}/releases.json" > "${OUT_DIR}/release-notes.md" << 'PYEOF'
 import json, pathlib, sys
 
 releases = json.loads(pathlib.Path(sys.argv[1]).read_text())
@@ -100,7 +100,6 @@ for r in releases:
     out.append(f"## {r['tag']} — {r['name']} ({r['date'][:10]})\n\n{r['body']}\n")
 print('\n---\n'.join(out))
 PYEOF
-python3 -c "..." "${OUT_DIR}/releases.json" > "${OUT_DIR}/release-notes.md"
 ```
 
 ---

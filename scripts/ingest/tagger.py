@@ -55,13 +55,11 @@ class LlmTaggingUnavailable(RuntimeError):
 
 
 def detect_tags_llm(text: str, cfg: dict[str, Any]) -> list[str]:
-    """Suggest tags via an LLM. Not implemented yet — raises so the config knob
-    cannot silently do nothing.
+    """Suggest tags via an LLM. Not implemented: raises so the
+    `ingestion_tagging.llm_detect` setting cannot silently do nothing.
 
-    `ingestion_tagging.llm_detect` ships in DEFAULTS and in both vault configs,
-    but nothing ever called this function, so enabling it produced no tags, no
-    warning, and no error. Callers should catch LlmTaggingUnavailable and degrade
-    to auto+manual tags with a visible message.
+    Callers should catch LlmTaggingUnavailable and degrade to auto+manual tags with
+    a visible message.
     """
     raise LlmTaggingUnavailable(
         "ingestion_tagging.llm_detect is enabled but LLM tagging is not implemented; "

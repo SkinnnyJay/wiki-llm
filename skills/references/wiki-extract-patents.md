@@ -71,7 +71,7 @@ llm-wiki ingest firecrawl \
 Google Patents exposes a semi-public JSON endpoint:
 
 ```bash
-python3 << 'PYEOF'
+python3 - "$PATENT_NUM" > "${OUT_DIR}/meta.txt" << 'PYEOF'
 import urllib.request, json, sys
 
 patent_num = sys.argv[1]  # e.g. "US10234567B2"
@@ -96,7 +96,6 @@ if hits:
     print(f"CPC:      {', '.join(p.get('cpc', [])[:5])}")
     print(f"Citations: {p.get('citation_count', '?')}")
 PYEOF
-python3 -c "..." "$PATENT_NUM" > "${OUT_DIR}/meta.txt"
 ```
 
 ---

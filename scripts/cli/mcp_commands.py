@@ -46,10 +46,8 @@ MCP_KIND = "mcp-http"
 def _report_mcp_state(state: "bgsvc.ServiceState", url: str) -> int | None:
     """Return an exit code when the state is already decided, else None.
 
-    A bare "is the port bound?" probe reported success for a foreign process and,
-    worse, for our own server running against a *different vault* — so
-    `llm-wiki --vault A mcp start` could exit 0 while every subsequent tool call
-    operated on vault B.
+    A bound port alone does not prove identity: it may be a foreign process or our
+    own server running against a different vault.
     """
     if state.status == "running":
         print(f"MCP HTTP already listening — {url}")

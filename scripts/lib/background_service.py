@@ -1,18 +1,8 @@
 """One record type for the background HTTP services this CLI starts.
 
-Two services had the same lifecycle problem solved twice, at very different
-maturity levels:
-
-* the static viewer (`build-site --serve-background`) kept **two** on-disk files —
-  a PID record and a separate identity token — whose four presence combinations
-  were all reachable. The identity probe ignored its own ``og_dir`` argument and
-  only proved "something serves this port", so after PID reuse it could terminate
-  an unrelated process. Both files lived inside the directory `teardown` deletes.
-* `mcp start` kept **no** record at all and treated "a TCP port is bound" as proof
-  of identity, so starting against vault A while a server for vault B was
-  listening printed "already listening" and exited 0 — against the wrong vault.
-
-One versioned record, one resolver, five explicit states.
+The static viewer (`build-site --serve-background`) and `mcp start` share it.
+A bound port is not proof of identity, so each service keeps one versioned
+record that resolves to one of five explicit states.
 """
 
 from __future__ import annotations

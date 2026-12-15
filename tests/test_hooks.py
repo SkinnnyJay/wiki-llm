@@ -141,7 +141,7 @@ def _probe_vault_discovery(script: str, cwd: Path, env: dict[str, str]) -> str:
 
 
 def test_bare_wiki_root_layout_is_discovered(tmp_path: Path) -> None:
-    """The layout llm_wiki_stop.sh used to miss entirely."""
+    """A vault laid out as a bare directory is discovered."""
     vault = tmp_path / "myvault"
     (vault / "wiki").mkdir(parents=True)
     (vault / "config.json").write_text('{"wiki_root": "wiki"}', encoding="utf-8")

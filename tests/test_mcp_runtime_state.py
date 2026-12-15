@@ -1,11 +1,7 @@
 """`mcp.ctx` is the single owner of MCP runtime state.
 
-`mcp_server` used to keep a writable *copy* of five globals with bidirectional
-sync, and `_sync_aliases_to_ctx()` ran at dispatch time without holding
-`state_lock()`. Under the threaded SSE server (up to 32 workers) a request thread
-could write its pre-configure snapshot back over a `wiki_configure` that had
-already committed to disk and returned `{"success": true}` — the in-process config
-silently reverted.
+`mcp_server` reads it through proxies and cannot write a copy back, so a request
+thread cannot revert a committed `wiki_configure`.
 """
 
 from __future__ import annotations

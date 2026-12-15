@@ -1,10 +1,5 @@
-"""Retrieval metrics score the *retrieved* order, not a padded permutation.
-
-Both runners built a full-corpus permutation — retrieved ids first, then every
-remaining corpus index appended — so `recall_at_k` returned 1.0 unconditionally
-whenever the corpus fit inside k. A retriever that returned *nothing* scored a
-perfect 1.0, and the convomem suite (top_k=5 over a single-session fixture) could
-not fail. `recall_at_k` also existed in three identical copies.
+"""Retrieval metrics score the *retrieved* order, not a padded permutation, so a
+retriever that returns nothing scores zero.
 """
 
 from __future__ import annotations

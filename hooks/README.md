@@ -85,9 +85,7 @@ Implemented once in [`_common.sh`](_common.sh) as `llm_wiki_find_vault`, sourced
 4. walking up from `$PWD` for `<dir>/config.json` containing `"wiki_root"` — a vault
    laid out as a bare directory
 
-Step 4 was previously missing from `llm_wiki_stop.sh`, so that layout silently
-skipped all Stop-hook work. `tests/test_hooks.py` now pins parity across the three
-hooks.
+`tests/test_hooks.py` checks that the three hooks discover the same layouts.
 
 
 ## Permissions vs processes (`settings.local.json`)

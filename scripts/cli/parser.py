@@ -246,7 +246,7 @@ def build_parser() -> argparse.ArgumentParser:
     int_sub.add_parser("validate", help="Exit non-zero if any adapter is misconfigured")
     int_sub.add_parser("wizard", help="Interactive setup for all integrations")
     psk = int_sub.add_parser("set-key", help="Set an API key for an adapter (saved to ~/.claude/settings.json)")
-    psk.add_argument("adapter", help="Adapter id (e.g. firecrawl, perplexity, twitter, firebase)")
+    psk.add_argument("adapter", help="Adapter id (e.g. firecrawl, perplexity, twitter)")
     psk.add_argument("key_value", help="The API key value to store")
     pint.set_defaults(func=cmd_integrations, integrations_cmd="status")
 

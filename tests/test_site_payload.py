@@ -1,11 +1,4 @@
-"""The wiki-data.json contract: every field has a reader, every reader a writer.
-
-Three fields were phantom. `og` was written on every node and read by nothing
-(the `base_url` plumbing existed only to fill `og.url`); `meta.ogBaseUrl` was
-written and never read; `meta.folderLabels` was *read* by templates/site/app.js
-and never written, so the lookup was permanently `{}` and only the regex
-heuristic ever ran.
-"""
+"""The wiki-data.json contract: every field has a reader, every reader a writer."""
 
 from __future__ import annotations
 
@@ -60,7 +53,7 @@ def test_meta_keys_are_exactly_what_the_viewer_consumes(vault: Path) -> None:
 
 
 def test_folder_labels_reach_the_viewer(vault: Path) -> None:
-    """app.js reads meta.folderLabels; nothing ever wrote it."""
+    """app.js reads meta.folderLabels, so the payload must carry it."""
     cfg = deep_merge(DEFAULTS, {"viewer": {"folder_labels": {"topics": "Deep Dives"}}})
     assert wiki_data_meta(vault, cfg)["folderLabels"] == {"topics": "Deep Dives"}
 
@@ -97,7 +90,7 @@ class TestMockFixture:
         assert "../app.js" in html and "../styles.css" in html
 
     def test_mock_page_inherits_the_hardened_script_pins(self) -> None:
-        """The fork had shipped without subresource integrity."""
+        """The mock page keeps subresource integrity on its scripts."""
         html = (self.MOCK / "index.html").read_text(encoding="utf-8")
         real = (REPO / "templates" / "site" / "index.html").read_text(encoding="utf-8")
         assert html.count("integrity=") == real.count("integrity=")

@@ -71,7 +71,7 @@ def test_kg_rebuild_is_guarded_when_graph_disabled(
 def test_every_kg_tool_uses_the_same_disabled_envelope(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The seven copies of this gate had already drifted (hint present on one)."""
+    """All KG tools share one disabled-state envelope."""
     from mcp import ctx, tools_kg
 
     vault = tmp_path / "llm-wiki"

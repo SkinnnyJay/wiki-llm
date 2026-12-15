@@ -15,13 +15,7 @@ def integration_enabled(cfg: dict[str, Any], adapter_id: str) -> bool:
 
 
 def integration_config(cfg: dict[str, Any], adapter_id: str) -> dict[str, Any]:
-    """Adapter-owned defaults, overlaid by the vault's ``integrations.<id>`` slice.
-
-    Adapters used to re-default every value inline (``slice_.get("api_key_env") or
-    "BRAVE_SEARCH_API_KEY"``), so the same fact lived in the class *and* in each
-    read site. Merging here makes the class the single source and leaves the read
-    sites as plain lookups.
-    """
+    """Adapter-owned defaults, overlaid by the vault's ``integrations.<id>`` slice."""
     from ingest.registry import adapter_map
 
     cls = adapter_map().get(adapter_id)

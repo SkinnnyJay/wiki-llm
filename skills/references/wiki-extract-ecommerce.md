@@ -57,18 +57,7 @@ llm-wiki ingest firecrawl "https://www.amazon.com/dp/${ASIN}" \
   --out "${RAW_REL}/listing.md"
 ```
 
-If `AMAZON_PA_API_KEY` is configured (Amazon Product Advertising API):
-
-```bash
-python3 << 'PYEOF'
-import urllib.request, urllib.parse, hmac, hashlib, datetime, json, os
-
-# PA API v5 ItemsSearch / GetItems
-# Full auth implementation: https://webservices.amazon.com/paapi5/documentation/
-ASIN = os.environ.get('ASIN', '')
-# ... (PA API auth is complex — use Firecrawl unless PA API is explicitly configured)
-PYEOF
-```
+If `AMAZON_PA_API_KEY` is configured, you can use the [Amazon Product Advertising API](https://webservices.amazon.com/paapi5/documentation/) instead; no client script is included.
 
 ### Amazon search results (price survey)
 
@@ -170,7 +159,7 @@ Parse the JSON into a readable product summary:
 
 ```python
 # scripts/.tmp/parse_shopify.py
-import json, sys, pathlib
+import html, json, sys, pathlib
 
 data = json.loads(pathlib.Path(sys.argv[1]).read_text())
 p = data.get('product', data)  # handle both single and catalog
@@ -179,7 +168,7 @@ variants = p.get('variants', [])
 prices = [float(v['price']) for v in variants if v.get('price')]
 
 print(f"# {p['title']}")
-print(f"\n{p.get('body_html','').replace('<','<').replace('>','>')[:500]}")
+print(f"\n{html.unescape(p.get('body_html') or '')[:500]}")
 print(f"\n**Variants:** {len(variants)}")
 if prices:
     print(f"**Price range:** ${min(prices):.2f} – ${max(prices):.2f}")

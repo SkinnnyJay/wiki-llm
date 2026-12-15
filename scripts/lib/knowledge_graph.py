@@ -89,12 +89,9 @@ def _today() -> str:
 
 
 def _fact_key_of(triple: dict[str, Any]) -> str:
-    """Fact key for a stored row, back-filling rows written before the split.
+    """Fact key for a stored row, back-filling rows that lack one.
 
-    `id` used to be both the content hash of (s,p,o) and the row identity, so the
-    JSON store silently accumulated multiple rows sharing one `id` after an
-    invalidate-then-re-add. `fact_key` now addresses the fact; `id` stays for
-    backward compatibility with callers that echo it.
+    `fact_key` addresses the fact; `id` stays for callers that echo it.
     """
     key = triple.get("fact_key")
     if isinstance(key, str) and key:

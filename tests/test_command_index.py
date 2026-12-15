@@ -1,8 +1,5 @@
-"""docs/SLASH-COMMANDS.md calls itself "Index (all commands)" — so it must be one.
-
-`commands/compile.md` was added and the index was never updated, so the file that
-users read as the command list was missing a shipped command. Nothing compared
-the two sets.
+"""docs/SLASH-COMMANDS.md calls itself "Index (all commands)", so it must list
+every file in `commands/`.
 """
 
 from __future__ import annotations

@@ -1,12 +1,6 @@
 """Resolve paths that must stay under a vault (or other) root.
 
-This rule was written five times with four different verdict encodings and two
-*contradictory* absolute-path policies, selected by which helper a caller happened
-to import: `resolve_under` accepted an absolute path that landed under the root,
-while `raw_destination` and `raw_file_path` rejected absolute paths outright.
-Nothing recorded which policy a given sink wanted.
-
-The one axis on which sinks genuinely differ is now an explicit argument.
+Whether absolute paths are accepted is an explicit argument.
 """
 
 from __future__ import annotations

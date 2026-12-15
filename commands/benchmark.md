@@ -21,7 +21,7 @@ LLM rerank (closes most LME gaps): set **`benchmark.search.rerank_llm.enabled`**
 | `invoke` | Auth |
 |----------|------|
 | **`anthropic_api`** (default) | **`ANTHROPIC_API_KEY`** (or `.env` / `.env.local` loaded by the CLI) |
-| **`claude_cli`** | Local **`claude`** CLI (prompt on stdin; default argv `claude -p -`) |
+| **`claude_cli`** | Local **`claude`** CLI (prompt on stdin; default argv `claude --print --tools "" --no-session-persistence`) |
 | **`codex_cli`** | Local **`codex`** CLI (override **`cli_argv`** if your install differs) |
 | **`custom_cli`** | Set **`cli_argv`** to a full argv list ending with `-` for stdin |
 

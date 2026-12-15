@@ -27,12 +27,8 @@ def _build_llm_wiki_frontmatter(
 ) -> str:
     """Render the merged ``llm_wiki_*`` block, emitting only stages that actually ran.
 
-    ``None`` means exactly one thing for every stage: the stage did not run, so
-    emit no key. Previously ``security`` was pre-seeded with a fabricated
-    ``low_risk`` result, so a vault with ``ingestion_security.enabled = false``
-    stamped an affirmative "scanned and clean" provenance claim onto content that
-    was never scanned — a claim six agent-facing prompts read as a trust signal.
-    ``hash_str`` and ``tags_source`` had the same problem via ``""`` and ``"auto"``.
+    ``None`` means the stage did not run, so no key is emitted: unscanned content
+    must never be stamped as scanned and clean.
     """
     lines: list[str] = []
     if security is not None:

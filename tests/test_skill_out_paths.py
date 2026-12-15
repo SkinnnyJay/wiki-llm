@@ -1,11 +1,9 @@
 """``--out`` in the docs must be raw-relative, the way ``raw_destination`` resolves it.
 
 ``lib.paths.raw_destination(vault, relative)`` resolves ``vault/raw/<relative>`` and
-rejects absolute paths. So a documented ``--out raw/companies/x/profile.md`` silently
-lands in ``raw/raw/companies/x/profile.md`` (no error — it is still under ``raw/``),
-and a documented ``--out /tmp/foo.json`` hard-fails with SystemExit.
-
-Both classes shipped in ``skills/references/wiki-extract-*.md``. This pins the contract.
+rejects absolute paths. So ``--out raw/companies/x/profile.md`` would land in
+``raw/raw/companies/x/profile.md`` with no error, and ``--out /tmp/foo.json``
+fails with SystemExit.
 """
 
 from __future__ import annotations

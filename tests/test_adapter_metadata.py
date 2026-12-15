@@ -1,12 +1,5 @@
-"""Adapter metadata has exactly one owner: the adapter class.
-
-`CONFIG_SCHEMA` used to carry `api_key_env`/`notes`/`requires` that nothing read,
-while `scripts/cli/core_commands.py` kept `_INTEGRATION_ENV` and
-`_INTEGRATION_HINT` as a hand-maintained shadow copy. They drifted: `pdf`
-declared ANTHROPIC_API_KEY but was absent from the CLI map (so
-`integrations set-key pdf` returned 1), `playwright` had a hint but no env entry,
-and every vault shipped an `integrations.annas_archive` block for an adapter that
-does not exist.
+"""Adapter metadata (key env var, hints) has one owner, the adapter class, and
+shipped configs only name adapters that exist.
 """
 
 from __future__ import annotations
@@ -42,7 +35,7 @@ def test_every_adapter_declares_typed_metadata(adapter_id: str) -> None:
 
 @pytest.mark.parametrize("adapter_id", ADAPTER_IDS)
 def test_cli_resolves_the_same_env_var_the_adapter_declares(adapter_id: str) -> None:
-    """This is the assertion that `pdf` used to fail."""
+    """The CLI and the adapter must agree on the key env var."""
     assert _integration_env(adapter_id) == adapter_map()[adapter_id].META.api_key_env
 
 
@@ -76,7 +69,7 @@ def test_user_slice_overrides_adapter_defaults() -> None:
 
 @pytest.mark.parametrize("path", VAULT_CONFIGS, ids=lambda p: p.parent.name)
 def test_shipped_configs_only_reference_real_adapters(path: Path) -> None:
-    """`annas_archive` shipped in every scaffolded vault with no adapter behind it."""
+    """No scaffolded config may name an adapter that does not exist."""
     cfg = json.loads(path.read_text(encoding="utf-8"))
     declared = set(cfg.get("integrations") or {})
     ghosts = sorted(declared - set(adapter_map()))

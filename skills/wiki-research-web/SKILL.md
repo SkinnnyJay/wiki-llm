@@ -90,7 +90,7 @@ After each fetch:
    - Medium URLs → Freedium (Priority 1)
    - All other paywalled URLs → archive.ph → Wayback → RemovePaywall → 12ft.io → Googlebot spoof
    - See `skills/wiki-extract-paywall/SKILL.md` for the full priority sequence.
-4. Check frontmatter for `llm_wiki_security.prompt_injection: suspected` — if flagged, follow `skills/wiki-research/references/source-eval.md` before proceeding.
+5. Check frontmatter for `llm_wiki_security.prompt_injection: suspected` — if flagged, follow `skills/wiki-research/references/source-eval.md` before proceeding.
 
 **Signs of a paywall in fetched content:**
 - Body contains "Subscribe to read", "Sign in to continue", "You've reached your free article limit"

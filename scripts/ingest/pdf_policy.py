@@ -1,13 +1,8 @@
 """Which PDF engine handles a file, and why.
 
-Engine choice used to live *inside* the most expensive engine: `PdfVisionAdapter.run`
-estimated the cost and, when it exceeded `pdf.max_cost_usd`, called
-`PdfMarkerAdapter().run(...)` directly. That bypassed `run_ingest`'s
-`integration_enabled` gate and its `setup_checks` warning, so `llm-wiki ingest pdf`
-could silently run an adapter the vault had explicitly disabled.
-
-`pdf.default_adapter` was documented in two places and consumed by no tracked code.
-It is the base case here, which makes the documentation true.
+The base engine is `pdf.default_adapter`. The choice is made here, outside the
+engines, so every engine that runs goes through `run_ingest`'s
+`integration_enabled` gate and `setup_checks` warning.
 """
 
 from __future__ import annotations

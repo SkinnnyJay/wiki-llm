@@ -1,6 +1,6 @@
 # AGENTS — wiki-llm
 
-**Canonical copy:** this file is the source of truth for Codex-style discovery. **[`CLAUDE.md`](CLAUDE.md)** mirrors it for tools that read `CLAUDE.md`. **Plugin workflows** are edited in **[`docs/AGENTS.shared.md`](docs/AGENTS.shared.md)** and synced here (and into **`rules/llm-wiki.mdc`**) with **`bin/llm-wiki sync-agent-docs`** (or **`python3 scripts/llm_wiki.py sync-agent-docs`**).
+**Canonical copy:** this file is the source of truth for Codex-style discovery. **[`CLAUDE.md`](CLAUDE.md)** carries the same shared block for tools that read `CLAUDE.md`. **Plugin workflows** are edited in **[`docs/AGENTS.shared.md`](docs/AGENTS.shared.md)** and synced here (and into **`rules/llm-wiki.mdc`**) with **`bin/llm-wiki sync-agent-docs`** (or **`python3 scripts/llm_wiki.py sync-agent-docs`**).
 
 <!-- BEGIN AGENTS_SHARED -->
 ## Repo summary

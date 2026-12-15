@@ -23,8 +23,8 @@ _PEER_KEYS = ("skip_lme_note", "overrides")
 def rubric_override_problems(raw: dict[str, Any]) -> list[str]:
     """Key-space problems in rubric_overrides.json.
 
-    A misspelled dimension or peer id used to be dropped silently, and the row then
-    reported ``source: "proxy"`` — indistinguishable from a real measurement.
+    A misspelled dimension or peer id would otherwise be ignored, leaving the row
+    reported as ``source: "proxy"``.
     """
     from benchmarks.peers.registry import KNOWN_PEERS
 

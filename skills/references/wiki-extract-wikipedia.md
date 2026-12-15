@@ -64,7 +64,7 @@ curl -s "https://en.wikipedia.org/api/rest_v1/page/mobile-sections/${TITLE}" \
   -H "User-Agent: wiki-llm-research/1.0" \
   > "/tmp/wp-full.json"
 
-python3 << 'PYEOF'
+python3 - > "${OUT_DIR}/${SLUG}.md" << 'PYEOF'
 import json, pathlib, re
 from html.parser import HTMLParser
 
@@ -97,7 +97,6 @@ for sec in sections:
 
 print('\n'.join(out))
 PYEOF
-python3 -c "..." > "${OUT_DIR}/${SLUG}.md"
 ```
 
 Alternatively, use the Wikimedia action API for raw wikitext:
@@ -130,7 +129,7 @@ curl -s "https://www.wikidata.org/wiki/Special:EntityData/${QID}.json" \
   -H "User-Agent: wiki-llm-research/1.0" \
   > "/tmp/wd-${QID}.json"
 
-python3 << 'PYEOF'
+python3 - "$QID" > "${OUT_DIR}/${SLUG}-wikidata.txt" << 'PYEOF'
 import json, pathlib, sys
 
 QID   = sys.argv[1]
@@ -174,7 +173,6 @@ for pid, pname in PROPS.items():
             inner_qid = main.get('value',{}).get('id','?')
             print(f"{pname}: {inner_qid}")
 PYEOF
-python3 -c "..." "$QID" > "${OUT_DIR}/${SLUG}-wikidata.txt"
 ```
 
 For complex SPARQL queries against Wikidata:

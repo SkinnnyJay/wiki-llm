@@ -45,7 +45,6 @@ def test_resolve_under_allows_inside(vault: Path, rel: str | Path) -> None:
     ],
 )
 def test_resolve_under_rejects_escape(vault: Path, rel: str, tmp_path: Path) -> None:
-    assert (tmp_path / "secret.txt").is_file() or True
     p = resolve_under(vault, rel)
     assert p is None
 

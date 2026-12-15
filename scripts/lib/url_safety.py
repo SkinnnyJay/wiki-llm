@@ -283,10 +283,6 @@ def safe_request(
     """
     Send ``url`` under the outbound policy, with SSRF checks on every hop.
 
-    The policy used to be reachable only by wanting a GET, so the two requests
-    that carry an API key bypassed it entirely — an ambient proxy was refused for
-    anonymous page fetches and honoured for credentialed ones.
-
     A non-GET never follows redirects: replaying a credentialed body to a new
     origin is exactly what the redirect re-validation exists to prevent.
 

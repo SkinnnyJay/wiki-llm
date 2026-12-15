@@ -1,15 +1,10 @@
 """Run a heavyweight PDF engine inside its own virtual environment.
 
-`pdf_marker` and `pdf_mineru` each carried their own copy of this model: locate
-the repo root, find `.venv-<engine>/bin/python`, probe the package with
-`find_spec`, and shell out to a `_<engine>_subprocess.py` worker that writes
-markdown and prints `__PAGES__:<n>` on stderr. The helpers were byte-identical
-apart from two names, and the `__PAGES__` wire protocol was restated at four
-sites with no definition anywhere.
+Locates the repo root and `.venv-<engine>/bin/python`, probes the package with
+`find_spec`, and shells out to a `_<engine>_subprocess.py` worker that writes
+markdown and prints `__PAGES__:<n>` on stderr.
 
-Page count is `int | None` here. `pages: int` conflated "zero pages" with
-"could not determine", and three of the four PDF adapters rendered that as
-"0 pages via <engine>" -- a false count that also reached the git commit body.
+Page count is `int | None`: None means "could not determine", not zero pages.
 """
 
 from __future__ import annotations

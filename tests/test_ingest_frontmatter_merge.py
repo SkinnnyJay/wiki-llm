@@ -1,15 +1,8 @@
 """post_ingest's provenance must survive in frontmatter, not fall into the body.
 
-`_inject_merged_frontmatter` appended the ``llm_wiki_*`` block as a SECOND
-``---`` block whenever the ingested document already carried author
-frontmatter. Two adjacent blocks are two YAML documents: a frontmatter parser
-reads the first and treats the rest as body, so the security verdict, the
-content hash and the tags that post_ingest had just computed were invisible to
-every downstream consumer -- including this repo's own
-``parse_wiki_frontmatter``. The scan ran, wrote its result, and nothing could
-read it.
-
-Found by ingesting HN corpus documents, which carry their own frontmatter.
+Two adjacent ``---`` blocks are two YAML documents: a frontmatter parser reads
+the first and treats the rest as body. The ``llm_wiki_*`` keys must therefore be
+merged into any frontmatter the document already carries.
 """
 
 from __future__ import annotations

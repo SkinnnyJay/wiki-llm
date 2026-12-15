@@ -70,16 +70,15 @@ When `max_cost_usd` is set, `ingest pdf` (Vision) will auto-fallback to `pdf-mar
 ## Batch ingestion
 
 ```bash
-# Uses pdf.default_adapter from vault config.json
-python3 scripts/.tmp/batch_ingest_pdfs.py \
-  --vault .tmp/vault-smoke/llm-wiki \
-  --pdf-dir .tmp/PDFS
+# Uses pdf.default_adapter from the vault config.json
+for f in path/to/pdfs/*.pdf; do
+  llm-wiki ingest pdf "$f" --out "books/$(basename "$f" .pdf).md"
+done
 
 # Force Marker explicitly
-python3 scripts/.tmp/batch_ingest_pdfs.py \
-  --vault .tmp/vault-smoke/llm-wiki \
-  --pdf-dir .tmp/PDFS \
-  --adapter pdf-marker
+for f in path/to/pdfs/*.pdf; do
+  llm-wiki ingest pdf-marker "$f" --out "books/$(basename "$f" .pdf).md"
+done
 ```
 
 ## After ingest: prepare → validate

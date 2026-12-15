@@ -1,10 +1,8 @@
 """GitHub Actions expression contracts that CI itself cannot report on.
 
 `secrets` is not among the contexts available to a job-level or step-level `if:`
-(only github, needs, vars, inputs). Using it there is not a wrong branch — the
-whole workflow fails to parse, so every run is a zero-second failure with no
-jobs, and the workflow name never resolves. `skill-evals.yml` shipped that way
-and never executed a single job.
+(only github, needs, vars, inputs). Using it there makes the whole workflow fail
+to parse, so no job runs.
 """
 
 from __future__ import annotations

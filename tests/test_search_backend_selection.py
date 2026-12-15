@@ -1,11 +1,5 @@
-"""The factory reports *why* the active backend is the one in use.
-
-The branch that caused a fallback logged the reason and then discarded it. Two
-other sites re-derived the answer from a `(configured, active)` pair and a third
-probed `importlib.util.find_spec`, so a misconfigured `search_backend: "vector"`
-degraded to grep while `wiki_status` reported `search_backend_fallback: false`,
-and `doctor` could report "chromadb available" when the factory had already
-degraded at runtime.
+"""The factory reports *why* the active backend is the one in use, and status and
+doctor output rely on that answer.
 """
 
 from __future__ import annotations
@@ -53,7 +47,7 @@ def test_plain_backends_report_themselves(vault: Path, name: str) -> None:
 
 
 def test_unknown_backend_is_reported_as_a_fallback(vault: Path) -> None:
-    """Previously this silently became grep and claimed no fallback occurred."""
+    """An unknown backend name falls back to grep and says so."""
     _, sel = select_search_backend(vault, _cfg("vector"))
     assert sel.requested == "vector"
     assert sel.active == "grep"

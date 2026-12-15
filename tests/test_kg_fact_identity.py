@@ -115,14 +115,7 @@ def test_legacy_v1_store_is_migrated_in_place(tmp_path: Path) -> None:
 
 
 class TestSharedExtraction:
-    """Extraction is backend-independent; only persistence differs.
-
-    `JSONFileKG.rebuild` and `SQLiteKG.rebuild` were the same ~155-line algorithm
-    written twice, and had already drifted: the JSON copy registered entities on
-    every encounter while the SQLite copy registered them only when the triple was
-    new, so `stats()["entities"]` disagreed after a second rebuild of an unchanged
-    vault.
-    """
+    """Extraction is backend-independent; only persistence differs."""
 
     CFG = {"knowledge_graph": {"entity_detection": False}}
 

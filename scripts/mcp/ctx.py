@@ -2,9 +2,7 @@
 
 This module is the single owner of MCP runtime state. ``mcp_server`` proxies reads
 of ``_vault``/``_cfg``/``_metrics``/``_search``/``_kg`` for backward compatibility
-but can no longer write them: it used to keep a writable copy synced in both
-directions, and the dispatch-time sync could revert a committed ``wiki_configure``.
-Patch attributes on *this* module.
+but cannot write them. Patch attributes on *this* module.
 """
 from __future__ import annotations
 
@@ -32,12 +30,7 @@ _search_selection: BackendSelection | None = None
 _state_lock = threading.RLock()
 
 def _key_matches(rule: str, key: str) -> bool:
-    """A rule ending in '.' matches the namespace and its bare name; else exact.
-
-    The deny list used to be a prefix tuple *plus* a hand-written set repeating the
-    same five namespaces without their trailing dot. Editing one and not the other
-    silently opened a hole in a fail-closed allowlist.
-    """
+    """A rule ending in '.' matches the namespace and its bare name; else exact."""
     if rule.endswith("."):
         return key.startswith(rule) or key == rule[:-1]
     return key == rule

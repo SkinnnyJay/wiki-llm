@@ -1,13 +1,5 @@
-"""One "run an engine in an isolated venv" model, and an honest page count.
-
-pdf_marker and pdf_mineru each carried byte-identical copies of: locate the repo
-root, find `.venv-<engine>/bin/python`, probe with `find_spec`, shell out to a
-worker that prints `__PAGES__:<n>` on stderr. The wire protocol was restated at
-four sites and defined nowhere.
-
-`pages: int` also conflated "zero pages" with "could not determine", and three of
-the four PDF adapters rendered that as "0 pages via <engine>" -- a false count
-that reached the git commit body.
+"""One "run an engine in an isolated venv" model, shared by pdf_marker and
+pdf_mineru. An undeterminable page count is None, never "0 pages".
 """
 
 from __future__ import annotations
@@ -121,11 +113,7 @@ def _fake_engine(tmp_path, worker_body: str):
 
 
 def test_run_engine_rejects_empty_output(tmp_path, monkeypatch):
-    """A worker exiting 0 having written nothing must not yield an empty document.
-
-    run_engine existed for two commits without a single caller, so this guard was
-    claimed but not in force; both PDF adapters now route through it.
-    """
+    """A worker exiting 0 having written nothing must not yield an empty document."""
     from ingest.adapters import _venv_engine as ve
 
     engine, worker = _fake_engine(tmp_path, "import sys; sys.exit(0)\n")

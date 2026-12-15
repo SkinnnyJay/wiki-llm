@@ -1,11 +1,5 @@
-"""One reader decides what a metric record is and what a bad line does.
-
-`MetricsRecorder.query` used `_parse_metric_record` (rejects any non-mapping,
-coerces `ts` with `str()`), while `metrics_report.load_metrics_records` hand-rolled
-`json.loads` and compared `rec.get("ts", "")` directly. So a line that is valid
-JSON but not an object -- `[1,2]` -- was silently skipped by the first and raised
-AttributeError in the second, taking down `metrics summary`, `metrics report`, and
-`benchmark report/history/compare` while `metrics query` on the same file worked.
+"""One reader decides what a metric record is and what a bad line does, so every
+metrics and benchmark report command tolerates the same input.
 """
 
 from __future__ import annotations
@@ -98,11 +92,7 @@ def test_recorder_query_matches_the_shared_reader(vault: Path) -> None:
 
 
 def test_history_is_readable_after_metrics_are_disabled(vault: Path) -> None:
-    """Disabling metrics stops new writes; it must not erase read access.
-
-    `cmd_metrics` worked around the old read-gate by mutating the live config
-    dict to force `enabled = True`.
-    """
+    """Disabling metrics stops new writes; it must not erase read access."""
     off = deep_merge(DEFAULTS, {"metrics": {"enabled": False}})
     rec = MetricsRecorder(vault, off)
     assert len(rec.query()) == 3

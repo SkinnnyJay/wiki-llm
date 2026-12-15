@@ -35,12 +35,13 @@ feed fetch <FEED_URL> --since 24h --format json > /tmp/feed-items.json
 
 **Fallback: stdlib XML parsing**
 ```bash
-llm-wiki ingest url <FEED_URL> --out feeds/raw/<source-slug>.xml
+llm-wiki ingest url <FEED_URL> --out feeds/<source-slug>.xml
 # Then parse with Python:
 python3 << 'EOF'
-import xml.etree.ElementTree as ET, json, sys
-tree = ET.parse('feeds/raw/<source-slug>.xml')
-root = tree.getroot()
+import pathlib, re, xml.etree.ElementTree as ET
+# The url adapter adds a markdown header, so cut out the XML document first
+text = pathlib.Path('<vault>/raw/feeds/<source-slug>.xml').read_text()
+root = ET.fromstring(re.search(r'<(rss|feed|rdf:RDF)\b.*</\1>', text, re.S).group(0))
 ns = {'atom': 'http://www.w3.org/2005/Atom'}
 # Handle both RSS 2.0 and Atom
 items = root.findall('.//item') or root.findall('.//atom:entry', ns)

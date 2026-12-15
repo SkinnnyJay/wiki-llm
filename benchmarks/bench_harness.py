@@ -59,12 +59,8 @@ def recall_at_k(rankings: list[int], correct_indices: set[int], k: int) -> float
 class RetrievalScorer:
     """Accumulates recall@k / nDCG@k over the *retrieved* order.
 
-    Both runners built a full-corpus permutation: the retrieved ids first, then
-    every remaining corpus index appended. That padding made recall@k
-    unconditionally 1.0 whenever the corpus fit inside k -- a retriever that
-    returned nothing still scored a perfect 1.0, and the convomem suite (top_k=5
-    over a single-session fixture) could not fail. Unretrieved documents are now
-    simply absent, so "ranked last" and "not retrieved" stop being the same thing.
+    Unretrieved documents are absent from the ranking, so "ranked last" and
+    "not retrieved" are different things and an empty retrieval scores zero.
     """
 
     ks: tuple[int, ...] = (1, 3, 5, 10)
@@ -1285,12 +1281,8 @@ def rerank_backend_available(
 ) -> bool:
     """Can this rerank backend actually run here?
 
-    `_resolve_auto_invoke` checks `shutil.which` before picking a CLI, but an
-    *explicit* `invoke: claude_cli` skipped that check entirely, so `can_run` was
-    True on a host without the binary. The run then reported `llm_invoked: true`
-    for a rerank that raised OSError and fell straight back to the input order --
-    and failure bucket "L" ("LLM/env cannot run") became unreachable in exactly
-    the case it exists to describe.
+    CLI backends are checked with `shutil.which` even when `invoke` is explicit,
+    so a missing binary is reported as unavailable instead of counted as an LLM run.
     """
     import shutil
 

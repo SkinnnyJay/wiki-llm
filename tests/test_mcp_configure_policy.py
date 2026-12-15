@@ -1,11 +1,5 @@
-"""wiki_configure's key policy is a fail-closed security boundary.
-
-The deny list used to be a prefix tuple *plus* a hand-written set repeating the
-same five namespaces without their trailing dot, so adding a namespace to one and
-not the other silently opened a hole. The error message restated the list in prose
-and had already dropped `ingestion_security.`. And the exported
-`CONFIGURE_RESTART_KEYS` was wrong for three keys, including
-`mcp.sse_allow_empty_token` — a real restart-affecting knob read by mcp_sse.
+"""wiki_configure's key policy is a fail-closed security boundary: deny rules,
+their description and the restart-required keys must agree.
 """
 
 from __future__ import annotations
@@ -91,7 +85,7 @@ def test_restart_not_required(key: str) -> None:
 
 
 def test_deny_description_is_generated_from_the_rules() -> None:
-    """The prose message had drifted; it is now derived from the data."""
+    """The message is derived from the rule data."""
     desc = configure_deny_description()
     for ns in ("mcp", "security", "ingestion_security", "storage", "hooks"):
         assert f"{ns}.*" in desc

@@ -1,8 +1,6 @@
 """``compile.fail_on_uncited_claims`` must be enforceable on its own.
 
-The uncited-claim check used to be nested inside ``if extract_claims:``, so the
-documented default pair ``extract_claims: false`` + ``fail_on_uncited_claims: true``
-silently enforced nothing. Extraction now runs for the check either way; writing
+Extraction runs for the check even when ``extract_claims`` is false; writing
 ``outputs/claims.json`` stays gated on ``extract_claims``.
 """
 

@@ -1,9 +1,4 @@
-"""Every env var read by shipped code must be documented in docs/ENV.md.
-
-`LLM_WIKI_MESSAGE_PREVIEW` was read by `llm-wiki memory log`, absent from both
-docs/ENV.md and .env.example, and the session-memory section positively asserted
-that no dedicated env var existed for that feature.
-"""
+"""Every env var read by shipped code must be documented in docs/ENV.md."""
 
 from __future__ import annotations
 
@@ -89,13 +84,7 @@ def test_every_env_var_read_by_scripts_is_documented() -> None:
 
 
 def test_every_tier_flag_is_documented() -> None:
-    """docs/ENV.md must name each `smoke-test` tier flag alongside its RUN_* var.
-
-    The env vars were all documented while `--codex` and `--rerank-smoke` were not,
-    so two tiers were reachable only by exporting the variable by hand. The parity
-    test in test_test_tiers.py pins marker/flag against the parser; this pins the
-    same table against the docs a user actually reads.
-    """
+    """docs/ENV.md must name each `smoke-test` tier flag alongside its RUN_* var."""
     import sys
 
     sys.path.insert(0, str(SCRIPTS))
@@ -107,11 +96,7 @@ def test_every_tier_flag_is_documented() -> None:
 
 
 def test_readme_testing_section_lists_every_tier_flag() -> None:
-    """README's Testing section claims the opt-in tiers; it must name all of them.
-
-    It listed --network/--claude/--only-contracts while five tiers existed, so two
-    were reachable only by exporting the RUN_* variable by hand.
-    """
+    """README's Testing section must name every opt-in tier flag."""
     import sys
 
     sys.path.insert(0, str(SCRIPTS))

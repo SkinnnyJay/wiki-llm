@@ -120,6 +120,6 @@ def test_valid_enum_values_pass(tool: str, prop: str, good: str) -> None:
 
 
 def test_enums_reach_mcp_clients_in_the_schema() -> None:
-    """They used to be prose in the description only."""
+    """Enums are declared in the schema, not only described in prose."""
     scope = TOOLS["wiki_search"]["input_schema"]["properties"]["scope"]
     assert scope["enum"] == ["all", "wiki", "raw", "memory"]

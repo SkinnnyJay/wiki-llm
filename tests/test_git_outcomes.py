@@ -1,11 +1,5 @@
-"""`git_snapshot` returns an outcome, not prose.
-
-It used to return a bare `str` that muxed four different results -- "no repo",
-"nothing to commit", "committed", and a raw git error -- into one channel.
-Callers printed it and returned 0, so a *failed* commit wrote git's stderr to
-stdout and `llm-wiki raw finish` exited successfully. `wiki_git_status` likewise
-reported `{"enabled": true, "status": "No .git in vault. Run: ..."}` for a vault
-with no repository.
+"""`git_snapshot` returns an outcome, not prose, so a failed commit cannot exit
+successfully and a vault with no repository is not reported as enabled.
 """
 
 from __future__ import annotations

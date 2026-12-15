@@ -1,8 +1,5 @@
-"""An explicit ``providers: [...]`` list is the only place a provider typo can hide.
-
-``providers`` bypasses ``_available_search_providers`` entirely, and the unknown-provider
-branch used to print to stderr and ``continue`` with exit code 0 — while an unknown
-task ``source`` returned 1. This pins the two to the same outcome.
+"""An unknown name in an explicit ``providers: [...]`` list fails the run, the same
+as an unknown task ``source``.
 """
 
 from __future__ import annotations

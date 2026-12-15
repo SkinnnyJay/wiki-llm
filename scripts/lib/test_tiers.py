@@ -17,9 +17,9 @@ default; it exists only as a ``pytest -m replay`` selector (``smoke-test
 --replay``), so it stays hand-written in ``pytest.ini`` and ``parser.py``.
 
 **Requirements are checked, not skipped over.** A tier that is switched *on*
-but whose tool is missing must fail loudly: a CI job that exports
-``RUN_CLAUDE_TESTS=1`` and then finds no ``claude`` on ``PATH`` used to go green
-having executed nothing. :func:`gate_tier` returns ``("fail", …)`` for that case
+but whose tool is missing must fail loudly: otherwise a CI job that
+exports ``RUN_CLAUDE_TESTS=1`` with no ``claude`` on ``PATH`` would pass having
+executed nothing. :func:`gate_tier` returns ``("fail", …)`` for that case
 and ``("skip", …)`` only when the tier is genuinely off.
 """
 

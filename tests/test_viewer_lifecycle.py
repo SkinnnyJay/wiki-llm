@@ -1,12 +1,5 @@
-"""Background-service lifecycle: one record, five explicit states.
-
-The viewer used to keep *two* on-disk files whose four presence combinations were
-all reachable, and its identity probe ignored its own `og_dir` argument — it only
-proved "something serves this port", so after PID reuse it could terminate an
-unrelated process. Both files lived inside the directory `teardown` deletes.
-
-`mcp start` had the mirror-image problem: no record at all, and "a port is bound"
-treated as proof of identity, so it reported success against the wrong vault.
+"""Background-service lifecycle: one record, five explicit states. A bound port is
+never treated as proof of identity.
 """
 
 from __future__ import annotations
@@ -40,7 +33,7 @@ def test_record_round_trips(vault: Path) -> None:
 
 
 def test_record_lives_outside_the_served_directory(vault: Path) -> None:
-    """It used to live in wiki/.og/, which teardown removes."""
+    """Teardown removes the served directory, so the record lives outside it."""
     _record(vault)
     path = bgsvc.record_path(vault, "viewer")
     assert ".og" not in path.parts
@@ -61,7 +54,7 @@ def test_state_not_running_without_a_record(vault: Path, monkeypatch) -> None:
 
 
 def test_bound_port_with_no_record_is_foreign(vault: Path, monkeypatch) -> None:
-    """This is what `mcp start` used to report as success."""
+    """A bound port with no record is not ours."""
     monkeypatch.setattr(bgsvc, "port_is_listening", lambda *a, **k: True)
     state = bgsvc.resolve_state(vault, "mcp-http", host="127.0.0.1", port=8891)
     assert state.status == "foreign_port"
@@ -75,7 +68,7 @@ def test_dead_pid_is_stale_not_running(vault: Path, monkeypatch) -> None:
 
 
 def test_record_for_a_different_vault_is_foreign(vault: Path, tmp_path: Path, monkeypatch) -> None:
-    """`--vault A mcp start` used to exit 0 against a server serving vault B."""
+    """Another vault's server is not ours."""
     other = tmp_path / "other-vault"
     other.mkdir()
     _record(vault, other_vault=other)

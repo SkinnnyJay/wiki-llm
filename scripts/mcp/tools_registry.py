@@ -100,7 +100,7 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": False,
     },
     "wiki_read_page": {
-        "description": "Read markdown + frontmatter from a wiki/ or raw/ file.",
+        "description": "Read markdown + frontmatter from a wiki/, raw/ or outputs/ file.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -351,7 +351,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "type": "object",
             "properties": {
                 "mode": {"type": "string", "description": "links | knowledge"},
-                "out": {"type": "string", "description": "Output directory (default: .tmp/llm-wiki-graph under cwd)"},
+                "out": {"type": "string", "description": "Output directory (default: .tmp/llm-wiki-graph under the vault)"},
             },
         },
         "handler": tool_wiki_graph_build,

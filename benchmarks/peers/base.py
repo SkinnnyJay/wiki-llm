@@ -59,11 +59,8 @@ class DimensionScores:
 class PeerQueryResult:
     """One question's ranking, plus any per-question signal the rubric consumes.
 
-    `ingest_and_query` returned a bare list, so mem0's data-integrity signal had
-    to travel on a mutable adapter field (`_last_roundtrip_ok`) read afterwards
-    through an `isinstance(adapter, Mem0PeerAdapter)` downcast in the runner. That
-    field outlived the call that produced it: if the query raised before setting
-    it, the error path scored the *previous* question's roundtrip.
+    Signals are returned with the ranking so they cannot carry over from one
+    question to the next.
     """
 
     ranked_session_ids: list[str]

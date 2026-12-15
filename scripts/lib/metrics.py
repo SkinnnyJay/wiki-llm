@@ -73,13 +73,7 @@ def read_metric_records(
 ) -> list[dict[str, Any]]:
     """Filtered metric records from ``path``.
 
-    This was written twice: `MetricsRecorder.query` used `_parse_metric_record`
-    (which rejects any non-mapping and coerces `ts` with `str()`), while
-    `metrics_report.load_metrics_records` hand-rolled `json.loads` and compared
-    `rec.get("ts", "")` directly. A line that is valid JSON but not an object --
-    `[1,2]` -- was silently skipped by the first and raised AttributeError in the
-    second, taking down `metrics summary`, `metrics report`, and
-    `benchmark report/history/compare`. A numeric `ts` raised TypeError there too.
+    The single reader for metric files: lines that are not JSON objects are skipped.
     """
     out: list[dict[str, Any]] = []
     for _raw, rec in iter_metric_records(path):

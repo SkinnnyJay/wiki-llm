@@ -35,8 +35,7 @@ def test_mcp_http_server_rejects_connections_when_worker_capacity_is_full() -> N
 
 
 def test_loopback_predicate_is_defined_once() -> None:
-    """It was written out verbatim twice inside run_sse_server, and the second
-    copy was provably-True-dead whenever sse_require_loopback was on."""
+    """The loopback predicate has one definition."""
     import inspect
 
     import mcp_sse

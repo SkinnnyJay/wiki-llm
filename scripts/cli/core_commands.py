@@ -229,7 +229,7 @@ def _setup_wizard(vault: Path, cfg: dict) -> None:
     print("─── MCP server (lets agents query your wiki via tools) ───")
     print()
     print("  The MCP server gives AI agents direct access to your wiki")
-    print("  through 33 tools: search, knowledge graph, ingest, validate, memory, metrics, benchmarks.")
+    print("  through MCP tools: search, knowledge graph, ingest, validate, memory, metrics, benchmarks.")
     print("  Without it, agents must shell out to the CLI for every operation.")
     print()
     if _yn("  Enable MCP server", default=True):

@@ -1,10 +1,5 @@
-"""PDF engine choice belongs to the registry, not to the most expensive engine.
-
-`PdfVisionAdapter.run` used to call `PdfMarkerAdapter().run(...)` directly when the
-estimated cost exceeded `pdf.max_cost_usd`. That bypassed `run_ingest`'s
-`integration_enabled` gate, so `llm-wiki ingest pdf` on a large file silently ran an
-adapter the vault had explicitly disabled. `pdf.default_adapter` was documented in
-two places and consumed by no tracked code.
+"""PDF engine choice belongs to the registry, not to the most expensive engine, so
+a cost fallback cannot run an adapter the vault has disabled.
 """
 
 from __future__ import annotations
@@ -85,7 +80,7 @@ def test_cost_estimate_uses_the_shared_constant() -> None:
 
 
 def test_cost_fallback_respects_a_disabled_adapter(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """The whole point: the fallback now goes through run_ingest's gate."""
+    """The fallback goes through run_ingest's gate."""
     from ingest.registry import run_ingest
 
     fake = type(sys)("pdf2image")

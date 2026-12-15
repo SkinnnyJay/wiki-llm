@@ -114,12 +114,10 @@ def test_discussion_document_omits_banner_when_nothing_dropped():
 
 
 def test_discussion_document_with_huge_comment_passes_validation():
-    """A single very long comment forces the whole-body length cap (R1);
-    the assembled document must still pass validate_raw_markdown end to
-    end. sanitize_raw_body's own line-wrap path is covered directly by
-    test_sanitize_wraps_overlong_lines -- both document types are now
-    capped at 50,000 chars, well under the 200,000 line-wrap threshold, so
-    a builder-produced document can no longer reach that path on its own."""
+    """A single very long comment forces the whole-body length cap; the assembled
+    document must still pass validate_raw_markdown end to end.
+    sanitize_raw_body's line wrapping is covered by test_sanitize_wraps_overlong_lines.
+    """
     item = {"children": [{"id": 1, "author": "bob", "text": "x" * 250_000, "children": []}]}
     doc = build_discussion_document(STORY, item)
     assert "hn_discussion_body_truncated: true" in doc
@@ -137,8 +135,7 @@ def test_discussion_document_body_cap_flag_false_when_under_cap():
 
 
 def test_discussion_document_over_50000_chars_is_capped_and_flagged():
-    """Mirrors the article-side cap (I1): the search backends compared in
-    sub-project 5 disagree about what exists past 50,000 chars, so a
+    """Mirrors the article-side cap: search backends disagree about what exists past 50,000 chars, so a
     discussion document must not be allowed past it either."""
     item = {"children": [
         {"id": i, "author": "u", "text": "word " * 3000, "children": []}
