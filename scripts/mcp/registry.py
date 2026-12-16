@@ -4,6 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from mcp.constants import FULL_MODE, READ_ONLY_MODE
+
+
+def tools_mode(mcp: Any) -> str:
+    """The normalised ``mcp.tools_mode`` setting."""
+    return str(mcp.get("tools_mode") or FULL_MODE).strip().lower()
+
 
 def build_active_tools(
     cfg: dict[str, Any],
@@ -22,13 +29,13 @@ def build_active_tools(
             continue
         if not bool(mcp.get(gate, gate_defaults.get(gate, False))):
             out.pop(name, None)
-    mode = str(mcp.get("tools_mode") or "full").strip().lower()
+    mode = tools_mode(mcp)
     allow = mcp.get("tools_allowlist") or []
     if not isinstance(allow, list):
         allow = []
-    if mode == "full":
+    if mode == FULL_MODE:
         return out
-    if mode == "read_only":
+    if mode == READ_ONLY_MODE:
         return {name: tool for name, tool in out.items() if name in read_only_names}
     if mode == "custom":
         allowed_names = read_only_names if not allow else frozenset(map(str, allow))

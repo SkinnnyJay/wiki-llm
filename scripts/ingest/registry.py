@@ -6,15 +6,18 @@ from pathlib import Path
 from typing import Any
 
 from ingest.adapters import ADAPTERS
+from ingest.adapters._common import MODEL_FLAG
+from ingest.adapters._worker_protocol import MAX_PAGES_FLAG
 from ingest.base import Adapter, IngestResult
 from ingest.config import integration_config, integration_enabled
+from ingest.constants import FILE_ADAPTER_ID, OUT_FLAG, PDF_MARKER_ADAPTER_ID
 
 LOCAL_PATH_ADAPTER_IDS = frozenset(
     {
-        "file",
+        FILE_ADAPTER_ID,
         "pdf",
         "pdf-markitdown",
-        "pdf-marker",
+        PDF_MARKER_ADAPTER_ID,
         "pdf-mineru",
         "convo",
     }
@@ -32,9 +35,9 @@ def get_adapter(adapter_id: str) -> Adapter | None:
 
 def _split_pdf_argv(argv: list[str]) -> tuple[Any, list[str]]:
     parser = ArgumentParser(prog="llm-wiki ingest pdf", add_help=False, allow_abbrev=False)
-    for flag in ("--out", "--dpi", "--model"):
+    for flag in (OUT_FLAG, "--dpi", MODEL_FLAG):
         parser.add_argument(flag)
-    parser.add_argument("--max-pages", type=int)
+    parser.add_argument(MAX_PAGES_FLAG, type=int)
     return parser.parse_known_args(argv)
 
 
@@ -63,9 +66,9 @@ def run_ingest(
             # --dpi and --model are Vision-only; the other engines reject them.
             argv = rest
             if ns.out:
-                argv += ["--out", ns.out]
+                argv += [OUT_FLAG, ns.out]
             if ns.max_pages is not None:
-                argv += ["--max-pages", str(ns.max_pages)]
+                argv += [MAX_PAGES_FLAG, str(ns.max_pages)]
     if not force_adapter and not integration_enabled(cfg, adapter_id):
         raise SystemExit(
             f"Adapter '{adapter_id}' is disabled in config.json integrations.{adapter_id}.enabled"

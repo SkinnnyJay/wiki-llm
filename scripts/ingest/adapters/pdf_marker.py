@@ -21,19 +21,37 @@ from __future__ import annotations
 
 import os
 import sys
-from argparse import ArgumentParser
+from argparse import ArgumentParser, Namespace
 from pathlib import Path
 from typing import Any, ClassVar
 
-from lib.paths import raw_destination
-
+from ingest.adapters._common import require_file
+from ingest.adapters._pdf_common import Conversion, add_document_args, pdf_result, save_markdown
 from ingest.adapters._venv_engine import (
     VenvEngine,
     engine_preflight,
     format_pages,
     run_engine,
 )
+from ingest.adapters._worker_protocol import (
+    ANTHROPIC_KEY_ENV,
+    CLAUDE,
+    GEMINI,
+    GOOGLE_KEY_ENV,
+    LLM_SERVICE_FLAG,
+    LLM_SERVICES,
+    MARKER_BLOCK_PROMPT_ENV,
+    MAX_PAGES_FLAG,
+    NO_FORCE_OCR_FLAG,
+    OLLAMA_MODEL_FLAG,
+    OPENAI_KEY_ENV,
+    OPENAI_MODEL_FLAG,
+    STORE_TRUE,
+    STRIP_OCR_FLAG,
+    USE_LLM_FLAG,
+)
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.constants import PDF_MARKER_ADAPTER_ID
 
 MARKER_ENGINE = VenvEngine(
     venv_dir=".venv-marker",
@@ -63,19 +81,19 @@ def _deprecated_llm_cli_env(
             "(value is set in the subprocess environment only, not argv).",
             file=sys.stderr,
         )
-        env["ANTHROPIC_API_KEY"] = claude_api_key
+        env[ANTHROPIC_KEY_ENV] = claude_api_key
     if gemini_api_key:
         print(
             "pdf-marker: --gemini-api-key is deprecated; use GOOGLE_API_KEY or GEMINI_API_KEY.",
             file=sys.stderr,
         )
-        env["GOOGLE_API_KEY"] = gemini_api_key
+        env[GOOGLE_KEY_ENV] = gemini_api_key
     if openai_api_key:
         print(
             "pdf-marker: --openai-api-key is deprecated; use OPENAI_API_KEY.",
             file=sys.stderr,
         )
-        env["OPENAI_API_KEY"] = openai_api_key
+        env[OPENAI_KEY_ENV] = openai_api_key
     return env
 
 
@@ -85,85 +103,81 @@ def pdf_marker_preflight() -> str | None:
 
 
 def _marker_pdf_to_markdown(
-    pdf_path: Path,
-    *,
-    max_pages: int | None = None,
-    force_ocr: bool = True,
-    strip_existing_ocr: bool = False,
-    use_llm: bool = False,
-    llm_service: str | None = None,
-    claude_api_key: str | None = None,
-    gemini_api_key: str | None = None,
-    ollama_model: str | None = None,
-    openai_api_key: str | None = None,
-    openai_model: str | None = None,
-    block_correction_prompt: str | None = None,
+    pdf_path: Path, ns: Namespace, llm_service: str | None
 ) -> tuple[str, int | None]:
     """Convert PDF to markdown via .venv-marker subprocess. Returns (text, pages)."""
     argv: list[str] = []
-    if max_pages is not None:
-        argv += ["--max-pages", str(max_pages)]
-    if not force_ocr:
-        argv.append("--no-force-ocr")
-    if strip_existing_ocr:
-        argv.append("--strip-existing-ocr")
+    if ns.max_pages is not None:
+        argv += [MAX_PAGES_FLAG, str(ns.max_pages)]
+    if ns.no_force_ocr:
+        argv.append(NO_FORCE_OCR_FLAG)
+    if ns.strip_existing_ocr:
+        argv.append(STRIP_OCR_FLAG)
 
     env_extra: dict[str, str] = {}
-    if use_llm:
-        argv.append("--use-llm")
+    if ns.use_llm:
+        argv.append(USE_LLM_FLAG)
         if llm_service:
-            argv += ["--llm-service", llm_service]
-        if ollama_model:
-            argv += ["--ollama-model", ollama_model]
-        if openai_model:
-            argv += ["--openai-model", openai_model]
+            argv += [LLM_SERVICE_FLAG, llm_service]
+        if ns.ollama_model:
+            argv += [OLLAMA_MODEL_FLAG, ns.ollama_model]
+        if ns.openai_model:
+            argv += [OPENAI_MODEL_FLAG, ns.openai_model]
         env_extra = _deprecated_llm_cli_env(
-            claude_api_key=claude_api_key,
-            gemini_api_key=gemini_api_key,
-            openai_api_key=openai_api_key,
+            claude_api_key=ns.claude_api_key,
+            gemini_api_key=ns.gemini_api_key,
+            openai_api_key=ns.openai_api_key,
         )
-        if block_correction_prompt:
-            env_extra["LLM_WIKI_MARKER_BLOCK_PROMPT"] = block_correction_prompt
+        if ns.block_correction_prompt:
+            env_extra[MARKER_BLOCK_PROMPT_ENV] = ns.block_correction_prompt
 
     return run_engine(MARKER_ENGINE, pdf_path, argv, env_extra=env_extra)
 
 
-def _arg_parser() -> ArgumentParser:
-    p = ArgumentParser(
-        prog="llm-wiki ingest pdf-marker",
-        description="Convert a PDF to markdown using Marker/Surya OCR (free, local).",
-    )
-    p.add_argument("path", type=Path, help="Path to the PDF file")
-    p.add_argument("--out", type=Path, help="Output path relative to raw/")
+def _llm_service(ns: Namespace) -> str | None:
+    """The requested LLM service, else the one the available API key implies."""
+    if not ns.use_llm or ns.llm_service:
+        return ns.llm_service
+    if ns.claude_api_key or os.environ.get(ANTHROPIC_KEY_ENV):
+        return CLAUDE
+    if os.environ.get(GOOGLE_KEY_ENV):
+        return GEMINI
+    return ns.llm_service
+
+
+def _add_ocr_args(p: ArgumentParser) -> None:
     p.add_argument(
-        "--max-pages",
+        MAX_PAGES_FLAG,
         type=int,
         default=None,
         metavar="N",
         help="Process at most N pages",
     )
     p.add_argument(
-        "--no-force-ocr",
-        action="store_true",
+        NO_FORCE_OCR_FLAG,
+        action=STORE_TRUE,
         help="Skip --force_ocr (let Marker decide per page)",
     )
     p.add_argument(
-        "--strip-existing-ocr",
-        action="store_true",
+        STRIP_OCR_FLAG,
+        action=STORE_TRUE,
         help="Remove existing OCR text and re-OCR with Surya (useful for bad embedded text)",
     )
+
+
+def _add_llm_args(p: ArgumentParser) -> None:
     p.add_argument(
-        "--use-llm",
-        action="store_true",
+        USE_LLM_FLAG,
+        action=STORE_TRUE,
         help=(
             "Use an LLM alongside Surya to merge tables, fix inline math, and correct "
             "OCR errors. Significantly improves accuracy on complex layouts."
         ),
     )
     p.add_argument(
-        "--llm-service",
+        LLM_SERVICE_FLAG,
         default=None,
-        choices=["claude", "gemini", "ollama", "openai"],
+        choices=list(LLM_SERVICES),
         help="LLM backend for --use-llm (default: claude if ANTHROPIC_API_KEY is set)",
     )
     p.add_argument(
@@ -176,13 +190,13 @@ def _arg_parser() -> ArgumentParser:
         default=None,
         help="Deprecated: set GOOGLE_API_KEY or GEMINI_API_KEY instead (injected into env only).",
     )
-    p.add_argument("--ollama-model", default=None, help="Ollama model name")
+    p.add_argument(OLLAMA_MODEL_FLAG, default=None, help="Ollama model name")
     p.add_argument(
         "--openai-api-key",
         default=None,
         help="Deprecated: set OPENAI_API_KEY instead (injected into subprocess env only).",
     )
-    p.add_argument("--openai-model", default=None, help="OpenAI model name")
+    p.add_argument(OPENAI_MODEL_FLAG, default=None, help="OpenAI model name")
     p.add_argument(
         "--block-correction-prompt",
         default=None,
@@ -192,11 +206,21 @@ def _arg_parser() -> ArgumentParser:
             "not argv."
         ),
     )
+
+
+def _arg_parser() -> ArgumentParser:
+    p = ArgumentParser(
+        prog="llm-wiki ingest pdf-marker",
+        description="Convert a PDF to markdown using Marker/Surya OCR (free, local).",
+    )
+    add_document_args(p)
+    _add_ocr_args(p)
+    _add_llm_args(p)
     return p
 
 
 class PdfMarkerAdapter(Adapter):
-    id: ClassVar[str] = "pdf-marker"
+    id: ClassVar[str] = PDF_MARKER_ADAPTER_ID
     label: ClassVar[str] = "PDF → markdown via Marker/Surya OCR (free, local; optional LLM boost)"
 
     META: ClassVar[AdapterMeta] = AdapterMeta(
@@ -223,52 +247,20 @@ class PdfMarkerAdapter(Adapter):
         if err:
             raise SystemExit(err)
 
-        path = ns.path.resolve()
-        if not path.is_file():
-            raise SystemExit(f"Not a file: {path}")
-
-        llm_service = ns.llm_service
-        if ns.use_llm and not llm_service:
-            if ns.claude_api_key or os.environ.get("ANTHROPIC_API_KEY"):
-                llm_service = "claude"
-            elif os.environ.get("GOOGLE_API_KEY"):
-                llm_service = "gemini"
-
-        md, pages = _marker_pdf_to_markdown(
-            path,
-            max_pages=ns.max_pages,
-            force_ocr=not ns.no_force_ocr,
-            strip_existing_ocr=ns.strip_existing_ocr,
-            use_llm=ns.use_llm,
-            llm_service=llm_service,
-            claude_api_key=ns.claude_api_key,
-            gemini_api_key=ns.gemini_api_key,
-            ollama_model=ns.ollama_model,
-            openai_api_key=ns.openai_api_key,
-            openai_model=ns.openai_model,
-            block_correction_prompt=ns.block_correction_prompt,
-        )
-
-        out_rel = ns.out if ns.out else Path(f"{path.stem}.md")
-        dest = raw_destination(vault, out_rel)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(md, encoding="utf-8")
+        path = require_file(ns.path)
+        llm_service = _llm_service(ns)
+        md, pages = _marker_pdf_to_markdown(path, ns, llm_service)
+        dest = save_markdown(vault, path, ns.out, md)
 
         llm_note = f", LLM={llm_service}" if ns.use_llm else ""
-        commit_body = (
-            f"Adapter: pdf-marker (Surya OCR, .venv-marker subprocess)\n"
-            f"Force OCR: {not ns.no_force_ocr}\n"
-            f"Strip existing OCR: {ns.strip_existing_ocr}\n"
-            f"LLM boost: {ns.use_llm}{f' ({llm_service})' if ns.use_llm else ''}\n"
-            f"Pages: {format_pages(pages)}\n"
-            f"Source: {path}"
-        )
-
-        return IngestResult(
-            output_path=dest,
-            message=(
-                f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via "
-                f"Marker/Surya{llm_note})"
-            ),
-            commit_body=commit_body,
+        return pdf_result(
+            vault,
+            Conversion(path, dest, format_pages(pages)),
+            via=f"Marker/Surya{llm_note}",
+            details=[
+                "Adapter: pdf-marker (Surya OCR, .venv-marker subprocess)",
+                f"Force OCR: {not ns.no_force_ocr}",
+                f"Strip existing OCR: {ns.strip_existing_ocr}",
+                f"LLM boost: {ns.use_llm}{f' ({llm_service})' if ns.use_llm else ''}",
+            ],
         )

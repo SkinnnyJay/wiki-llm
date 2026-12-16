@@ -17,8 +17,15 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-PAGES_MARKER = "__PAGES__"
-PAGES_RE = re.compile(rf"{PAGES_MARKER}:(\d+|unknown)")
+from ingest.adapters._worker_protocol import (
+    OUT_FLAG,
+    PAGES_MARKER,
+    TEXT_ENCODING,
+    UNKNOWN_PAGES,
+)
+from ingest.constants import DECODE_ERRORS
+
+PAGES_RE = re.compile(rf"{PAGES_MARKER}:(\d+|{UNKNOWN_PAGES})")
 PROBE_TIMEOUT_S = 10
 
 
@@ -96,11 +103,11 @@ def parse_pages(stderr: str) -> int | None:
     m = PAGES_RE.search(stderr or "")
     if not m:
         return None
-    return None if m.group(1) == "unknown" else int(m.group(1))
+    return None if m.group(1) == UNKNOWN_PAGES else int(m.group(1))
 
 
 def format_pages(pages: int | None) -> str:
-    return "unknown" if pages is None else str(pages)
+    return UNKNOWN_PAGES if pages is None else str(pages)
 
 
 def run_engine(
@@ -124,7 +131,7 @@ def run_engine(
             str(python),
             str(worker),
             str(pdf),
-            "--out",
+            OUT_FLAG,
             str(tmp),
             *(extra_argv or []),
         ]
@@ -136,7 +143,7 @@ def run_engine(
             print(result.stderr, end="", file=sys.stderr, flush=True)
         if result.returncode != 0:
             raise SystemExit(f"{engine.display_name} conversion failed (exit {result.returncode})")
-        text = tmp.read_text(encoding="utf-8", errors="replace")
+        text = tmp.read_text(encoding=TEXT_ENCODING, errors=DECODE_ERRORS)
         if not text.strip():
             raise SystemExit(f"{engine.display_name} produced no output for {pdf.name}")
         return text, parse_pages(result.stderr)

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from ingest.constants import ENABLED_KEY
+
+from mcp.constants import KG_KEY
 from mcp.ctx import (
     get_cfg,
     get_kg,
@@ -17,7 +20,7 @@ def _kg_disabled() -> dict[str, Any] | None:
     """Uniform gate for every KG tool: None when the graph is usable."""
     if not vault_ok():
         return no_vault()
-    if not (get_cfg().get("knowledge_graph") or {}).get("enabled", True):
+    if not (get_cfg().get(KG_KEY) or {}).get(ENABLED_KEY, True):
         return {"disabled": True, "hint": "Knowledge graph disabled in config.json"}
     return None
 
@@ -88,7 +91,7 @@ def tool_wiki_kg_add(
     if gate is not None:
         return gate
     cfg = get_cfg()
-    kg_cfg = cfg.get("knowledge_graph") or {}
+    kg_cfg = cfg.get(KG_KEY) or {}
     if kg_cfg.get("fact_check_on_add", True):
         from lib.fact_checker import conflicting_objects_for_predicate
 

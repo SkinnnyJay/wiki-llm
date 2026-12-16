@@ -21,10 +21,38 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from _worker_protocol import (
+    ANTHROPIC_KEY_ENV,
+    CLAUDE,
+    GEMINI,
+    GOOGLE_KEY_ENV,
+    LLM_SERVICE_FLAG,
+    LLM_SERVICES,
+    MARKER_BLOCK_PROMPT_ENV,
+    MAX_PAGES_FLAG,
+    NO_FORCE_OCR_FLAG,
+    OLLAMA,
+    OLLAMA_MODEL_FLAG,
+    OPENAI,
+    OPENAI_KEY_ENV,
+    OPENAI_MODEL_FLAG,
+    OUT_FLAG,
+    STORE_TRUE,
+    STRIP_OCR_FLAG,
+    USE_LLM_FLAG,
+    emit_markdown,
+    report_pages_or_unknown,
+)
+
+MARKDOWN_FORMAT = "markdown"
+LLM_SERVICE_KEY = "llm_service"
+
 
 def _build_config(args: argparse.Namespace) -> dict:
     cfg: dict = {
-        "output_format": "markdown",
+        "output_format": MARKDOWN_FORMAT,
         "force_ocr": not args.no_force_ocr,
         "disable_image_extraction": True,
     }
@@ -43,28 +71,28 @@ def _build_converter(args: argparse.Namespace):
     base_cfg = _build_config(args)
 
     if args.use_llm:
-        svc = args.llm_service or "claude"
-        if svc == "claude":
-            base_cfg["llm_service"] = "marker.services.claude.ClaudeService"
-            if os.environ.get("ANTHROPIC_API_KEY"):
-                base_cfg["claude_api_key"] = os.environ["ANTHROPIC_API_KEY"]
-        elif svc == "gemini":
-            base_cfg["llm_service"] = "marker.services.gemini.GoogleGeminiService"
-            gk = os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY")
+        svc = args.llm_service or CLAUDE
+        if svc == CLAUDE:
+            base_cfg[LLM_SERVICE_KEY] = "marker.services.claude.ClaudeService"
+            if os.environ.get(ANTHROPIC_KEY_ENV):
+                base_cfg["claude_api_key"] = os.environ[ANTHROPIC_KEY_ENV]
+        elif svc == GEMINI:
+            base_cfg[LLM_SERVICE_KEY] = "marker.services.gemini.GoogleGeminiService"
+            gk = os.environ.get(GOOGLE_KEY_ENV) or os.environ.get("GEMINI_API_KEY")
             if gk:
                 base_cfg["gemini_api_key"] = gk
-        elif svc == "ollama":
-            base_cfg["llm_service"] = "marker.services.ollama.OllamaService"
+        elif svc == OLLAMA:
+            base_cfg[LLM_SERVICE_KEY] = "marker.services.ollama.OllamaService"
             if args.ollama_model:
                 base_cfg["ollama_model"] = args.ollama_model
-        elif svc == "openai":
-            base_cfg["llm_service"] = "marker.services.openai.OpenAIService"
-            if os.environ.get("OPENAI_API_KEY"):
-                base_cfg["openai_api_key"] = os.environ["OPENAI_API_KEY"]
+        elif svc == OPENAI:
+            base_cfg[LLM_SERVICE_KEY] = "marker.services.openai.OpenAIService"
+            if os.environ.get(OPENAI_KEY_ENV):
+                base_cfg["openai_api_key"] = os.environ[OPENAI_KEY_ENV]
             if args.openai_model:
                 base_cfg["openai_model"] = args.openai_model
 
-        bp = os.environ.get("LLM_WIKI_MARKER_BLOCK_PROMPT")
+        bp = os.environ.get(MARKER_BLOCK_PROMPT_ENV)
         if bp:
             base_cfg["block_correction_prompt"] = bp
 
@@ -86,33 +114,33 @@ def _build_converter(args: argparse.Namespace):
 def main() -> int:
     p = argparse.ArgumentParser(prog="_marker_subprocess")
     p.add_argument("pdf_path", type=Path)
-    p.add_argument("--out", type=Path, default=None)
-    p.add_argument("--max-pages", type=int, default=None)
-    p.add_argument("--no-force-ocr", action="store_true")
+    p.add_argument(OUT_FLAG, type=Path, default=None)
+    p.add_argument(MAX_PAGES_FLAG, type=int, default=None)
+    p.add_argument(NO_FORCE_OCR_FLAG, action=STORE_TRUE)
     p.add_argument(
-        "--strip-existing-ocr",
-        action="store_true",
+        STRIP_OCR_FLAG,
+        action=STORE_TRUE,
         help="Remove existing OCR text and re-OCR with Surya",
     )
     p.add_argument(
-        "--use-llm",
-        action="store_true",
+        USE_LLM_FLAG,
+        action=STORE_TRUE,
         help="Use an LLM to improve accuracy (merges tables, fixes inline math, etc.)",
     )
     p.add_argument(
-        "--llm-service",
+        LLM_SERVICE_FLAG,
         default=None,
-        choices=["claude", "gemini", "ollama", "openai"],
+        choices=list(LLM_SERVICES),
         help="LLM backend to use with --use-llm (default: claude)",
     )
-    p.add_argument("--ollama-model", default=None)
-    p.add_argument("--openai-model", default=None)
+    p.add_argument(OLLAMA_MODEL_FLAG, default=None)
+    p.add_argument(OPENAI_MODEL_FLAG, default=None)
     args = p.parse_args()
 
     from marker.output import text_from_rendered
 
     if args.use_llm:
-        svc_name = args.llm_service or "claude"
+        svc_name = args.llm_service or CLAUDE
         print(
             f"  Marker: LLM mode enabled (service: {svc_name})",
             file=sys.stderr,
@@ -134,13 +162,8 @@ def main() -> int:
     if pages == 0:
         pages = text.count("\n## ") or args.max_pages or 0
 
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(text, encoding="utf-8")
-    else:
-        sys.stdout.write(text)
-
-    print(f"__PAGES__:{pages if pages else 'unknown'}", file=sys.stderr, flush=True)
+    emit_markdown(args.out, text)
+    report_pages_or_unknown(pages)
     return 0
 
 

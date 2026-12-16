@@ -11,6 +11,7 @@ from lib.paths import raw_destination
 from lib.url_safety import DEFAULT_MAX_BYTES, safe_fetch
 
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.constants import DECODE_ERRORS, OUT_FLAG, TEXT_ENCODING
 from ingest.emit import RawEmission, emit_raw
 
 
@@ -31,7 +32,7 @@ class UrlAdapter(Adapter):
     def run(self, vault: Path, cfg: dict[str, Any], argv: list[str]) -> IngestResult:
         p = ArgumentParser(prog="llm-wiki ingest url")
         p.add_argument("url")
-        p.add_argument("--out", type=Path, help="Relative path under raw/ e.g. clips/page.md")
+        p.add_argument(OUT_FLAG, type=Path, help="Relative path under raw/ e.g. clips/page.md")
         ns = p.parse_args(argv)
         try:
             max_bytes = (cfg.get("ingestion") or {}).get("max_download_bytes")
@@ -44,7 +45,7 @@ class UrlAdapter(Adapter):
             )
         except URLError as e:
             raise SystemExit(f"Fetch failed: {e}") from e
-        body = raw_body.decode("utf-8", errors="replace")
+        body = raw_body.decode(TEXT_ENCODING, errors=DECODE_ERRORS)
         if ns.out:
             dest = raw_destination(vault, ns.out)
         else:

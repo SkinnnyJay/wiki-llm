@@ -28,13 +28,20 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
 
-from lib.paths import raw_destination
-
+from ingest.adapters._common import require_file
+from ingest.adapters._pdf_common import Conversion, add_document_args, pdf_result, save_markdown
 from ingest.adapters._venv_engine import (
     VenvEngine,
     engine_preflight,
     format_pages,
     run_engine,
+)
+from ingest.adapters._worker_protocol import (
+    BACKEND_FLAG,
+    DEFAULT_MINERU_BACKEND,
+    LANG_FLAG,
+    MAX_PAGES_FLAG,
+    MINERU_BACKENDS,
 )
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
@@ -62,15 +69,15 @@ def _mineru_pdf_to_markdown(
     pdf_path: Path,
     *,
     max_pages: int | None = None,
-    backend: str = "pipeline",
+    backend: str = DEFAULT_MINERU_BACKEND,
     lang: str | None = None,
 ) -> tuple[str, int | None]:
     """Convert PDF to markdown via .venv-mineru subprocess. Returns (text, pages)."""
-    argv = ["--backend", backend]
+    argv = [BACKEND_FLAG, backend]
     if max_pages is not None:
-        argv += ["--max-pages", str(max_pages)]
+        argv += [MAX_PAGES_FLAG, str(max_pages)]
     if lang:
-        argv += ["--lang", lang]
+        argv += [LANG_FLAG, lang]
     return run_engine(MINERU_ENGINE, pdf_path, argv)
 
 
@@ -79,19 +86,18 @@ def _arg_parser() -> ArgumentParser:
         prog="llm-wiki ingest pdf-mineru",
         description="Convert a PDF to markdown using MinerU (OpenDataLab, high accuracy).",
     )
-    p.add_argument("path", type=Path, help="Path to the PDF file")
-    p.add_argument("--out", type=Path, help="Output path relative to raw/")
+    add_document_args(p)
     p.add_argument(
-        "--max-pages",
+        MAX_PAGES_FLAG,
         type=int,
         default=None,
         metavar="N",
         help="Process at most N pages",
     )
     p.add_argument(
-        "--backend",
-        default="pipeline",
-        choices=["pipeline", "vlm", "hybrid"],
+        BACKEND_FLAG,
+        default=DEFAULT_MINERU_BACKEND,
+        choices=list(MINERU_BACKENDS),
         help=(
             "MinerU inference backend: pipeline (CPU/GPU, default), "
             "vlm (highest accuracy, 8GB+ GPU required), "
@@ -99,7 +105,7 @@ def _arg_parser() -> ArgumentParser:
         ),
     )
     p.add_argument(
-        "--lang",
+        LANG_FLAG,
         default=None,
         metavar="CODE",
         help="OCR language hint (e.g. 'en', 'ch', 'fr'). Auto-detected if not set.",
@@ -138,35 +144,22 @@ class PdfMineruAdapter(Adapter):
         if err:
             raise SystemExit(err)
 
-        path = ns.path.resolve()
-        if not path.is_file():
-            raise SystemExit(f"Not a file: {path}")
-
+        path = require_file(ns.path)
         md, pages = _mineru_pdf_to_markdown(
             path,
             max_pages=ns.max_pages,
             backend=ns.backend,
             lang=ns.lang,
         )
+        dest = save_markdown(vault, path, ns.out, md)
 
-        out_rel = ns.out if ns.out else Path(f"{path.stem}.md")
-        dest = raw_destination(vault, out_rel)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(md, encoding="utf-8")
-
-        commit_body = (
-            f"Adapter: pdf-mineru (MinerU, .venv-mineru subprocess)\n"
-            f"Backend: {ns.backend}\n"
-            f"Lang: {ns.lang or 'auto'}\n"
-            f"Pages: {format_pages(pages)}\n"
-            f"Source: {path}"
-        )
-
-        return IngestResult(
-            output_path=dest,
-            message=(
-                f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via "
-                f"MinerU/{ns.backend})"
-            ),
-            commit_body=commit_body,
+        return pdf_result(
+            vault,
+            Conversion(path, dest, format_pages(pages)),
+            via=f"MinerU/{ns.backend}",
+            details=[
+                "Adapter: pdf-mineru (MinerU, .venv-mineru subprocess)",
+                f"Backend: {ns.backend}",
+                f"Lang: {ns.lang or 'auto'}",
+            ],
         )

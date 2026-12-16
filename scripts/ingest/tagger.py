@@ -7,7 +7,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ingest.constants import (
+    DECODE_ERRORS,
+    MARKDOWN_GLOB,
+    OUTPUTS_DIR,
+    TAGS_INDEX_FILE,
+    TEXT_ENCODING,
+    WIKI_DIR,
+)
+
 SHORT_WORD_CHARS = 3
+AUTO_SOURCE = "auto"
 
 
 @dataclass
@@ -31,7 +41,7 @@ def detect_tags(text: str, path: Path, cfg: dict[str, Any]) -> TagResult:
     """Heuristic-only tag detection. Never calls LLM."""
     tags: list[str] = []
 
-    _SKIP = {"raw", "wiki", "outputs", "notes", "misc", "general", "inbox"}
+    _SKIP = {"raw", WIKI_DIR, OUTPUTS_DIR, "notes", "misc", "general", "inbox"}
     for part in path.parts:
         p = re.sub(r"\..*$", "", part).lower()
         if p and p not in _SKIP and not p.startswith("."):
@@ -64,7 +74,7 @@ def detect_tags(text: str, path: Path, cfg: dict[str, Any]) -> TagResult:
     if fm_block:
         tags.extend(re.findall(r"-\s*(.+)", fm_block.group(1)))
 
-    return TagResult(tags=_normalise(tags), source="auto")
+    return TagResult(tags=_normalise(tags), source=AUTO_SOURCE)
 
 
 class LlmTaggingUnavailable(RuntimeError):
@@ -93,17 +103,17 @@ def merge_tags(
     combined = _normalise(auto + manual + llm)
     sources = []
     if auto:
-        sources.append("auto")
+        sources.append(AUTO_SOURCE)
     if llm:
         sources.append("llm")
     if manual:
         sources.append("manual")
-    source = "+".join(sorted(sources)) if sources else "auto"
+    source = "+".join(sorted(sources)) if sources else AUTO_SOURCE
     return TagResult(tags=combined, source=source)
 
 
 def _index_path(vault: Path) -> Path:
-    return vault / "raw" / ".tags.json"
+    return vault / "raw" / TAGS_INDEX_FILE
 
 
 def _load_index(vault: Path) -> dict[str, list[str]]:
@@ -137,8 +147,8 @@ def rebuild_tag_index(vault: Path) -> int:
         return 0
     index: dict[str, list[str]] = {}
     count = 0
-    for md in sorted(raw_dir.rglob("*.md")):
-        text = md.read_text(encoding="utf-8", errors="replace")
+    for md in sorted(raw_dir.rglob(MARKDOWN_GLOB)):
+        text = md.read_text(encoding=TEXT_ENCODING, errors=DECODE_ERRORS)
         m = re.search(r"^llm_wiki_tags:\s*\[([^\]]+)\]", text, re.MULTILINE)
         if m:
             tags = [t.strip() for t in m.group(1).split(",")]

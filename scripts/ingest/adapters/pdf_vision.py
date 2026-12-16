@@ -11,10 +11,18 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
 
-from lib.paths import raw_destination
-
+from ingest.adapters._common import (
+    ANTHROPIC_SDK,
+    MODEL_FLAG,
+    TEXT_KEY,
+    require_file,
+    user_messages,
+)
+from ingest.adapters._pdf_common import Conversion, add_document_args, pdf_result, save_markdown
 from ingest.adapters._venv_engine import format_pages
+from ingest.adapters._worker_protocol import ANTHROPIC_KEY_ENV, MAX_PAGES_FLAG
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.constants import TEXT_ENCODING
 from ingest.pdf_policy import VISION_USD_PER_PAGE, estimate_vision_cost
 
 DEFAULT_MODEL = "claude-sonnet-4-5-20250929"
@@ -62,7 +70,7 @@ def pdf_vision_preflight() -> str | None:
             "  pip install anthropic\n"
             "See: skills/references/ingest-pdf.md"
         )
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    if not os.environ.get(ANTHROPIC_KEY_ENV):
         return (
             "ANTHROPIC_API_KEY is not set.\n"
             "  Add it to .claude/settings.local.json → env, or export it in your shell.\n"
@@ -90,7 +98,7 @@ def _page_to_base64(pdf_path: Path, page_num: int, dpi: int) -> str:
     )
     buf = io.BytesIO()
     images[0].save(buf, format="PNG")
-    return base64.standard_b64encode(buf.getvalue()).decode("utf-8")
+    return base64.standard_b64encode(buf.getvalue()).decode(TEXT_ENCODING)
 
 
 def _transcribe_page(client: Any, b64_image: str, page_num: int, model: str) -> str:
@@ -98,25 +106,22 @@ def _transcribe_page(client: Any, b64_image: str, page_num: int, model: str) -> 
     response = client.messages.create(
         model=model,
         max_tokens=4096,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "image",
-                        "source": {
-                            "type": "base64",
-                            "media_type": "image/png",
-                            "data": b64_image,
-                        },
+        messages=user_messages(
+            [
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/png",
+                        "data": b64_image,
                     },
-                    {
-                        "type": "text",
-                        "text": f"Page {page_num}. {_TRANSCRIPTION_PROMPT}",
-                    },
-                ],
-            }
-        ],
+                },
+                {
+                    "type": TEXT_KEY,
+                    TEXT_KEY: f"Page {page_num}. {_TRANSCRIPTION_PROMPT}",
+                },
+            ]
+        ),
     )
     return response.content[0].text
 
@@ -169,8 +174,7 @@ def _vision_pdf_to_markdown(
 
 def _arg_parser() -> ArgumentParser:
     p = ArgumentParser(prog="llm-wiki ingest pdf")
-    p.add_argument("path", type=Path, help="Path to the PDF file")
-    p.add_argument("--out", type=Path, help="Output path relative to raw/")
+    add_document_args(p)
     p.add_argument(
         "--dpi",
         type=int,
@@ -178,14 +182,14 @@ def _arg_parser() -> ArgumentParser:
         help=f"Image resolution per page (default: {DEFAULT_DPI})",
     )
     p.add_argument(
-        "--max-pages",
+        MAX_PAGES_FLAG,
         type=int,
         default=None,
         metavar="N",
         help="Cap page count (cost control)",
     )
     p.add_argument(
-        "--model",
+        MODEL_FLAG,
         default=DEFAULT_MODEL,
         help=f"Claude model ID (default: {DEFAULT_MODEL})",
     )
@@ -197,12 +201,12 @@ class PdfVisionAdapter(Adapter):
     label: ClassVar[str] = "PDF → markdown via Claude Vision (Anthropic API)"
 
     META: ClassVar[AdapterMeta] = AdapterMeta(
-        api_key_env="ANTHROPIC_API_KEY",
+        api_key_env=ANTHROPIC_KEY_ENV,
         setup_hint=(
             "pip install pdf2image anthropic; brew install poppler (macOS)  |  "
             "See skills/references/ingest-pdf.md"
         ),
-        requires=("pdf2image", "anthropic", "poppler"),
+        requires=("pdf2image", ANTHROPIC_SDK, "poppler"),
     )
 
     @classmethod
@@ -217,34 +221,18 @@ class PdfVisionAdapter(Adapter):
         if err:
             raise SystemExit(err)
 
-        path = ns.path.resolve()
-        if not path.is_file():
-            raise SystemExit(f"Not a file: {path}")
-
+        path = require_file(ns.path)
         md, pages = _vision_pdf_to_markdown(
             path,
             dpi=ns.dpi,
             max_pages=ns.max_pages,
             model=ns.model,
         )
+        dest = save_markdown(vault, path, ns.out, md)
 
-        out_rel = ns.out if ns.out else Path(f"{path.stem}.md")
-        dest = raw_destination(vault, out_rel)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(md, encoding="utf-8")
-
-        commit_body = (
-            f"Adapter: pdf-vision\n"
-            f"Model: {ns.model}\n"
-            f"DPI: {ns.dpi}\n"
-            f"Pages: {format_pages(pages)}\n"
-            f"Source: {path}"
-        )
-
-        return IngestResult(
-            output_path=dest,
-            message=(
-                f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via Claude Vision)"
-            ),
-            commit_body=commit_body,
+        return pdf_result(
+            vault,
+            Conversion(path, dest, format_pages(pages)),
+            via="Claude Vision",
+            details=["Adapter: pdf-vision", f"Model: {ns.model}", f"DPI: {ns.dpi}"],
         )
