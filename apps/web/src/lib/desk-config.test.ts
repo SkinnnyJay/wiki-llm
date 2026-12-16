@@ -23,7 +23,9 @@ test("rejects invalid typed values instead of placing them in component state", 
   assert.equal(
     decodeDeskConfig({
       workspacePath: "/repo",
-      preflight: { skills: { status: "ready", pluginRoot: "/plugin", names: [7] } },
+      preflight: {
+        skills: { status: "ready", pluginRoot: "/plugin", names: [7] },
+      },
     }),
     null,
   );
@@ -86,18 +88,32 @@ test("decodes the chat gate and rejects values outside it", () => {
   });
   assert.equal(skipped?.preflight.chatGate, "allowed_skipped_check");
 
-  assert.equal(decodeDeskConfig({ workspacePath: "/repo" })?.preflight.chatGate, "blocked");
   assert.equal(
-    decodeDeskConfig({ workspacePath: "/repo", preflight: { chatGate: "maybe" } }),
+    decodeDeskConfig({ workspacePath: "/repo" })?.preflight.chatGate,
+    "blocked",
+  );
+  assert.equal(
+    decodeDeskConfig({
+      workspacePath: "/repo",
+      preflight: { chatGate: "maybe" },
+    }),
     null,
   );
 });
 
 test("derives vault existence from the setup state instead of a second flag", () => {
-  const missing = decodeDeskConfig({ workspacePath: "/repo", vaultSetup: "missing" });
-  const ready = decodeDeskConfig({ workspacePath: "/repo", vaultSetup: "ready" });
+  const missing = decodeDeskConfig({
+    workspacePath: "/repo",
+    vaultSetup: "missing",
+  });
+  const ready = decodeDeskConfig({
+    workspacePath: "/repo",
+    vaultSetup: "ready",
+  });
 
-  assert.equal(vaultExistsFor(missing!.vaultSetup), false);
-  assert.equal(vaultExistsFor(ready!.vaultSetup), true);
+  assert.ok(missing);
+  assert.ok(ready);
+  assert.equal(vaultExistsFor(missing.vaultSetup), false);
+  assert.equal(vaultExistsFor(ready.vaultSetup), true);
   assert.equal(vaultExistsFor("no_config"), true);
 });

@@ -1,10 +1,10 @@
 "use client";
 
-import * as React from "react";
-import type { UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
+import type { UIMessage } from "ai";
 import { DefaultChatTransport } from "ai";
 import { AlertTriangle, Bot, Sparkles } from "lucide-react";
+import * as React from "react";
 
 import {
   Conversation,
@@ -17,6 +17,7 @@ import {
   MessageContent,
   MessageResponse,
 } from "@/components/ai-elements/message";
+import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
 import {
   PromptInput,
   PromptInputFooter,
@@ -24,18 +25,13 @@ import {
   PromptInputTextarea,
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
-import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
 import { Suggestion } from "@/components/ai-elements/suggestion";
-import type {
-  AcpxPermissionMode,
-  DeskConfig,
-  DeskState,
-} from "@/types/desk";
-import { vaultExistsFor } from "@/types/desk";
 import { Badge } from "@/components/ui/badge";
 import { getTextFromUIMessage } from "@/lib/chat-request";
 import { cn } from "@/lib/utils";
 import { webAuthHeaders } from "@/lib/web-token-client";
+import type { AcpxPermissionMode, DeskConfig, DeskState } from "@/types/desk";
+import { vaultExistsFor } from "@/types/desk";
 
 const STARTERS = [
   "Using wiki-status, what should I check before research?",
@@ -97,10 +93,10 @@ function readyView(desk: DeskConfig): PanelView {
       </NoticeBar>
     ) : gate === "allowed_skipped_check" ? (
       <NoticeBar tone="muted">
-        <span className="font-mono">ACP_WEB_SKIP_SKILL_CHECK=1</span> — server will
-        start Claude without verifying local{" "}
-        <span className="font-mono">skills/</span>; prompts will lack the installed
-        skill list.
+        <span className="font-mono">ACP_WEB_SKIP_SKILL_CHECK=1</span> — server
+        will start Claude without verifying local{" "}
+        <span className="font-mono">skills/</span>; prompts will lack the
+        installed skill list.
       </NoticeBar>
     ) : null;
 
@@ -128,7 +124,8 @@ function readyView(desk: DeskConfig): PanelView {
     notice,
     vaultBadge,
     gateLabel: gate === "blocked" ? "Blocked" : "Ready",
-    gateTitle: gate === "allowed_skipped_check" ? "ACP_WEB_SKIP_SKILL_CHECK=1" : null,
+    gateTitle:
+      gate === "allowed_skipped_check" ? "ACP_WEB_SKIP_SKILL_CHECK=1" : null,
     permissionMode: desk.acpxPermissionMode,
     placeholder:
       gate === "blocked"
@@ -147,9 +144,7 @@ function panelView(state: DeskState): PanelView {
     case "loading":
       return {
         canSend: false,
-        notice: (
-          <NoticeBar tone="muted">Loading desk configuration…</NoticeBar>
-        ),
+        notice: <NoticeBar tone="muted">Loading desk configuration…</NoticeBar>,
         vaultBadge: null,
         gateLabel: "Loading…",
         gateTitle: null,
@@ -218,7 +213,7 @@ export function AgentChatPanel({
     async (message: PromptInputMessage) => {
       if (!canSend) return;
       const text = message.text.trim();
-      if (!text && !(message.files?.length)) return;
+      if (!text && !message.files?.length) return;
       if (message.files?.length) {
         await sendMessage({ text: text || "See attached files." });
         return;
@@ -271,7 +266,10 @@ export function AgentChatPanel({
               {busy ? "Running" : view.gateLabel}
             </Badge>
             {view.permissionMode ? (
-              <Badge variant="outline" className="font-mono text-xs font-normal">
+              <Badge
+                variant="outline"
+                className="font-mono text-xs font-normal"
+              >
                 {view.permissionMode}
               </Badge>
             ) : null}
@@ -362,10 +360,7 @@ export function AgentChatPanel({
                     Enter send · Shift+Enter newline
                   </span>
                 </PromptInputTools>
-                <PromptInputSubmit
-                  onStop={() => void stop()}
-                  status={status}
-                />
+                <PromptInputSubmit onStop={() => void stop()} status={status} />
               </PromptInputFooter>
             </PromptInput>
           </div>

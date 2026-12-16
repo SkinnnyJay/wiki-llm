@@ -1,9 +1,8 @@
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-
+import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 import type { WikiPreflight } from "@/lib/wiki-preflight";
 import { computeWikiPreflight } from "@/lib/wiki-preflight";
-import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 
 /** Default: `apps/web/prompts/wiki-llm-chat-system.md` (the Next app working directory). */
 const DEFAULT_PROMPT_FILE = join(
@@ -120,20 +119,20 @@ export function getRuntimeBoundariesMarkdown(
     "## Runtime boundaries (enforced by this desk)",
     "",
     `- **Git workspace (acpx \`--cwd\`):** \`${workspaceRoot}\``,
-    `- **llm-wiki vault path:** \`${vault}\`${vaultOk ? " (exists on disk)" : " (path not found yet — user may need \`llm-wiki setup\`)"}`,
+    `- **llm-wiki vault path:** \`${vault}\`${vaultOk ? " (exists on disk)" : " (path not found yet — user may need `llm-wiki setup`)"}`,
     vaultSetupLine,
     "",
     ...skillLine,
     "",
     "You **must**:",
     "",
-    "1. Treat **wiki-llm / vault work** as in-scope: \`llm-wiki/\`, \`raw/\`, \`wiki/\`, \`config.json\`, plugin \`bin/llm-wiki\`, \`skills/\`, \`commands/\`.",
+    "1. Treat **wiki-llm / vault work** as in-scope: `llm-wiki/`, `raw/`, `wiki/`, `config.json`, plugin `bin/llm-wiki`, `skills/`, `commands/`.",
     "2. **Refuse** tasks that are clearly unrelated (e.g. general web browsing, unrelated repos, destructive system commands) unless the user explicitly needs them *inside this workspace* for vault maintenance.",
-    "3. **Follow the installed skills** (see list above): use **wiki-pipeline** for end-to-end flow, **wiki-status** before research, **wiki-research** / **wiki-fetch** for ingestion, **wiki-ingest** / **wiki-maintainer** for curation, **wiki-lint** before ship — do not improvise shortcuts that contradict \`WORKFLOWS.md\` and \`skills/references/\`.",
-    "4. Prefer **slash commands** (\`commands/*.md\`) and **skills** over ad-hoc shell.",
+    "3. **Follow the installed skills** (see list above): use **wiki-pipeline** for end-to-end flow, **wiki-status** before research, **wiki-research** / **wiki-fetch** for ingestion, **wiki-ingest** / **wiki-maintainer** for curation, **wiki-lint** before ship — do not improvise shortcuts that contradict `WORKFLOWS.md` and `skills/references/`.",
+    "4. Prefer **slash commands** (`commands/*.md`) and **skills** over ad-hoc shell.",
     "5. **Do not** claim you ran tools you did not run; stay consistent with what acpx/Claude Code actually executes.",
     "",
-    "The server may run acpx with **read-approval** defaults (\`--approve-reads\`) so writes need explicit approval — align your suggestions accordingly.",
+    "The server may run acpx with **read-approval** defaults (`--approve-reads`) so writes need explicit approval — align your suggestions accordingly.",
   ].join("\n");
 }
 

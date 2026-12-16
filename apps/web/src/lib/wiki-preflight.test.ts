@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-
-import { chatGateFor, preflightForClient } from "@/lib/wiki-preflight";
 import type { WikiPreflight } from "@/lib/wiki-preflight";
+import { chatGateFor, preflightForClient } from "@/lib/wiki-preflight";
 import type { SkillsState } from "@/types/desk";
 
 function preflight(skills: SkillsState): WikiPreflight {
@@ -11,7 +10,9 @@ function preflight(skills: SkillsState): WikiPreflight {
     skillsResolvedFrom: skills.status === "ready" ? "env" : null,
     vaultPath: "/repo/llm-wiki",
     vaultSetup: "ready",
-    llmWikiBinPath: skills.pluginRoot ? `${skills.pluginRoot}/bin/llm-wiki` : null,
+    llmWikiBinPath: skills.pluginRoot
+      ? `${skills.pluginRoot}/bin/llm-wiki`
+      : null,
     llmWikiBinExists: skills.status === "ready",
     issues: [],
   };
@@ -43,12 +44,21 @@ const READY = preflight({
 const UNAVAILABLE = preflight({ status: "unavailable", pluginRoot: null });
 
 test("allows chat when the skills tree resolved", () => {
-  assert.equal(withSkipGate(undefined, () => chatGateFor(READY)), "allowed");
-  assert.equal(withSkipGate("1", () => chatGateFor(READY)), "allowed");
+  assert.equal(
+    withSkipGate(undefined, () => chatGateFor(READY)),
+    "allowed",
+  );
+  assert.equal(
+    withSkipGate("1", () => chatGateFor(READY)),
+    "allowed",
+  );
 });
 
 test("blocks chat when skills are unavailable and the check is not skipped", () => {
-  assert.equal(withSkipGate(undefined, () => chatGateFor(UNAVAILABLE)), "blocked");
+  assert.equal(
+    withSkipGate(undefined, () => chatGateFor(UNAVAILABLE)),
+    "blocked",
+  );
 });
 
 test("distinguishes a skipped skill check from a genuine ready state", () => {
@@ -67,7 +77,9 @@ test("sends the resolved plugin root and skill names only when ready", () => {
   });
   assert.equal(client.chatGate, "allowed");
 
-  const blocked = withSkipGate(undefined, () => preflightForClient(UNAVAILABLE));
+  const blocked = withSkipGate(undefined, () =>
+    preflightForClient(UNAVAILABLE),
+  );
   assert.deepEqual(blocked.skills, { status: "unavailable", pluginRoot: null });
   assert.equal(blocked.chatGate, "blocked");
 });

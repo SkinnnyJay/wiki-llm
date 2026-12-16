@@ -19,7 +19,8 @@ export function lastUserText(messages: UIMessage[]): string | null {
     const text = parts
       .filter(
         (p): p is { type: "text"; text: string } =>
-          p.type === "text" && typeof (p as { text?: string }).text === "string",
+          p.type === "text" &&
+          typeof (p as { text?: string }).text === "string",
       )
       .map((p) => p.text)
       .join("");

@@ -40,7 +40,8 @@ export function requireWebToken(req: Request): Response | null {
 
 /** Fail closed if the request Host / X-Forwarded-Host is not loopback. */
 export function requireLoopbackHost(req: Request): Response | null {
-  const forwarded = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ?? "";
+  const forwarded =
+    req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ?? "";
   const raw = (forwarded || req.headers.get("host") || "").trim().toLowerCase();
   const host = raw.split(":")[0]?.replace(/^\[|\]$/g, "") ?? "";
   const allowed = new Set(["localhost", "127.0.0.1", "::1"]);

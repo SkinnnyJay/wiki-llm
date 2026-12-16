@@ -17,32 +17,37 @@ function randomSessionName() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return `thread-${crypto.randomUUID().slice(0, GENERATED_SESSION_ID_LENGTH)}`;
   }
-  return `thread-${Math.random().toString(16).slice(2, 2 + GENERATED_SESSION_ID_LENGTH)}`;
+  return `thread-${Math.random()
+    .toString(16)
+    .slice(2, 2 + GENERATED_SESSION_ID_LENGTH)}`;
 }
 
-export function ChatApp() {
-  const [deskState, setDeskState] = React.useState<DeskState>({ status: "loading" });
-  const [sessionName, setSessionName] = React.useState(DEFAULT_SESSION_NAME);
-  const [recentSessions, setRecentSessions] = React.useState<string[]>([
-    DEFAULT_SESSION_NAME,
-  ]);
+async function fetchDeskConfig() {
+  const res = await fetch("/api/config", {
+    method: "GET",
+    headers: webAuthHeaders(),
+  });
+  if (!res.ok) {
+    throw new Error(`/api/config responded ${res.status}`);
+  }
+  const data: unknown = await res.json();
+  const desk = decodeDeskConfig(data);
+  if (!desk) {
+    throw new Error("Invalid Agent Desk configuration response");
+  }
+  return desk;
+}
+
+function useDeskState(): DeskState {
+  const [deskState, setDeskState] = React.useState<DeskState>({
+    status: "loading",
+  });
 
   React.useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/config", {
-          method: "GET",
-          headers: webAuthHeaders(),
-        });
-        if (!res.ok) {
-          throw new Error(`/api/config responded ${res.status}`);
-        }
-        const data: unknown = await res.json();
-        const desk = decodeDeskConfig(data);
-        if (!desk) {
-          throw new Error("Invalid Agent Desk configuration response");
-        }
+        const desk = await fetchDeskConfig();
         if (cancelled) return;
         setDeskState({ status: "ready", desk });
       } catch (e) {
@@ -57,6 +62,16 @@ export function ChatApp() {
       cancelled = true;
     };
   }, []);
+
+  return deskState;
+}
+
+export function ChatApp() {
+  const deskState = useDeskState();
+  const [sessionName, setSessionName] = React.useState(DEFAULT_SESSION_NAME);
+  const [recentSessions, setRecentSessions] = React.useState<string[]>([
+    DEFAULT_SESSION_NAME,
+  ]);
 
   const chatId = `acpx:${sessionName}`;
 

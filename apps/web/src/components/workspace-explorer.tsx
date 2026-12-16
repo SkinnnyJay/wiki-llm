@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import {
   AlertTriangle,
   BookOpen,
@@ -10,21 +9,16 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
-
-import type {
-  AcpxPermissionMode,
-  DeskConfig,
-  DeskState,
-} from "@/types/desk";
-import { vaultExistsFor } from "@/types/desk";
-
-import { cn } from "@/lib/utils";
-import { normalizeSessionName, SESSION_NAME_HELP } from "@/lib/session-name";
+import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { normalizeSessionName, SESSION_NAME_HELP } from "@/lib/session-name";
+import { cn } from "@/lib/utils";
+import type { AcpxPermissionMode, DeskConfig, DeskState } from "@/types/desk";
+import { vaultExistsFor } from "@/types/desk";
 
 const SKILL_NAMES_SHOWN = 12;
 
@@ -54,7 +48,10 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
 
   return (
     <>
-      <InfoCard title="Vault" icon={<BookOpen className="h-3.5 w-3.5 shrink-0" />}>
+      <InfoCard
+        title="Vault"
+        icon={<BookOpen className="h-3.5 w-3.5 shrink-0" />}
+      >
         <p
           className="break-all font-mono text-[11px] text-muted-foreground"
           title={desk.vaultPath}
@@ -70,7 +67,9 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
             aria-hidden
           />
           <span className="text-muted-foreground">
-            {vaultExists ? "Vault path exists" : "Not found — run llm-wiki setup"}
+            {vaultExists
+              ? "Vault path exists"
+              : "Not found — run llm-wiki setup"}
           </span>
         </div>
         {desk.workspacePath ? (
@@ -125,9 +124,11 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
           </>
         ) : (
           <p className="text-amber-800 dark:text-amber-200">
-            Not found. Set <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span>{" "}
-            to the wiki-llm repo or run the app with{" "}
-            <span className="font-mono">ACP_WORKSPACE</span> inside that checkout.
+            Not found. Set{" "}
+            <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span> to the
+            wiki-llm repo or run the app with{" "}
+            <span className="font-mono">ACP_WORKSPACE</span> inside that
+            checkout.
           </p>
         )}
       </InfoCard>
@@ -246,7 +247,7 @@ export function WorkspaceExplorer({
               `Session name (parallel acpx -s …)\n${SESSION_NAME_HELP}`,
               sessionName,
             );
-            if (name && name.trim()) {
+            if (name?.trim()) {
               const normalized = normalizeSessionName(name);
               if (normalized) {
                 onSessionNameChange(normalized);
@@ -278,7 +279,10 @@ export function WorkspaceExplorer({
             <span className="font-mono text-foreground">{sessionName}</span>
           </span>
           {permissionMode ? (
-            <Badge variant="outline" className="font-mono text-[10px] font-normal">
+            <Badge
+              variant="outline"
+              className="font-mono text-[10px] font-normal"
+            >
               {permissionMode}
             </Badge>
           ) : null}

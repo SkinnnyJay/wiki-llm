@@ -33,7 +33,12 @@ test("labels reasoning instead of streaming it as answer text", () => {
 
 test("classifies a tool call by type even when it also carries a delta", () => {
   assert.deepEqual(
-    classifyAcpxEvent({ type: "tool_call", title: "Read", status: "ok", delta: "x" }),
+    classifyAcpxEvent({
+      type: "tool_call",
+      title: "Read",
+      status: "ok",
+      delta: "x",
+    }),
     { kind: "tool_call", title: "Read", status: "ok" },
   );
   assert.equal(
@@ -43,7 +48,10 @@ test("classifies a tool call by type even when it also carries a delta", () => {
 });
 
 test("streams an untyped delta as answer text", () => {
-  assert.deepEqual(classifyAcpxEvent({ delta: "a" }), { kind: "text", text: "a" });
+  assert.deepEqual(classifyAcpxEvent({ delta: "a" }), {
+    kind: "text",
+    text: "a",
+  });
   assert.equal(render({ delta: "a" }), "a");
 });
 
@@ -61,10 +69,13 @@ test("ignores an event with no displayable payload", () => {
 });
 
 test("passes an unrecognized event type through instead of dropping it", () => {
-  assert.deepEqual(classifyAcpxEvent({ type: "some_future_event", delta: "a" }), {
-    kind: "raw",
-    text: "a",
-  });
+  assert.deepEqual(
+    classifyAcpxEvent({ type: "some_future_event", delta: "a" }),
+    {
+      kind: "raw",
+      text: "a",
+    },
+  );
   assert.equal(render({ type: "some_future_event", delta: "a" }), "a");
 });
 

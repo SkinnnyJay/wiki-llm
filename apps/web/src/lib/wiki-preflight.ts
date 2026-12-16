@@ -1,13 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-
+import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 import type {
   ChatGate,
   PreflightClient,
   SkillsState,
   VaultSetupState,
 } from "@/types/desk";
-import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 
 /** Max skill names sent to the browser; the sidebar only lists a handful. */
 const CLIENT_SKILL_NAME_LIMIT = 48;
@@ -84,7 +83,10 @@ function readSkillName(skillDir: string, folderName: string): string {
   const skillFile = join(skillDir, folderName, "SKILL.md");
   if (!existsSync(skillFile)) return folderName;
   try {
-    const head = readFileSync(skillFile, "utf8").split("\n").slice(0, 40).join("\n");
+    const head = readFileSync(skillFile, "utf8")
+      .split("\n")
+      .slice(0, 40)
+      .join("\n");
     const m = /^name:\s*(.+)$/m.exec(head);
     const name = m?.[1]?.trim();
     if (name) return name;
@@ -123,7 +125,8 @@ export function readVaultSetupState(vaultPath: string): VaultSetupState {
 export function computeWikiPreflight(workspaceRoot: string): WikiPreflight {
   const vaultPath = resolveVaultPath(workspaceRoot);
   const vaultSetup = readVaultSetupState(vaultPath);
-  const { path: pluginRoot, resolvedFrom } = resolvePluginRepoRoot(workspaceRoot);
+  const { path: pluginRoot, resolvedFrom } =
+    resolvePluginRepoRoot(workspaceRoot);
 
   const issues: string[] = [];
   let skills: SkillsState = { status: "unavailable", pluginRoot };
@@ -141,16 +144,24 @@ export function computeWikiPreflight(workspaceRoot: string): WikiPreflight {
     }
   }
 
-  const llmWikiBinPath = pluginRoot ? join(pluginRoot, "bin", "llm-wiki") : null;
+  const llmWikiBinPath = pluginRoot
+    ? join(pluginRoot, "bin", "llm-wiki")
+    : null;
   const llmWikiBinExists = llmWikiBinPath ? existsSync(llmWikiBinPath) : false;
   if (pluginRoot && !llmWikiBinExists) {
-    issues.push("bin/llm-wiki not found under plugin root (install or use PATH llm-wiki).");
+    issues.push(
+      "bin/llm-wiki not found under plugin root (install or use PATH llm-wiki).",
+    );
   }
 
   if (vaultSetup === "missing") {
-    issues.push("Vault directory missing — run llm-wiki setup or set LLM_WIKI_VAULT.");
+    issues.push(
+      "Vault directory missing — run llm-wiki setup or set LLM_WIKI_VAULT.",
+    );
   } else if (vaultSetup === "no_config") {
-    issues.push("Vault has no config.json — initialize with wiki-setup / llm-wiki setup.");
+    issues.push(
+      "Vault has no config.json — initialize with wiki-setup / llm-wiki setup.",
+    );
   } else if (vaultSetup === "incomplete") {
     issues.push(
       "Vault setup not marked complete (_meta.setup_completed) — finish wiki-setup when ready.",

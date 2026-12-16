@@ -14,10 +14,13 @@ export async function GET(req: Request) {
   if (authError) return authError;
 
   const workspacePath = getWorkspaceDir();
-  const displayName = workspacePath.split(/[/\\]/).filter(Boolean).pop() ?? workspacePath;
+  const displayName =
+    workspacePath.split(/[/\\]/).filter(Boolean).pop() ?? workspacePath;
   const preflight = computeWikiPreflight(workspacePath);
   const system = tryLoadSystemPrompt();
-  const permissionMode = getAcpxPermissionMode(process.env.ACP_ACPX_PERMISSION_MODE);
+  const permissionMode = getAcpxPermissionMode(
+    process.env.ACP_ACPX_PERMISSION_MODE,
+  );
   return Response.json({
     workspacePath,
     displayName,

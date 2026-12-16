@@ -10,26 +10,41 @@ async function availablePort() {
     server.listen(0, "127.0.0.1", resolve);
   });
   const address = server.address();
-  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  await new Promise((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve())),
+  );
   if (!address || typeof address === "string") {
-    throw new Error("Could not reserve a loopback port for the HTTP smoke test.");
+    throw new Error(
+      "Could not reserve a loopback port for the HTTP smoke test.",
+    );
   }
   return String(address.port);
 }
 
-const port = process.env.ACP_WEB_SMOKE_PORT ?? await availablePort();
+const port = process.env.ACP_WEB_SMOKE_PORT ?? (await availablePort());
 const token = "wiki-llm-http-smoke-token";
 const baseUrl = `http://127.0.0.1:${port}`;
 
-const child = spawn(process.execPath, [join(process.cwd(), "node_modules/next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", port], {
-  env: {
-    ...process.env,
-    ACP_WEB_TOKEN: token,
-    NEXT_PUBLIC_ACP_WEB_TOKEN: token,
-    ACP_WORKSPACE: join(process.cwd(), "../.."),
+const child = spawn(
+  process.execPath,
+  [
+    join(process.cwd(), "node_modules/next/dist/bin/next"),
+    "start",
+    "--hostname",
+    "127.0.0.1",
+    "--port",
+    port,
+  ],
+  {
+    env: {
+      ...process.env,
+      ACP_WEB_TOKEN: token,
+      NEXT_PUBLIC_ACP_WEB_TOKEN: token,
+      ACP_WORKSPACE: join(process.cwd(), "../.."),
+    },
+    stdio: ["ignore", "pipe", "pipe"],
   },
-  stdio: ["ignore", "pipe", "pipe"],
-});
+);
 
 let output = "";
 child.stdout.on("data", (chunk) => {
@@ -64,31 +79,41 @@ async function assertStatus(path, options, expected) {
 
 async function assertRejectedHost() {
   const response = await new Promise((resolve, reject) => {
-    const request = httpRequest(`${baseUrl}/api/config`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Host: "example.com",
+    const request = httpRequest(
+      `${baseUrl}/api/config`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Host: "example.com",
+        },
       },
-    }, resolve);
+      resolve,
+    );
     request.once("error", reject);
     request.end();
   });
   if (response.statusCode !== 403) {
-    throw new Error(`GET /api/config with a non-loopback Host: expected 403, got ${response.statusCode}`);
+    throw new Error(
+      `GET /api/config with a non-loopback Host: expected 403, got ${response.statusCode}`,
+    );
   }
   response.resume();
 }
 
 async function stopServer() {
   if (child.exitCode !== null) return;
-  const closed = new Promise((resolve) => child.once("close", () => resolve(true)));
+  const closed = new Promise((resolve) =>
+    child.once("close", () => resolve(true)),
+  );
   child.kill("SIGTERM");
   const stopped = await Promise.race([
     closed,
     new Promise((resolve) => setTimeout(() => resolve(false), 5_000)),
   ]);
   if (!stopped && child.exitCode === null) {
-    const forcedClosed = new Promise((resolve) => child.once("close", () => resolve()));
+    const forcedClosed = new Promise((resolve) =>
+      child.once("close", () => resolve()),
+    );
     child.kill("SIGKILL");
     await forcedClosed;
   }

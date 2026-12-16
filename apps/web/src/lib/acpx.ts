@@ -1,14 +1,16 @@
 import { spawn, spawnSync } from "node:child_process";
-import { createInterface } from "node:readline";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
+import { createInterface } from "node:readline";
+import {
+  buildFullSystemPrompt,
+  composeAcpxPromptFileBody,
+} from "@/lib/system-prompt";
+import type { WikiPreflight } from "@/lib/wiki-preflight";
 import type { AcpxEvent, AcpxJsonEvent } from "@/types/acpx";
 import type { AcpxPermissionMode } from "@/types/desk";
 import { DEFAULT_ACPX_PERMISSION_MODE } from "@/types/desk";
-import { buildFullSystemPrompt, composeAcpxPromptFileBody } from "@/lib/system-prompt";
-import type { WikiPreflight } from "@/lib/wiki-preflight";
 
 const ACPX_STDERR_TAIL_CHARS = 32_768;
 
@@ -34,7 +36,9 @@ export function acpxPermissionFlags(): string[] {
 }
 
 /** Map the environment value to ACP's supported permission vocabulary. */
-export function getAcpxPermissionMode(value: string | undefined): AcpxPermissionMode {
+export function getAcpxPermissionMode(
+  value: string | undefined,
+): AcpxPermissionMode {
   const mode = value?.trim().toLowerCase();
   if (mode === "approve-all") return mode;
   if (mode === "deny-all") return mode;
@@ -50,7 +54,10 @@ export function getWorkspaceDir(): string {
 /**
  * Ensure a named Claude (ACP) session exists for the workspace.
  */
-export function ensureClaudeSession(workspace: string, sessionName: string): void {
+export function ensureClaudeSession(
+  workspace: string,
+  sessionName: string,
+): void {
   const args = [
     ...acpxArgs(),
     ...acpxPermissionFlags(),
@@ -69,7 +76,8 @@ export function ensureClaudeSession(workspace: string, sessionName: string): voi
   if (r.status !== 0) {
     const err = (r.stderr || r.stdout || "").trim();
     throw new Error(
-      err || `acpx claude sessions ensure failed (exit ${r.status ?? "unknown"})`,
+      err ||
+        `acpx claude sessions ensure failed (exit ${r.status ?? "unknown"})`,
     );
   }
 }
@@ -82,19 +90,19 @@ function eventText(event: AcpxJsonEvent): string {
   if (typeof event.text === "string" && event.text.length > 0) {
     return event.text;
   }
-  const content = event.content;
+  return contentText(event.content);
+}
+
+function contentText(content: unknown): string {
   if (typeof content === "string") return content;
-  if (Array.isArray(content)) {
-    const parts: string[] = [];
-    for (const part of content) {
-      if (part && typeof part === "object" && "text" in part) {
-        const p = part as { text?: unknown };
-        if (typeof p.text === "string") parts.push(p.text);
-      }
-    }
-    return parts.join("");
-  }
-  return "";
+  if (!Array.isArray(content)) return "";
+  return content.map(partText).join("");
+}
+
+function partText(part: unknown): string {
+  if (!part || typeof part !== "object" || !("text" in part)) return "";
+  const { text } = part as { text?: unknown };
+  return typeof text === "string" ? text : "";
 }
 
 /**
@@ -104,32 +112,34 @@ function eventText(event: AcpxJsonEvent): string {
  */
 export function classifyAcpxEvent(event: AcpxJsonEvent): AcpxEvent {
   switch (event.type) {
-    case "thinking": {
-      const text = eventText(event);
-      return text ? { kind: "thinking", text } : { kind: "ignored" };
-    }
-    case "tool_call": {
-      const title = typeof event.title === "string" ? event.title : "";
-      if (title) {
-        return {
-          kind: "tool_call",
-          title,
-          status: typeof event.status === "string" ? event.status : null,
-        };
-      }
-      const text = eventText(event);
-      return text ? { kind: "raw", text } : { kind: "ignored" };
-    }
+    case "thinking":
+      return textEvent("thinking", event);
+    case "tool_call":
+      return toolCallEvent(event);
     case undefined:
-    case "text": {
-      const text = eventText(event);
-      return text ? { kind: "text", text } : { kind: "ignored" };
-    }
-    default: {
-      const text = eventText(event);
-      return text ? { kind: "raw", text } : { kind: "ignored" };
-    }
+    case "text":
+      return textEvent("text", event);
+    default:
+      return textEvent("raw", event);
   }
+}
+
+function textEvent(
+  kind: "thinking" | "text" | "raw",
+  event: AcpxJsonEvent,
+): AcpxEvent {
+  const text = eventText(event);
+  return text ? { kind, text } : { kind: "ignored" };
+}
+
+function toolCallEvent(event: AcpxJsonEvent): AcpxEvent {
+  const title = typeof event.title === "string" ? event.title : "";
+  if (!title) return textEvent("raw", event);
+  return {
+    kind: "tool_call",
+    title,
+    status: typeof event.status === "string" ? event.status : null,
+  };
 }
 
 function isJsonObject(value: unknown): value is AcpxJsonEvent {
@@ -232,8 +242,6 @@ export async function* streamAcpxClaudePrompt(options: {
 
   if (code !== 0) {
     const tail = stderrTail.trim();
-    throw new Error(
-      tail || `acpx exited with code ${code}`,
-    );
+    throw new Error(tail || `acpx exited with code ${code}`);
   }
 }

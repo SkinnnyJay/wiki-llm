@@ -1,10 +1,11 @@
-import {
-  createUIMessageStream,
-  createUIMessageStreamResponse,
-} from "ai";
 import type { UIMessage } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 
-import { ensureClaudeSession, getWorkspaceDir, streamAcpxClaudePrompt } from "@/lib/acpx";
+import {
+  ensureClaudeSession,
+  getWorkspaceDir,
+  streamAcpxClaudePrompt,
+} from "@/lib/acpx";
 import { lastUserText } from "@/lib/chat-request";
 import { normalizeSessionName } from "@/lib/session-name";
 import { getSystemPromptForTurn } from "@/lib/system-prompt";
@@ -31,11 +32,16 @@ function badRequest(error: string): Response {
 }
 
 function isChatMessages(value: unknown): value is UIMessage[] {
-  return Array.isArray(value) && value.every((message) => {
-    if (!message || typeof message !== "object") return false;
-    const candidate = message as { role?: unknown; parts?: unknown };
-    return typeof candidate.role === "string" && Array.isArray(candidate.parts);
-  });
+  return (
+    Array.isArray(value) &&
+    value.every((message) => {
+      if (!message || typeof message !== "object") return false;
+      const candidate = message as { role?: unknown; parts?: unknown };
+      return (
+        typeof candidate.role === "string" && Array.isArray(candidate.parts)
+      );
+    })
+  );
 }
 
 export async function POST(req: Request) {

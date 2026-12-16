@@ -9,7 +9,7 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
-    "lint": "eslint",
+    "lint": "biome check --error-on-warnings . ../../templates",
     "typecheck": "tsc --noEmit",
     "test:unit": "tsx --test src/lib/*.test.ts",
     "test:http": "node scripts/http-smoke.mjs"
@@ -43,12 +43,11 @@
     "undici": "6.28.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.5.2",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
     "typescript": "^5"

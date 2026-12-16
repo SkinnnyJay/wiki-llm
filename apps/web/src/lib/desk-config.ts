@@ -22,20 +22,42 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
-function optionalString(record: Record<string, unknown>, key: string, fallback: string): string | null {
+function optionalString(
+  record: Record<string, unknown>,
+  key: string,
+  fallback: string,
+): string | null {
   const value = record[key];
-  return value === undefined ? fallback : typeof value === "string" ? value : null;
+  return value === undefined
+    ? fallback
+    : typeof value === "string"
+      ? value
+      : null;
 }
 
-function optionalBoolean(record: Record<string, unknown>, key: string, fallback: boolean): boolean | null {
+function optionalBoolean(
+  record: Record<string, unknown>,
+  key: string,
+  fallback: boolean,
+): boolean | null {
   const value = record[key];
-  return value === undefined ? fallback : typeof value === "boolean" ? value : null;
+  return value === undefined
+    ? fallback
+    : typeof value === "boolean"
+      ? value
+      : null;
 }
 
-function optionalStringArray(record: Record<string, unknown>, key: string, fallback: string[]): string[] | null {
+function optionalStringArray(
+  record: Record<string, unknown>,
+  key: string,
+  fallback: string[],
+): string[] | null {
   const value = record[key];
   if (value === undefined) return fallback;
-  return Array.isArray(value) && value.every((item) => typeof item === "string") ? value : null;
+  return Array.isArray(value) && value.every((item) => typeof item === "string")
+    ? value
+    : null;
 }
 
 function optionalUnion<T extends readonly string[]>(
@@ -86,12 +108,20 @@ function decodePreflight(value: unknown): PreflightClient | null {
     VAULT_SETUP_STATES,
     DEFAULT_VAULT_SETUP,
   );
-  const chatGate = optionalUnion(record, "chatGate", CHAT_GATES, DEFAULT_CHAT_GATE);
+  const chatGate = optionalUnion(
+    record,
+    "chatGate",
+    CHAT_GATES,
+    DEFAULT_CHAT_GATE,
+  );
   const issues = optionalStringArray(record, "issues", []);
   const llmWikiBinExists = optionalBoolean(record, "llmWikiBinExists", false);
 
   if (
-    (skillsResolvedFrom !== undefined && skillsResolvedFrom !== null && skillsResolvedFrom !== "env" && skillsResolvedFrom !== "walk") ||
+    (skillsResolvedFrom !== undefined &&
+      skillsResolvedFrom !== null &&
+      skillsResolvedFrom !== "env" &&
+      skillsResolvedFrom !== "walk") ||
     !skills ||
     !vaultSetup ||
     !chatGate ||
