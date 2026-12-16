@@ -190,6 +190,26 @@ def test_youtube_records_the_requested_url_as_source(
     assert f"source: {url}" in result.commit_body
 
 
+def test_youtube_uses_the_fetch_api_of_current_releases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ingest.adapters.youtube import YoutubeAdapter
+
+    class Api:
+        def fetch(self, vid: str) -> list[SimpleNamespace]:
+            return [SimpleNamespace(text=f"transcript of {vid}")]
+
+    monkeypatch.setitem(
+        sys.modules, "youtube_transcript_api", SimpleNamespace(YouTubeTranscriptApi=Api)
+    )
+    (tmp_path / "raw").mkdir()
+
+    YoutubeAdapter().run(tmp_path, {}, ["dQw4w9WgXcQ"])
+
+    written = (tmp_path / "raw" / "youtube" / "dQw4w9WgXcQ.md").read_text(encoding="utf-8")
+    assert "transcript of dQw4w9WgXcQ" in written
+
+
 def test_perplexity_setup_warns_without_key(monkeypatch: pytest.MonkeyPatch) -> None:
     from ingest.adapters.perplexity import PerplexityAdapter
 

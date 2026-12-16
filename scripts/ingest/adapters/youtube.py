@@ -36,8 +36,12 @@ class YoutubeAdapter(Adapter):
                 vid = u.path.strip("/")
             else:
                 vid = parse_qs(u.query).get("v", [""])[0]
-        tr = YouTubeTranscriptApi.get_transcript(vid)
-        text = "\n".join(f"{x['text']}" for x in tr)
+        # youtube-transcript-api 1.0 added fetch() and later removed get_transcript().
+        if hasattr(YouTubeTranscriptApi, "fetch"):
+            lines = [snippet.text for snippet in YouTubeTranscriptApi().fetch(vid)]
+        else:
+            lines = [x["text"] for x in YouTubeTranscriptApi.get_transcript(vid)]
+        text = "\n".join(lines)
         md = f"# YouTube transcript\n\nVideo: `{vid}`\n\n---\n\n{text}\n"
         dest = raw_destination(vault, ns.out or Path(f"youtube/{vid}.md"))
         return emit_raw(
