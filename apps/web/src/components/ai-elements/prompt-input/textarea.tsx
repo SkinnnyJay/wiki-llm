@@ -8,6 +8,7 @@ import type {
 } from "react";
 import { useCallback, useState } from "react";
 import { InputGroupTextarea } from "@/components/ui/input-group";
+import { FILE_KIND } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 import {
   type AttachmentsContext,
@@ -84,7 +85,7 @@ const useFilePaste = (attachments: AttachmentsContext) => {
       const files: File[] = [];
 
       for (const item of items) {
-        if (item.kind === "file") {
+        if (item.kind === FILE_KIND) {
           const file = item.getAsFile();
           if (file) {
             files.push(file);

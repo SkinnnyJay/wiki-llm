@@ -1,0 +1,12 @@
+export const STREAMING_STATUS = "streaming";
+export const SUBMITTED_STATUS = "submitted";
+export const TEXT_KIND = "text";
+export const USER_ROLE = "user";
+export const APPROVE_ALL_MODE = "approve-all";
+export const DENY_ALL_MODE = "deny-all";
+export const THINKING_EVENT = "thinking";
+export const TOOL_CALL_EVENT = "tool_call";
+export const IGNORED_EVENT = "ignored";
+export const PIPE_STDIO = "pipe";
+export const DATA_EVENT = "data";
+export const CLOSE_EVENT = "close";

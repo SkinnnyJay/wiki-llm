@@ -2,6 +2,11 @@ import { Sparkles } from "lucide-react";
 
 import type { PanelView } from "@/components/agent-chat-view";
 import { Badge } from "@/components/ui/badge";
+import {
+  DEFAULT_VARIANT,
+  MUTED_SMALL_TEXT_CLASS,
+  OUTLINE_VARIANT,
+} from "@/lib/constants/ui";
 
 export function AgentChatHeader({
   view,
@@ -24,7 +29,7 @@ export function AgentChatHeader({
               <h1 className="text-base font-semibold tracking-tight">
                 wiki-llm agent
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className={MUTED_SMALL_TEXT_CLASS}>
                 Research · ingest · build · learn — same skills as the CLI
               </p>
             </div>
@@ -33,18 +38,21 @@ export function AgentChatHeader({
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Badge
-            variant={busy ? "default" : "secondary"}
+            variant={busy ? DEFAULT_VARIANT : "secondary"}
             title={view.gateTitle ?? undefined}
           >
             {busy ? "Running" : view.gateLabel}
           </Badge>
           {view.permissionMode ? (
-            <Badge variant="outline" className="font-mono text-xs font-normal">
+            <Badge
+              variant={OUTLINE_VARIANT}
+              className="font-mono text-xs font-normal"
+            >
               {view.permissionMode}
             </Badge>
           ) : null}
           <Badge
-            variant="outline"
+            variant={OUTLINE_VARIANT}
             className="hidden max-w-[12rem] truncate font-mono text-xs font-normal sm:inline-flex"
             title={sessionName}
           >

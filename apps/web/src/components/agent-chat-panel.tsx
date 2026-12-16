@@ -9,6 +9,11 @@ import { AgentChatHeader } from "@/components/agent-chat-header";
 import { AgentChatTranscript } from "@/components/agent-chat-transcript";
 import { panelView } from "@/components/agent-chat-view";
 import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
+import {
+  STREAMING_STATUS,
+  SUBMITTED_STATUS,
+} from "@/lib/constants/agent-protocol";
+import { CHAT_API_PATH } from "@/lib/constants/http";
 import { cn } from "@/lib/utils";
 import { webAuthHeaders } from "@/lib/web-token-client";
 import type { DeskState } from "@/types/desk";
@@ -17,7 +22,7 @@ function useDeskChat(chatId: string, sessionName: string) {
   const transport = React.useMemo(
     () =>
       new DefaultChatTransport({
-        api: "/api/chat",
+        api: CHAT_API_PATH,
         headers: webAuthHeaders(),
         prepareSendMessagesRequest: ({ id, messages, body }) => ({
           body: {
@@ -56,7 +61,7 @@ export function AgentChatPanel({
     sessionName,
   );
 
-  const busy = status === "streaming" || status === "submitted";
+  const busy = status === STREAMING_STATUS || status === SUBMITTED_STATUS;
 
   const handlePromptSubmit = React.useCallback(
     async (message: PromptInputMessage) => {

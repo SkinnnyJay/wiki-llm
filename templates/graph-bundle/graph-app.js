@@ -1,4 +1,6 @@
 /* global d3 */
+
+import { DETAIL_ID, KNOWLEDGE_MODE } from "./constants.js";
 import { createTooltip, renderLegend, showDetail } from "./graph-panels.js";
 import { renderGraph } from "./graph-render.js";
 
@@ -17,7 +19,7 @@ function colorScale(data, mode, nodes) {
   const clusterCount = Math.max(1, (data.clusters || []).length || 1);
 
   return (d) => {
-    if (mode === "knowledge" && clusterCount > 1)
+    if (mode === KNOWLEDGE_MODE && clusterCount > 1)
       return palette[d.cluster % palette.length];
     const t = d3
       .scaleSequential(d3.interpolateBlues)
@@ -48,7 +50,7 @@ function mount(data, meta, mode, nodes) {
   });
   const links = linkNodes(nodeById, data.edges || []);
 
-  if (mode === "knowledge" && (data.clusters || []).length > 1) {
+  if (mode === KNOWLEDGE_MODE && (data.clusters || []).length > 1) {
     renderLegend(data.clusters, d3.schemeTableau10);
   }
 
@@ -71,7 +73,7 @@ function mount(data, meta, mode, nodes) {
 async function main() {
   const res = await fetch("graph-data.json");
   if (!res.ok) {
-    document.getElementById("detail").textContent =
+    document.getElementById(DETAIL_ID).textContent =
       "Missing graph-data.json — run llm-wiki graph";
     return;
   }
@@ -83,7 +85,7 @@ async function main() {
   const nodes = (data.nodes || []).map((n) => Object.assign({}, n));
   if (!nodes.length) {
     document.getElementById("graph-sub").textContent = "No wiki pages found.";
-    document.getElementById("detail").textContent =
+    document.getElementById(DETAIL_ID).textContent =
       "Add markdown pages, then re-run llm-wiki graph.";
     return;
   }

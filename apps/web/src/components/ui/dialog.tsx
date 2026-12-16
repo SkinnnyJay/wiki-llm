@@ -4,6 +4,11 @@ import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";
 import { Button } from "@/components/ui/button";
+import {
+  MUTED_SMALL_TEXT_CLASS,
+  OUTLINE_VARIANT,
+  SCREEN_READER_ONLY_CLASS,
+} from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 function Dialog({
@@ -72,7 +77,7 @@ function DialogContent({
             className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className={SCREEN_READER_ONLY_CLASS}>Close</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -110,7 +115,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
+          <Button variant={OUTLINE_VARIANT}>Close</Button>
         </DialogPrimitive.Close>
       )}
     </div>
@@ -137,7 +142,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn(MUTED_SMALL_TEXT_CLASS, className)}
       {...props}
     />
   );

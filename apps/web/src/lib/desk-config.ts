@@ -1,3 +1,5 @@
+import { STATUS_READY, STATUS_UNAVAILABLE } from "@/lib/constants/desk-status";
+import { isObjectType, isString } from "@/lib/type-guards";
 import type { DeskConfig, PreflightClient, SkillsState } from "@/types/desk";
 import {
   ACPX_PERMISSION_MODES,
@@ -9,7 +11,7 @@ import {
 } from "@/types/desk";
 
 export const DEFAULT_PREFLIGHT: PreflightClient = {
-  skills: { status: "unavailable", pluginRoot: null },
+  skills: { status: STATUS_UNAVAILABLE, pluginRoot: null },
   skillsResolvedFrom: null,
   vaultSetup: DEFAULT_VAULT_SETUP,
   llmWikiBinExists: false,
@@ -18,7 +20,7 @@ export const DEFAULT_PREFLIGHT: PreflightClient = {
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  if (!value || !isObjectType(value) || Array.isArray(value)) return null;
   return value as Record<string, unknown>;
 }
 
@@ -28,11 +30,7 @@ function optionalString(
   fallback: string,
 ): string | null {
   const value = record[key];
-  return value === undefined
-    ? fallback
-    : typeof value === "string"
-      ? value
-      : null;
+  return value === undefined ? fallback : isString(value) ? value : null;
 }
 
 function optionalBoolean(
@@ -55,7 +53,7 @@ function optionalStringArray(
 ): string[] | null {
   const value = record[key];
   if (value === undefined) return fallback;
-  return Array.isArray(value) && value.every((item) => typeof item === "string")
+  return Array.isArray(value) && value.every((item) => isString(item))
     ? value
     : null;
 }
@@ -68,7 +66,7 @@ function optionalUnion<T extends readonly string[]>(
 ): T[number] | null {
   const value = record[key];
   if (value === undefined) return fallback;
-  return typeof value === "string" && allowed.includes(value) ? value : null;
+  return isString(value) && allowed.includes(value) ? value : null;
 }
 
 /** A skills payload is only decodable as one of the two states, never a mix. */
@@ -78,18 +76,18 @@ function decodeSkills(value: unknown): SkillsState | null {
   if (!record) return null;
   const pluginRoot = record.pluginRoot;
 
-  if (record.status === "ready") {
-    if (typeof pluginRoot !== "string") return null;
+  if (record.status === STATUS_READY) {
+    if (!isString(pluginRoot)) return null;
     const names = optionalStringArray(record, "names", []);
     if (!names) return null;
-    return { status: "ready", pluginRoot, names };
+    return { status: STATUS_READY, pluginRoot, names };
   }
-  if (record.status === "unavailable") {
+  if (record.status === STATUS_UNAVAILABLE) {
     if (pluginRoot === undefined || pluginRoot === null) {
-      return { status: "unavailable", pluginRoot: null };
+      return { status: STATUS_UNAVAILABLE, pluginRoot: null };
     }
-    if (typeof pluginRoot === "string") {
-      return { status: "unavailable", pluginRoot };
+    if (isString(pluginRoot)) {
+      return { status: STATUS_UNAVAILABLE, pluginRoot };
     }
   }
   return null;
@@ -144,7 +142,7 @@ function decodePreflight(value: unknown): PreflightClient | null {
 /** Decode the localhost `/api/config` response before it reaches UI state. */
 export function decodeDeskConfig(value: unknown): DeskConfig | null {
   const record = asRecord(value);
-  if (!record || typeof record.workspacePath !== "string") return null;
+  if (!record || !isString(record.workspacePath)) return null;
 
   const displayName = optionalString(record, "displayName", "(unknown)");
   const vaultPath = optionalString(record, "vaultPath", "");

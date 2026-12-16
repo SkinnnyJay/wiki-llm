@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
-
+import { DEFAULT_VARIANT } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
@@ -18,7 +18,7 @@ const badgeVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: DEFAULT_VARIANT,
     },
   },
 );

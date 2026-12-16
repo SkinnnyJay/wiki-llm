@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from "react";
+import { TIGHT_STACK_CLASS } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 export type PromptInputTabsListProps = HTMLAttributes<HTMLDivElement>;
@@ -36,7 +37,7 @@ export const PromptInputTabBody = ({
   className,
   ...props
 }: PromptInputTabBodyProps) => (
-  <div className={cn("space-y-1", className)} {...props} />
+  <div className={cn(TIGHT_STACK_CLASS, className)} {...props} />
 );
 
 export type PromptInputTabItemProps = HTMLAttributes<HTMLDivElement>;

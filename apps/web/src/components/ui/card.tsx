@@ -1,5 +1,5 @@
 import * as React from "react";
-
+import { MUTED_SMALL_TEXT_CLASS } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 const Card = React.forwardRef<
@@ -45,11 +45,7 @@ const CardDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => (
-  <p
-    ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
-    {...props}
-  />
+  <p ref={ref} className={cn(MUTED_SMALL_TEXT_CLASS, className)} {...props} />
 ));
 CardDescription.displayName = "CardDescription";
 

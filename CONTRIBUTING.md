@@ -30,7 +30,7 @@ CI also compiles a temporary vault, runs a 10-question retrieval benchmark again
 ```bash
 cd apps/web
 npm ci
-npx tsc --noEmit && npm run lint && npm run test:unit && npm run build && npm run test:http
+npx tsc --noEmit && npm run lint && npm run lint:strings && npm run test:unit && npm run build && npm run test:http
 ```
 
 The retrieval job exits green when the dataset download fails and says so in the job summary. That run proves nothing about retrieval.

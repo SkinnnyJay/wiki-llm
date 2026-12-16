@@ -19,7 +19,7 @@ basedpyright scripts benchmarks
 python3 -m pytest tests/              # one file: python3 -m pytest tests/test_dedup.py
 ```
 
-`apps/web` has its own checks: `npx tsc --noEmit`, `npm run lint`, `npm run test:unit`, `npm run build`, `npm run test:http`. Network, paid-CLI and browser tests are off by default (`docs/ENV.md`).
+`apps/web` has its own checks: `npx tsc --noEmit`, `npm run lint`, `npm run lint:strings`, `npm run test:unit`, `npm run build`, `npm run test:http`. Network, paid-CLI and browser tests are off by default (`docs/ENV.md`).
 
 ## Pitfalls
 

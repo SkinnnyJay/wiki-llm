@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SCREEN_READER_ONLY_CLASS } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 function Command({
@@ -43,7 +44,7 @@ function CommandDialog({
 }) {
   return (
     <Dialog {...props}>
-      <DialogHeader className="sr-only">
+      <DialogHeader className={SCREEN_READER_ONLY_CLASS}>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>

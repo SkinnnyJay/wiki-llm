@@ -1,5 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  STATUS_READY,
+  VAULT_INCOMPLETE,
+  VAULT_NO_CONFIG,
+} from "@/lib/constants/desk-status";
+import { UTF8_ENCODING } from "@/lib/constants/http";
 import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 import type { WikiPreflight } from "@/lib/wiki-preflight";
 import { computeWikiPreflight } from "@/lib/wiki-preflight";
@@ -45,7 +51,7 @@ export function loadSystemPrompt(): string {
       `System prompt file not found: ${path}. Create it or set ACP_SYSTEM_PROMPT_PATH.`,
     );
   }
-  const content = readFileSync(/* turbopackIgnore: true */ path, "utf8");
+  const content = readFileSync(/* turbopackIgnore: true */ path, UTF8_ENCODING);
   cache = { path, content };
   return content;
 }
@@ -95,7 +101,7 @@ export function getRuntimeBoundariesMarkdown(
   const vault = resolveVaultPath(workspaceRoot);
   const vaultOk = vaultExistsAt(vault);
   const skillLine =
-    pf.skills.status === "ready"
+    pf.skills.status === STATUS_READY
       ? [
           `- **wiki-llm plugin root:** \`${pf.skills.pluginRoot}\` (${pf.skills.names.length} skills under \`skills/\`)`,
           `- **Skill names (follow these workflows):** ${pf.skills.names.slice(0, SKILL_NAME_PREVIEW_LIMIT).join(", ")}${pf.skills.names.length > SKILL_NAME_PREVIEW_LIMIT ? ", …" : ""}`,
@@ -106,11 +112,11 @@ export function getRuntimeBoundariesMarkdown(
 
   const vaultSetupLine = (() => {
     switch (pf.vaultSetup) {
-      case "ready":
+      case STATUS_READY:
         return `- **Vault setup:** complete (\`config.json\` + \`_meta.setup_completed\`)`;
-      case "incomplete":
+      case VAULT_INCOMPLETE:
         return `- **Vault setup:** incomplete — prefer **wiki-setup** / \`llm-wiki setup\` before heavy pipeline work`;
-      case "no_config":
+      case VAULT_NO_CONFIG:
         return `- **Vault setup:** no \`config.json\` — run **wiki-setup** first`;
       default:
         return `- **Vault setup:** vault directory missing — run **wiki-setup** or set \`LLM_WIKI_VAULT\``;

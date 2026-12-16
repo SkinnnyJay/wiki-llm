@@ -3,7 +3,7 @@
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import type * as React from "react";
-
+import { DEFAULT_VARIANT, ICON_SIZE_CLASS } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 function Select({
@@ -26,7 +26,7 @@ function SelectValue({
 
 function SelectTrigger({
   className,
-  size = "default",
+  size = DEFAULT_VARIANT,
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
@@ -119,7 +119,7 @@ function SelectItem({
         className="absolute right-2 flex size-3.5 items-center justify-center"
       >
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-4" />
+          <CheckIcon className={ICON_SIZE_CLASS} />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
@@ -153,7 +153,7 @@ function SelectScrollUpButton({
       )}
       {...props}
     >
-      <ChevronUpIcon className="size-4" />
+      <ChevronUpIcon className={ICON_SIZE_CLASS} />
     </SelectPrimitive.ScrollUpButton>
   );
 }
@@ -171,7 +171,7 @@ function SelectScrollDownButton({
       )}
       {...props}
     >
-      <ChevronDownIcon className="size-4" />
+      <ChevronDownIcon className={ICON_SIZE_CLASS} />
     </SelectPrimitive.ScrollDownButton>
   );
 }

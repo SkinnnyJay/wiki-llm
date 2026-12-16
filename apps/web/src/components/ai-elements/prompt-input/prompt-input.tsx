@@ -4,6 +4,7 @@ import type { FileUIPart } from "ai";
 import type { FormEvent, HTMLAttributes, RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { InputGroup } from "@/components/ui/input-group";
+import { FILE_KIND, HIDDEN_CLASS } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 import {
   LocalAttachmentsContext,
@@ -91,12 +92,12 @@ export const PromptInput = ({
       <input
         accept={accept}
         aria-label="Upload files"
-        className="hidden"
+        className={HIDDEN_CLASS}
         multiple={multiple}
         onChange={handleChange}
         ref={inputRef}
         title="Upload files"
-        type="file"
+        type={FILE_KIND}
       />
       <form
         className={cn("w-full", className)}

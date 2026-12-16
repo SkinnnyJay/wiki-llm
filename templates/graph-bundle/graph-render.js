@@ -1,4 +1,6 @@
 /* global d3 */
+import { CLASS_ATTR } from "./constants.js";
+
 const MIN_ZOOM = 0.15;
 const MAX_ZOOM = 5;
 const FALLBACK_WIDTH_PX = 800;
@@ -71,7 +73,7 @@ function appendNodes(g, nodes, sim, nodeColor) {
 
   node
     .append("circle")
-    .attr("class", "node-circle")
+    .attr(CLASS_ATTR, "node-circle")
     .attr(
       "r",
       (d) =>
@@ -82,7 +84,7 @@ function appendNodes(g, nodes, sim, nodeColor) {
 
   node
     .append("text")
-    .attr("class", "node-label")
+    .attr(CLASS_ATTR, "node-label")
     .attr("dx", LABEL_OFFSET_X)
     .attr("dy", LABEL_OFFSET_Y)
     .text(
@@ -114,7 +116,7 @@ export function renderGraph({ nodes, links, nodeColor }) {
     .selectAll("line")
     .data(links)
     .join("line")
-    .attr("class", "link-line");
+    .attr(CLASS_ATTR, "link-line");
 
   const node = appendNodes(g, nodes, sim, nodeColor);
 

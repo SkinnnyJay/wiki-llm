@@ -1,0 +1,10 @@
+export const CHAT_BLOCKED = "blocked";
+export const CHAT_ALLOWED_SKIPPED_CHECK = "allowed_skipped_check";
+export const STATUS_READY = "ready";
+export const STATUS_LOADING = "loading";
+export const STATUS_ERROR = "error";
+export const VAULT_INCOMPLETE = "incomplete";
+export const STATUS_UNAVAILABLE = "unavailable";
+export const VAULT_NO_CONFIG = "no_config";
+export const SKILL_FILE_NAME = "SKILL.md";
+export const VAULT_MISSING = "missing";

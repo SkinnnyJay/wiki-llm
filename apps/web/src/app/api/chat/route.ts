@@ -7,8 +7,11 @@ import {
   streamAcpxClaudePrompt,
 } from "@/lib/acpx";
 import { lastUserText } from "@/lib/chat-request";
+import { CHAT_BLOCKED } from "@/lib/constants/desk-status";
+import { JSON_CONTENT_TYPE } from "@/lib/constants/http";
 import { normalizeSessionName } from "@/lib/session-name";
 import { getSystemPromptForTurn } from "@/lib/system-prompt";
+import { isObjectType, isString } from "@/lib/type-guards";
 import { requireWebToken } from "@/lib/web-auth";
 import {
   chatGateFor,
@@ -31,7 +34,7 @@ type ChatRequestBody = {
 function jsonResponse(status: number, body: object): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": JSON_CONTENT_TYPE },
   });
 }
 
@@ -43,11 +46,9 @@ function isChatMessages(value: unknown): value is UIMessage[] {
   return (
     Array.isArray(value) &&
     value.every((message) => {
-      if (!message || typeof message !== "object") return false;
+      if (!message || !isObjectType(message)) return false;
       const candidate = message as { role?: unknown; parts?: unknown };
-      return (
-        typeof candidate.role === "string" && Array.isArray(candidate.parts)
-      );
+      return isString(candidate.role) && Array.isArray(candidate.parts);
     })
   );
 }
@@ -65,7 +66,7 @@ async function parseChatTurn(req: Request): Promise<ChatTurn | Response> {
   } catch {
     return badRequest("Invalid JSON request body");
   }
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
+  if (!body || !isObjectType(body) || Array.isArray(body)) {
     return badRequest("Invalid request body");
   }
   const requestBody = body as ChatRequestBody;
@@ -86,7 +87,7 @@ async function parseChatTurn(req: Request): Promise<ChatTurn | Response> {
 function preflightError(
   preflight: ReturnType<typeof computeWikiPreflight>,
 ): Response | null {
-  if (chatGateFor(preflight) !== "blocked") return null;
+  if (chatGateFor(preflight) !== CHAT_BLOCKED) return null;
   return jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
     error: "wiki-llm skills not available",
     detail:

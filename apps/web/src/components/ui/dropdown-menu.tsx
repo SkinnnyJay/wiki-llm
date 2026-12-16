@@ -3,7 +3,7 @@
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import type * as React from "react";
-
+import { DEFAULT_VARIANT, ICON_SIZE_CLASS } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 function DropdownMenu({
@@ -62,7 +62,7 @@ function DropdownMenuGroup({
 function DropdownMenuItem({
   className,
   inset,
-  variant = "default",
+  variant = DEFAULT_VARIANT,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
   inset?: boolean;
@@ -100,7 +100,7 @@ function DropdownMenuCheckboxItem({
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <CheckIcon className="size-4" />
+          <CheckIcon className={ICON_SIZE_CLASS} />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}

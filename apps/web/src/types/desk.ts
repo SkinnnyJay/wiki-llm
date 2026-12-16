@@ -1,22 +1,34 @@
+import {
+  APPROVE_ALL_MODE,
+  DENY_ALL_MODE,
+} from "@/lib/constants/agent-protocol";
+import {
+  CHAT_ALLOWED_SKIPPED_CHECK,
+  CHAT_BLOCKED,
+  STATUS_READY,
+  VAULT_INCOMPLETE,
+  VAULT_MISSING,
+  VAULT_NO_CONFIG,
+} from "@/lib/constants/desk-status";
 export const VAULT_SETUP_STATES = [
-  "missing",
-  "no_config",
-  "incomplete",
-  "ready",
+  VAULT_MISSING,
+  VAULT_NO_CONFIG,
+  VAULT_INCOMPLETE,
+  STATUS_READY,
 ] as const;
 
 export type VaultSetupState = (typeof VAULT_SETUP_STATES)[number];
-export const DEFAULT_VAULT_SETUP: VaultSetupState = "missing";
+export const DEFAULT_VAULT_SETUP: VaultSetupState = VAULT_MISSING;
 
 /** The vault directory is on disk for every state except `missing`. */
 export function vaultExistsFor(setup: VaultSetupState): boolean {
-  return setup !== "missing";
+  return setup !== VAULT_MISSING;
 }
 
 export const ACPX_PERMISSION_MODES = [
   "approve-reads",
-  "approve-all",
-  "deny-all",
+  APPROVE_ALL_MODE,
+  DENY_ALL_MODE,
 ] as const;
 
 export type AcpxPermissionMode = (typeof ACPX_PERMISSION_MODES)[number];
@@ -32,13 +44,13 @@ export type SkillsState =
 
 export const CHAT_GATES = [
   "allowed",
-  "allowed_skipped_check",
-  "blocked",
+  CHAT_ALLOWED_SKIPPED_CHECK,
+  CHAT_BLOCKED,
 ] as const;
 
 /** Whether POST /api/chat will run, and why. */
 export type ChatGate = (typeof CHAT_GATES)[number];
-export const DEFAULT_CHAT_GATE: ChatGate = "blocked";
+export const DEFAULT_CHAT_GATE: ChatGate = CHAT_BLOCKED;
 
 export type PreflightClient = {
   skills: SkillsState;

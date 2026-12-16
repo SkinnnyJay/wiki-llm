@@ -1,3 +1,4 @@
+import { BUTTON_TAG, DISPLAY_NONE, SPAN_TAG } from "./constants.js";
 import { el, svgEl } from "./dom.js";
 import { dirOf } from "./model.js";
 
@@ -23,7 +24,7 @@ function chevronIcon() {
   const chevronSvg = svgEl("svg", {
     class: "tree-group-chevron",
     viewBox: "0 0 12 12",
-    fill: "none",
+    fill: DISPLAY_NONE,
     stroke: "currentColor",
     "stroke-width": "1.5",
     "stroke-linecap": "round",
@@ -44,32 +45,32 @@ function folderIcon() {
 
 function groupLabel(group, name) {
   const lbl = el(
-    "button",
+    BUTTON_TAG,
     {
       cls: "tree-group-label",
-      type: "button",
+      type: BUTTON_TAG,
       "aria-expanded": "true",
       onclick: () => {
         const collapsed = group.classList.toggle("collapsed");
         lbl.setAttribute("aria-expanded", String(!collapsed));
       },
     },
-    [chevronIcon(), folderIcon(), el("span", { text: name })],
+    [chevronIcon(), folderIcon(), el(SPAN_TAG, { text: name })],
   );
   return lbl;
 }
 
 function treeItem(n, colorOf, onSelect) {
-  const dot = el("span", {
+  const dot = el(SPAN_TAG, {
     cls: "tree-dot",
     style: `background:${colorOf(n)}`,
   });
-  const txt = el("span", { cls: "tree-item-text", text: n.title });
+  const txt = el(SPAN_TAG, { cls: "tree-item-text", text: n.title });
   return el(
-    "button",
+    BUTTON_TAG,
     {
       cls: "tree-item",
-      type: "button",
+      type: BUTTON_TAG,
       "data-id": n.id,
       onclick: () => {
         onSelect(n);

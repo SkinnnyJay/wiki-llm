@@ -1,5 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import {
+  CHAT_ALLOWED_SKIPPED_CHECK,
+  CHAT_BLOCKED,
+  SKILL_FILE_NAME,
+  STATUS_READY,
+  STATUS_UNAVAILABLE,
+  VAULT_INCOMPLETE,
+  VAULT_MISSING,
+  VAULT_NO_CONFIG,
+} from "@/lib/constants/desk-status";
+import { UTF8_ENCODING } from "@/lib/constants/http";
 import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 import type {
   ChatGate,
@@ -26,7 +37,7 @@ export type WikiPreflight = {
 };
 
 function isWikiLlmPluginRoot(dir: string): boolean {
-  return existsSync(join(dir, "skills", "wiki-setup", "SKILL.md"));
+  return existsSync(join(dir, "skills", "wiki-setup", SKILL_FILE_NAME));
 }
 
 function walkAncestors(start: string, maxDepth: number): string[] {
@@ -83,10 +94,10 @@ export function resolvePluginRepoRoot(workspaceRoot: string): {
 }
 
 function readSkillName(skillDir: string, folderName: string): string {
-  const skillFile = join(skillDir, folderName, "SKILL.md");
+  const skillFile = join(skillDir, folderName, SKILL_FILE_NAME);
   if (!existsSync(skillFile)) return folderName;
   try {
-    const head = readFileSync(skillFile, "utf8")
+    const head = readFileSync(skillFile, UTF8_ENCODING)
       .split("\n")
       .slice(0, SKILL_HEADER_LINES)
       .join("\n");
@@ -104,7 +115,7 @@ export function listSkillNames(pluginRoot: string): string[] {
   for (const ent of readdirSync(skillsDir, { withFileTypes: true })) {
     if (!ent.isDirectory()) continue;
     if (ent.name === "references") continue;
-    const sub = join(skillsDir, ent.name, "SKILL.md");
+    const sub = join(skillsDir, ent.name, SKILL_FILE_NAME);
     if (!existsSync(sub)) continue;
     names.push(readSkillName(skillsDir, ent.name));
   }
@@ -112,16 +123,16 @@ export function listSkillNames(pluginRoot: string): string[] {
 }
 
 export function readVaultSetupState(vaultPath: string): VaultSetupState {
-  if (!vaultExistsAt(vaultPath)) return "missing";
+  if (!vaultExistsAt(vaultPath)) return VAULT_MISSING;
   const cfgPath = join(vaultPath, "config.json");
-  if (!existsSync(cfgPath)) return "no_config";
+  if (!existsSync(cfgPath)) return VAULT_NO_CONFIG;
   try {
-    const raw = readFileSync(cfgPath, "utf8");
+    const raw = readFileSync(cfgPath, UTF8_ENCODING);
     const cfg = JSON.parse(raw) as { _meta?: { setup_completed?: boolean } };
-    if (cfg._meta?.setup_completed) return "ready";
-    return "incomplete";
+    if (cfg._meta?.setup_completed) return STATUS_READY;
+    return VAULT_INCOMPLETE;
   } catch {
-    return "no_config";
+    return VAULT_NO_CONFIG;
   }
 }
 
@@ -132,7 +143,7 @@ export function computeWikiPreflight(workspaceRoot: string): WikiPreflight {
     resolvePluginRepoRoot(workspaceRoot);
 
   const issues: string[] = [];
-  let skills: SkillsState = { status: "unavailable", pluginRoot };
+  let skills: SkillsState = { status: STATUS_UNAVAILABLE, pluginRoot };
 
   if (!pluginRoot) {
     issues.push(
@@ -143,7 +154,7 @@ export function computeWikiPreflight(workspaceRoot: string): WikiPreflight {
     if (names.length === 0) {
       issues.push("skills/ exists but no SKILL.md entries were found.");
     } else {
-      skills = { status: "ready", pluginRoot, names };
+      skills = { status: STATUS_READY, pluginRoot, names };
     }
   }
 
@@ -157,15 +168,15 @@ export function computeWikiPreflight(workspaceRoot: string): WikiPreflight {
     );
   }
 
-  if (vaultSetup === "missing") {
+  if (vaultSetup === VAULT_MISSING) {
     issues.push(
       "Vault directory missing — run llm-wiki setup or set LLM_WIKI_VAULT.",
     );
-  } else if (vaultSetup === "no_config") {
+  } else if (vaultSetup === VAULT_NO_CONFIG) {
     issues.push(
       "Vault has no config.json — initialize with wiki-setup / llm-wiki setup.",
     );
-  } else if (vaultSetup === "incomplete") {
+  } else if (vaultSetup === VAULT_INCOMPLETE) {
     issues.push(
       "Vault setup not marked complete (_meta.setup_completed) — finish wiki-setup when ready.",
     );
@@ -188,17 +199,17 @@ export function skipSkillPreflightGate(): boolean {
 
 /** Whether POST /api/chat will run: skills found, or ACP_WEB_SKIP_SKILL_CHECK=1. */
 export function chatGateFor(pf: WikiPreflight): ChatGate {
-  if (pf.skills.status === "ready") return "allowed";
-  return skipSkillPreflightGate() ? "allowed_skipped_check" : "blocked";
+  if (pf.skills.status === STATUS_READY) return "allowed";
+  return skipSkillPreflightGate() ? CHAT_ALLOWED_SKIPPED_CHECK : CHAT_BLOCKED;
 }
 
 /** JSON-safe subset for `/api/config` and error responses. */
 export function preflightForClient(pf: WikiPreflight): PreflightClient {
   return {
     skills:
-      pf.skills.status === "ready"
+      pf.skills.status === STATUS_READY
         ? {
-            status: "ready",
+            status: STATUS_READY,
             pluginRoot: pf.skills.pluginRoot,
             names: pf.skills.names.slice(0, CLIENT_SKILL_NAME_LIMIT),
           }

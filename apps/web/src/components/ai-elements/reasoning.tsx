@@ -23,8 +23,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { ICON_SIZE_CLASS } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
-
 import { Shimmer } from "./shimmer";
 
 interface ReasoningContextValue {
@@ -208,7 +208,7 @@ export const ReasoningTrigger = memo(
       >
         {children ?? (
           <>
-            <BrainIcon className="size-4" />
+            <BrainIcon className={ICON_SIZE_CLASS} />
             {getThinkingMessage(isStreaming, duration)}
             <ChevronDownIcon
               className={cn(

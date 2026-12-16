@@ -15,6 +15,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import {
+  STATUS_ERROR,
+  STATUS_LOADING,
+  STATUS_READY,
+  VAULT_INCOMPLETE,
+} from "@/lib/constants/desk-status";
+import {
+  BUTTON_TYPE,
+  INLINE_ICON_CLASS,
+  MEDIUM_WEIGHT_CLASS,
+  MONOSPACE_CLASS,
+  MUTED_TEXT_CLASS,
+  OUTLINE_VARIANT,
+  TIGHT_STACK_CLASS,
+} from "@/lib/constants/ui";
 import { normalizeSessionName, SESSION_NAME_HELP } from "@/lib/session-name";
 import { cn } from "@/lib/utils";
 import type { AcpxPermissionMode, DeskConfig, DeskState } from "@/types/desk";
@@ -48,10 +63,7 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
 
   return (
     <>
-      <InfoCard
-        title="Vault"
-        icon={<BookOpen className="h-3.5 w-3.5 shrink-0" />}
-      >
+      <InfoCard title="Vault" icon={<BookOpen className={INLINE_ICON_CLASS} />}>
         <p
           className="break-all font-mono text-[11px] text-muted-foreground"
           title={desk.vaultPath}
@@ -66,7 +78,7 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
             )}
             aria-hidden
           />
-          <span className="text-muted-foreground">
+          <span className={MUTED_TEXT_CLASS}>
             {vaultExists
               ? "Vault path exists"
               : "Not found — run llm-wiki setup"}
@@ -81,14 +93,14 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
           </p>
         ) : null}
         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border/50 pt-2">
-          <span className="text-muted-foreground">Setup:</span>
+          <span className={MUTED_TEXT_CLASS}>Setup:</span>
           <Badge
-            variant="outline"
+            variant={OUTLINE_VARIANT}
             className={cn(
               "text-[10px] font-normal",
-              desk.vaultSetup === "ready" &&
+              desk.vaultSetup === STATUS_READY &&
                 "border-emerald-500/50 text-emerald-800 dark:text-emerald-200",
-              desk.vaultSetup === "incomplete" && "border-amber-500/50",
+              desk.vaultSetup === VAULT_INCOMPLETE && "border-amber-500/50",
             )}
           >
             {desk.vaultSetup}
@@ -98,9 +110,9 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
 
       <InfoCard
         title="Skills (wiki-llm)"
-        icon={<Layers className="h-3.5 w-3.5 shrink-0" />}
+        icon={<Layers className={INLINE_ICON_CLASS} />}
       >
-        {skills.status === "ready" ? (
+        {skills.status === STATUS_READY ? (
           <>
             <p className="break-all font-mono text-[10px] text-muted-foreground">
               {skills.pluginRoot}
@@ -111,7 +123,7 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
               </span>{" "}
               skills loaded
               {desk.preflight.skillsResolvedFrom ? (
-                <span className="text-muted-foreground">
+                <span className={MUTED_TEXT_CLASS}>
                   {" "}
                   ({desk.preflight.skillsResolvedFrom})
                 </span>
@@ -125,9 +137,9 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
         ) : (
           <p className="text-amber-800 dark:text-amber-200">
             Not found. Set{" "}
-            <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span> to the
+            <span className={MONOSPACE_CLASS}>LLM_WIKI_PLUGIN_ROOT</span> to the
             wiki-llm repo or run the app with{" "}
-            <span className="font-mono">ACP_WORKSPACE</span> inside that
+            <span className={MONOSPACE_CLASS}>ACP_WORKSPACE</span> inside that
             checkout.
           </p>
         )}
@@ -146,27 +158,27 @@ function deskSummary(state: DeskState): {
   cards: React.ReactNode;
 } {
   switch (state.status) {
-    case "loading":
+    case STATUS_LOADING:
       return {
         label: "Loading…",
         permissionMode: null,
         cards: (
           <InfoCard
             title="Desk"
-            icon={<BookOpen className="h-3.5 w-3.5 shrink-0" />}
+            icon={<BookOpen className={INLINE_ICON_CLASS} />}
           >
-            <p className="text-muted-foreground">Loading desk configuration…</p>
+            <p className={MUTED_TEXT_CLASS}>Loading desk configuration…</p>
           </InfoCard>
         ),
       };
-    case "error":
+    case STATUS_ERROR:
       return {
         label: "(unavailable)",
         permissionMode: null,
         cards: (
           <InfoCard
             title="Desk unavailable"
-            icon={<AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
+            icon={<AlertTriangle className={INLINE_ICON_CLASS} />}
           >
             <p className="break-words text-amber-800 dark:text-amber-200">
               {state.message}
@@ -177,7 +189,7 @@ function deskSummary(state: DeskState): {
           </InfoCard>
         ),
       };
-    case "ready":
+    case STATUS_READY:
       return {
         label: state.desk.displayName,
         permissionMode: state.desk.acpxPermissionMode,
@@ -240,7 +252,7 @@ export function WorkspaceExplorer({
           New chat thread
         </Button>
         <Button
-          variant="outline"
+          variant={OUTLINE_VARIANT}
           className="w-full justify-start gap-2"
           onClick={() => {
             const name = window.prompt(
@@ -280,7 +292,7 @@ export function WorkspaceExplorer({
           </span>
           {permissionMode ? (
             <Badge
-              variant="outline"
+              variant={OUTLINE_VARIANT}
               className="font-mono text-[10px] font-normal"
             >
               {permissionMode}
@@ -296,7 +308,7 @@ export function WorkspaceExplorer({
           <div className="px-2 pb-2 text-xs font-medium text-muted-foreground">
             Recent threads
           </div>
-          <div className="space-y-1">
+          <div className={TIGHT_STACK_CLASS}>
             {filtered.length === 0 ? (
               <div className="px-2 pb-3 text-xs text-muted-foreground">
                 Start a thread to see it listed here.
@@ -305,14 +317,14 @@ export function WorkspaceExplorer({
               filtered.map((s) => (
                 <button
                   key={s}
-                  type="button"
+                  type={BUTTON_TYPE}
                   className={cn(
                     "w-full rounded-lg px-2 py-2.5 text-left text-sm transition-colors hover:bg-accent",
                     s === sessionName && "bg-accent",
                   )}
                   onClick={() => onSessionNameChange(s)}
                 >
-                  <div className="font-medium">{s}</div>
+                  <div className={MEDIUM_WEIGHT_CLASS}>{s}</div>
                   <div className="text-xs text-muted-foreground">
                     Claude Code via acpx
                   </div>
@@ -333,9 +345,10 @@ export function WorkspaceExplorer({
         >
           acpx
         </a>
-        . Set <span className="font-mono">ACP_WORKSPACE</span> to your repo;
-        <span className="font-mono">LLM_WIKI_VAULT</span>,{" "}
-        <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span>.
+        . Set <span className={MONOSPACE_CLASS}>ACP_WORKSPACE</span> to your
+        repo;
+        <span className={MONOSPACE_CLASS}>LLM_WIKI_VAULT</span>,{" "}
+        <span className={MONOSPACE_CLASS}>LLM_WIKI_PLUGIN_ROOT</span>.
       </div>
     </aside>
   );

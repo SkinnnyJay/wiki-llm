@@ -1,4 +1,6 @@
 /* global marked, DOMPurify */
+
+import { DISPLAY_NONE, READER_EMPTY_ID, SPAN_TAG } from "./constants.js";
 import { el } from "./dom.js";
 
 const FRONTMATTER_FENCE = "---";
@@ -40,13 +42,13 @@ function renderHeader(meta, d, linkCount) {
 
   const metaRow = el("div", { cls: "reader-meta" });
   const today = new Date().toISOString().slice(0, ISO_DATE_LENGTH);
-  metaRow.appendChild(el("span", { text: `Last updated: ${today}` }));
-  metaRow.appendChild(el("span", { cls: "dot", text: "·" }));
+  metaRow.appendChild(el(SPAN_TAG, { text: `Last updated: ${today}` }));
+  metaRow.appendChild(el(SPAN_TAG, { cls: "dot", text: "·" }));
   metaRow.appendChild(
-    el("span", { text: `${linkCount} link${linkCount !== 1 ? "s" : ""}` }),
+    el(SPAN_TAG, { text: `${linkCount} link${linkCount !== 1 ? "s" : ""}` }),
   );
   if (abs) {
-    metaRow.appendChild(el("span", { cls: "dot", text: "·" }));
+    metaRow.appendChild(el(SPAN_TAG, { cls: "dot", text: "·" }));
     metaRow.appendChild(
       el("a", {
         cls: "open-file-link",
@@ -122,7 +124,7 @@ function renderLinked(linked, colorOf, onSelect) {
 }
 
 export function showReader(model, meta, d, onSelect) {
-  document.getElementById("reader-empty").style.display = "none";
+  document.getElementById(READER_EMPTY_ID).style.display = DISPLAY_NONE;
   const scroll = document.getElementById("reader-scroll");
   scroll.style.display = "";
 

@@ -2,7 +2,7 @@
 
 import { ScrollArea as ScrollAreaPrimitive } from "radix-ui";
 import type * as React from "react";
-
+import { HORIZONTAL, VERTICAL } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 function ScrollArea({
@@ -30,7 +30,7 @@ function ScrollArea({
 
 function ScrollBar({
   className,
-  orientation = "vertical",
+  orientation = VERTICAL,
   ...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>) {
   return (
@@ -39,9 +39,9 @@ function ScrollBar({
       orientation={orientation}
       className={cn(
         "flex touch-none p-px transition-colors select-none",
-        orientation === "vertical" &&
+        orientation === VERTICAL &&
           "h-full w-2.5 border-l border-l-transparent",
-        orientation === "horizontal" &&
+        orientation === HORIZONTAL &&
           "h-2.5 flex-col border-t border-t-transparent",
         className,
       )}

@@ -1,4 +1,6 @@
 /* global d3 */
+
+import { CLASS_ATTR, CLICK_EVENT, DIMMED_CLASS } from "./constants.js";
 import {
   createSimulation,
   dragBehavior,
@@ -24,12 +26,12 @@ function appendNodes(gRoot, model, sim) {
 
   const circles = nodeSel
     .append("circle")
-    .attr("class", "node-circle")
+    .attr(CLASS_ATTR, "node-circle")
     .attr("r", nodeR)
     .attr("fill", model.colorOf);
   const lbls = nodeSel
     .append("text")
-    .attr("class", "node-label")
+    .attr(CLASS_ATTR, "node-label")
     .attr("dx", (d) => nodeR(d) + LABEL_GAP)
     .attr("dy", LABEL_OFFSET_Y)
     .text((d) =>
@@ -61,10 +63,10 @@ function bindViewport(svg, gRoot, sim, pane) {
 function highlighter(neighborIds, { circles, lbls, linkSel }) {
   function highlightNeighbors(d) {
     const nbs = neighborIds[d.id];
-    circles.classed("dimmed", (n) => n.id !== d.id && !nbs.has(n.id));
-    lbls.classed("dimmed", (n) => n.id !== d.id && !nbs.has(n.id));
+    circles.classed(DIMMED_CLASS, (n) => n.id !== d.id && !nbs.has(n.id));
+    lbls.classed(DIMMED_CLASS, (n) => n.id !== d.id && !nbs.has(n.id));
     linkSel.classed(
-      "dimmed",
+      DIMMED_CLASS,
       (l) => l.source.id !== d.id && l.target.id !== d.id,
     );
     linkSel.classed(
@@ -75,9 +77,9 @@ function highlighter(neighborIds, { circles, lbls, linkSel }) {
   }
 
   function clearHighlight() {
-    circles.classed("dimmed", false).classed("hovered", false);
-    lbls.classed("dimmed", false);
-    linkSel.classed("dimmed", false).classed("highlighted", false);
+    circles.classed(DIMMED_CLASS, false).classed("hovered", false);
+    lbls.classed(DIMMED_CLASS, false);
+    linkSel.classed(DIMMED_CLASS, false).classed("highlighted", false);
   }
   return { highlightNeighbors, clearHighlight };
 }
@@ -96,7 +98,7 @@ export function createGraph(model, onSelect) {
     .selectAll("line")
     .data(model.simLinks)
     .join("line")
-    .attr("class", "edge-line");
+    .attr(CLASS_ATTR, "edge-line");
 
   const { nodeSel, circles, lbls } = appendNodes(gRoot, model, sim);
   const selections = { circles, lbls, linkSel };
@@ -105,7 +107,7 @@ export function createGraph(model, onSelect) {
     selections,
   );
   nodeSel
-    .on("click", (_ev, d) => {
+    .on(CLICK_EVENT, (_ev, d) => {
       onSelect(d);
     })
     .on("mouseenter", (_ev, d) => {

@@ -4,6 +4,12 @@ import * as React from "react";
 
 import { AgentChatPanel } from "@/components/agent-chat-panel";
 import { WorkspaceExplorer } from "@/components/workspace-explorer";
+import {
+  STATUS_ERROR,
+  STATUS_LOADING,
+  STATUS_READY,
+} from "@/lib/constants/desk-status";
+import { CONFIG_API_PATH } from "@/lib/constants/http";
 import { decodeDeskConfig } from "@/lib/desk-config";
 import {
   DEFAULT_SESSION_NAME,
@@ -25,7 +31,7 @@ function randomSessionName() {
 }
 
 async function fetchDeskConfig() {
-  const res = await fetch("/api/config", {
+  const res = await fetch(CONFIG_API_PATH, {
     method: "GET",
     headers: webAuthHeaders(),
   });
@@ -42,7 +48,7 @@ async function fetchDeskConfig() {
 
 function useDeskState(): DeskState {
   const [deskState, setDeskState] = React.useState<DeskState>({
-    status: "loading",
+    status: STATUS_LOADING,
   });
 
   React.useEffect(() => {
@@ -51,11 +57,11 @@ function useDeskState(): DeskState {
       try {
         const desk = await fetchDeskConfig();
         if (cancelled) return;
-        setDeskState({ status: "ready", desk });
+        setDeskState({ status: STATUS_READY, desk });
       } catch (e) {
         if (cancelled) return;
         setDeskState({
-          status: "error",
+          status: STATUS_ERROR,
           message: e instanceof Error ? e.message : String(e),
         });
       }

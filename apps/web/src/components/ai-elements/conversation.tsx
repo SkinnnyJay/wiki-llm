@@ -6,6 +6,14 @@ import type { ComponentProps } from "react";
 import { useCallback } from "react";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 import { Button } from "@/components/ui/button";
+import { TEXT_KIND } from "@/lib/constants/agent-protocol";
+import {
+  BUTTON_TYPE,
+  ICON_SIZE_CLASS,
+  MUTED_TEXT_CLASS,
+  OUTLINE_VARIANT,
+  TIGHT_STACK_CLASS,
+} from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 export type ConversationProps = ComponentProps<typeof StickToBottom>;
@@ -57,8 +65,8 @@ export const ConversationEmptyState = ({
   >
     {children ?? (
       <>
-        {icon && <div className="text-muted-foreground">{icon}</div>}
-        <div className="space-y-1">
+        {icon && <div className={MUTED_TEXT_CLASS}>{icon}</div>}
+        <div className={TIGHT_STACK_CLASS}>
           <h3 className="font-medium text-sm">{title}</h3>
           {description && (
             <p className="text-muted-foreground text-sm">{description}</p>
@@ -90,11 +98,11 @@ export const ConversationScrollButton = ({
         )}
         onClick={handleScrollToBottom}
         size="icon"
-        type="button"
-        variant="outline"
+        type={BUTTON_TYPE}
+        variant={OUTLINE_VARIANT}
         {...props}
       >
-        <ArrowDownIcon className="size-4" />
+        <ArrowDownIcon className={ICON_SIZE_CLASS} />
       </Button>
     )
   );
@@ -102,7 +110,7 @@ export const ConversationScrollButton = ({
 
 const getMessageText = (message: UIMessage): string =>
   message.parts
-    .filter((part) => part.type === "text")
+    .filter((part) => part.type === TEXT_KIND)
     .map((part) => part.text)
     .join("");
 
@@ -158,11 +166,11 @@ export const ConversationDownload = ({
       )}
       onClick={handleDownload}
       size="icon"
-      type="button"
-      variant="outline"
+      type={BUTTON_TYPE}
+      variant={OUTLINE_VARIANT}
       {...props}
     >
-      {children ?? <DownloadIcon className="size-4" />}
+      {children ?? <DownloadIcon className={ICON_SIZE_CLASS} />}
     </Button>
   );
 };

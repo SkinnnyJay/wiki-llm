@@ -2,6 +2,21 @@ import { spawn } from "node:child_process";
 import { request as httpRequest } from "node:http";
 import { createServer } from "node:net";
 import { join } from "node:path";
+import {
+  CHAT_API_PATH,
+  CLOSE_EVENT,
+  CONFIG_API_PATH,
+  DATA_EVENT,
+  ERROR_EVENT,
+  isString,
+  JSON_CONTENT_TYPE,
+  LOOPBACK_HOST,
+  PIPE_STDIO,
+  POST_METHOD,
+  SERVER_COMMAND,
+  TEXT_KIND,
+  USER_ROLE,
+} from "./constants.mjs";
 
 const SERVER_READY_TIMEOUT_MS = 30_000;
 const READY_POLL_MS = 200;
@@ -14,14 +29,14 @@ const HTTP_FORBIDDEN = 403;
 async function availablePort() {
   const server = createServer();
   await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
+    server.once(ERROR_EVENT, reject);
+    server.listen(0, LOOPBACK_HOST, resolve);
   });
   const address = server.address();
   await new Promise((resolve, reject) =>
     server.close((error) => (error ? reject(error) : resolve())),
   );
-  if (!address || typeof address === "string") {
+  if (!address || isString(address)) {
     throw new Error(
       "Could not reserve a loopback port for the HTTP smoke test.",
     );
@@ -37,9 +52,9 @@ const child = spawn(
   process.execPath,
   [
     join(process.cwd(), "node_modules/next/dist/bin/next"),
-    "start",
+    SERVER_COMMAND,
     "--hostname",
-    "127.0.0.1",
+    LOOPBACK_HOST,
     "--port",
     port,
   ],
@@ -50,15 +65,15 @@ const child = spawn(
       NEXT_PUBLIC_ACP_WEB_TOKEN: token,
       ACP_WORKSPACE: join(process.cwd(), "../.."),
     },
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["ignore", PIPE_STDIO, PIPE_STDIO],
   },
 );
 
 let output = "";
-child.stdout.on("data", (chunk) => {
+child.stdout.on(DATA_EVENT, (chunk) => {
   output += chunk;
 });
-child.stderr.on("data", (chunk) => {
+child.stderr.on(DATA_EVENT, (chunk) => {
   output += chunk;
 });
 
@@ -97,7 +112,7 @@ async function assertRejectedHost() {
       },
       resolve,
     );
-    request.once("error", reject);
+    request.once(ERROR_EVENT, reject);
     request.end();
   });
   if (response.statusCode !== HTTP_FORBIDDEN) {
@@ -111,7 +126,7 @@ async function assertRejectedHost() {
 async function stopServer() {
   if (child.exitCode !== null) return;
   const closed = new Promise((resolve) =>
-    child.once("close", () => resolve(true)),
+    child.once(CLOSE_EVENT, () => resolve(true)),
   );
   child.kill("SIGTERM");
   const stopped = await Promise.race([
@@ -120,7 +135,7 @@ async function stopServer() {
   ]);
   if (!stopped && child.exitCode === null) {
     const forcedClosed = new Promise((resolve) =>
-      child.once("close", () => resolve()),
+      child.once(CLOSE_EVENT, () => resolve()),
     );
     child.kill("SIGKILL");
     await forcedClosed;
@@ -129,71 +144,73 @@ async function stopServer() {
 
 try {
   await waitForServer();
-  await assertStatus("/api/config", undefined, HTTP_UNAUTHORIZED);
+  await assertStatus(CONFIG_API_PATH, undefined, HTTP_UNAUTHORIZED);
   await assertStatus(
-    "/api/config",
+    CONFIG_API_PATH,
     { headers: { Authorization: `Bearer ${token}` } },
     HTTP_OK,
   );
   await assertRejectedHost();
   await assertStatus(
-    "/api/chat",
+    CHAT_API_PATH,
     {
-      method: "POST",
+      method: POST_METHOD,
       headers: {
         Authorization: `Bearer ${token}`,
-        "content-type": "application/json",
+        "content-type": JSON_CONTENT_TYPE,
       },
       body: "{}",
     },
     HTTP_BAD_REQUEST,
   );
   await assertStatus(
-    "/api/chat",
+    CHAT_API_PATH,
     {
-      method: "POST",
+      method: POST_METHOD,
       headers: {
         Authorization: `Bearer ${token}`,
-        "content-type": "application/json",
+        "content-type": JSON_CONTENT_TYPE,
       },
       body: "null",
     },
     HTTP_BAD_REQUEST,
   );
   await assertStatus(
-    "/api/chat",
+    CHAT_API_PATH,
     {
-      method: "POST",
+      method: POST_METHOD,
       headers: {
         Authorization: `Bearer ${token}`,
-        "content-type": "application/json",
+        "content-type": JSON_CONTENT_TYPE,
       },
       body: JSON.stringify({ messages: [null] }),
     },
     HTTP_BAD_REQUEST,
   );
   await assertStatus(
-    "/api/chat",
+    CHAT_API_PATH,
     {
-      method: "POST",
+      method: POST_METHOD,
       headers: {
         Authorization: `Bearer ${token}`,
-        "content-type": "application/json",
+        "content-type": JSON_CONTENT_TYPE,
       },
       body: JSON.stringify({
-        messages: [{ role: "user", parts: [{ type: "text", text: "hello" }] }],
+        messages: [
+          { role: USER_ROLE, parts: [{ type: TEXT_KIND, text: "hello" }] },
+        ],
         sessionName: 7,
       }),
     },
     HTTP_BAD_REQUEST,
   );
   await assertStatus(
-    "/api/chat",
+    CHAT_API_PATH,
     {
-      method: "POST",
+      method: POST_METHOD,
       headers: {
         Authorization: `Bearer ${token}`,
-        "content-type": "application/json",
+        "content-type": JSON_CONTENT_TYPE,
       },
       body: "{",
     },

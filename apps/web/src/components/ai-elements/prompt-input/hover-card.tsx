@@ -6,6 +6,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import { ALIGN_START } from "@/lib/constants/ui";
 
 export type PromptInputHoverCardProps = ComponentProps<typeof HoverCard>;
 
@@ -30,7 +31,7 @@ export type PromptInputHoverCardContentProps = ComponentProps<
 >;
 
 export const PromptInputHoverCardContent = ({
-  align = "start",
+  align = ALIGN_START,
   ...props
 }: PromptInputHoverCardContentProps) => (
   <HoverCardContent align={align} {...props} />

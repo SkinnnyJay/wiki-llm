@@ -1,3 +1,4 @@
+import { CLICK_EVENT, READER_EMPTY_ID } from "./constants.js";
 import { el } from "./dom.js";
 import { createGraph } from "./graph.js";
 import { renderLedger } from "./ledger.js";
@@ -7,7 +8,7 @@ import { initSearch } from "./search.js";
 import { buildTree } from "./tree.js";
 
 function showMissingData() {
-  const emptyEl = document.getElementById("reader-empty");
+  const emptyEl = document.getElementById(READER_EMPTY_ID);
   emptyEl.textContent = "";
   emptyEl.appendChild(
     el("p", {
@@ -20,7 +21,7 @@ function showMissingData() {
 function initSidebarToggle() {
   document
     .getElementById("toggle-sidebar")
-    .addEventListener("click", function () {
+    .addEventListener(CLICK_EVENT, function () {
       const sidebar = document.getElementById("sidebar");
       const collapsed = sidebar.classList.toggle("collapsed");
       this.setAttribute("aria-expanded", String(!collapsed));
@@ -61,7 +62,7 @@ async function main() {
 
   const nodes = (data.nodes || []).map((n) => Object.assign({}, n));
   if (!nodes.length) {
-    document.getElementById("reader-empty").querySelector("p").textContent =
+    document.getElementById(READER_EMPTY_ID).querySelector("p").textContent =
       "No wiki pages yet. Add markdown to wiki/ and rebuild.";
     return;
   }

@@ -1,8 +1,10 @@
+import { CLICK_EVENT } from "./constants.js";
+
 function applyAttr(node, key, value) {
   if (key === "text") node.textContent = value;
   else if (key === "cls") node.className = value;
   else if (key === "style") node.setAttribute("style", value);
-  else if (key === "onclick") node.addEventListener("click", value);
+  else if (key === "onclick") node.addEventListener(CLICK_EVENT, value);
   else node.setAttribute(key, value);
 }
 

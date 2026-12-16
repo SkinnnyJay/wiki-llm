@@ -1,6 +1,8 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
+import { Group } from "@/components/ui/group";
 import { Separator } from "@/components/ui/separator";
+import { HORIZONTAL, VERTICAL } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 const buttonGroupVariants = cva(
@@ -15,7 +17,7 @@ const buttonGroupVariants = cva(
       },
     },
     defaultVariants: {
-      orientation: "horizontal",
+      orientation: HORIZONTAL,
     },
   },
 );
@@ -26,8 +28,7 @@ function ButtonGroup({
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof buttonGroupVariants>) {
   return (
-    <div
-      role="group"
+    <Group
       data-slot="button-group"
       data-orientation={orientation}
       className={cn(buttonGroupVariants({ orientation }), className)}
@@ -58,7 +59,7 @@ function ButtonGroupText({
 
 function ButtonGroupSeparator({
   className,
-  orientation = "vertical",
+  orientation = VERTICAL,
   ...props
 }: React.ComponentProps<typeof Separator>) {
   return (

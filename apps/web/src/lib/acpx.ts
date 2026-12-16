@@ -4,9 +4,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import {
+  APPROVE_ALL_MODE,
+  CLOSE_EVENT,
+  DATA_EVENT,
+  DENY_ALL_MODE,
+  IGNORED_EVENT,
+  PIPE_STDIO,
+  TEXT_KIND,
+  THINKING_EVENT,
+  TOOL_CALL_EVENT,
+} from "@/lib/constants/agent-protocol";
+import { UTF8_ENCODING } from "@/lib/constants/http";
+import {
   buildFullSystemPrompt,
   composeAcpxPromptFileBody,
 } from "@/lib/system-prompt";
+import { isObjectType, isString } from "@/lib/type-guards";
 import type { WikiPreflight } from "@/lib/wiki-preflight";
 import type { AcpxEvent, AcpxJsonEvent } from "@/types/acpx";
 import type { AcpxPermissionMode } from "@/types/desk";
@@ -30,8 +43,8 @@ function acpxArgs(): string[] {
  */
 export function acpxPermissionFlags(): string[] {
   const mode = getAcpxPermissionMode(process.env.ACP_ACPX_PERMISSION_MODE);
-  if (mode === "approve-all") return ["--approve-all"];
-  if (mode === "deny-all") return ["--deny-all"];
+  if (mode === APPROVE_ALL_MODE) return ["--approve-all"];
+  if (mode === DENY_ALL_MODE) return ["--deny-all"];
   return ["--approve-reads"];
 }
 
@@ -40,8 +53,8 @@ export function getAcpxPermissionMode(
   value: string | undefined,
 ): AcpxPermissionMode {
   const mode = value?.trim().toLowerCase();
-  if (mode === "approve-all") return mode;
-  if (mode === "deny-all") return mode;
+  if (mode === APPROVE_ALL_MODE) return mode;
+  if (mode === DENY_ALL_MODE) return mode;
   return DEFAULT_ACPX_PERMISSION_MODE;
 }
 
@@ -70,7 +83,7 @@ export function ensureClaudeSession(
     sessionName,
   ];
   const r = spawnSync(npxBinary(), args, {
-    encoding: "utf8",
+    encoding: UTF8_ENCODING,
     env: process.env,
   });
   if (r.status !== 0) {
@@ -84,25 +97,25 @@ export function ensureClaudeSession(
 
 /** Text payload of a raw event, regardless of what the event means. */
 function eventText(event: AcpxJsonEvent): string {
-  if (typeof event.delta === "string" && event.delta.length > 0) {
+  if (isString(event.delta) && event.delta.length > 0) {
     return event.delta;
   }
-  if (typeof event.text === "string" && event.text.length > 0) {
+  if (isString(event.text) && event.text.length > 0) {
     return event.text;
   }
   return contentText(event.content);
 }
 
 function contentText(content: unknown): string {
-  if (typeof content === "string") return content;
+  if (isString(content)) return content;
   if (!Array.isArray(content)) return "";
   return content.map(partText).join("");
 }
 
 function partText(part: unknown): string {
-  if (!part || typeof part !== "object" || !("text" in part)) return "";
+  if (!part || !isObjectType(part) || !(TEXT_KIND in part)) return "";
   const { text } = part as { text?: unknown };
-  return typeof text === "string" ? text : "";
+  return isString(text) ? text : "";
 }
 
 /**
@@ -112,13 +125,13 @@ function partText(part: unknown): string {
  */
 export function classifyAcpxEvent(event: AcpxJsonEvent): AcpxEvent {
   switch (event.type) {
-    case "thinking":
-      return textEvent("thinking", event);
-    case "tool_call":
+    case THINKING_EVENT:
+      return textEvent(THINKING_EVENT, event);
+    case TOOL_CALL_EVENT:
       return toolCallEvent(event);
     case undefined:
-    case "text":
-      return textEvent("text", event);
+    case TEXT_KIND:
+      return textEvent(TEXT_KIND, event);
     default:
       return textEvent("raw", event);
   }
@@ -129,27 +142,27 @@ function textEvent(
   event: AcpxJsonEvent,
 ): AcpxEvent {
   const text = eventText(event);
-  return text ? { kind, text } : { kind: "ignored" };
+  return text ? { kind, text } : { kind: IGNORED_EVENT };
 }
 
 function toolCallEvent(event: AcpxJsonEvent): AcpxEvent {
-  const title = typeof event.title === "string" ? event.title : "";
+  const title = isString(event.title) ? event.title : "";
   if (!title) return textEvent("raw", event);
   return {
-    kind: "tool_call",
+    kind: TOOL_CALL_EVENT,
     title,
-    status: typeof event.status === "string" ? event.status : null,
+    status: isString(event.status) ? event.status : null,
   };
 }
 
 function isJsonObject(value: unknown): value is AcpxJsonEvent {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  return Boolean(value) && isObjectType(value) && !Array.isArray(value);
 }
 
 /** Classify one NDJSON line; unparseable lines pass through as `raw`. */
 export function parseAcpxLine(line: string): AcpxEvent {
   const trimmed = line.trim();
-  if (!trimmed) return { kind: "ignored" };
+  if (!trimmed) return { kind: IGNORED_EVENT };
   let parsed: unknown;
   try {
     parsed = JSON.parse(trimmed);
@@ -163,14 +176,14 @@ export function parseAcpxLine(line: string): AcpxEvent {
 /** Display string for a classified event, or `null` when there is nothing to show. */
 export function renderAcpxEvent(event: AcpxEvent): string | null {
   switch (event.kind) {
-    case "text":
+    case TEXT_KIND:
     case "raw":
       return event.text;
-    case "thinking":
+    case THINKING_EVENT:
       return `\n[thinking] ${event.text}\n`;
-    case "tool_call":
+    case TOOL_CALL_EVENT:
       return `\n[tool] ${event.title}${event.status ? ` (${event.status})` : ""}\n`;
-    case "ignored":
+    case IGNORED_EVENT:
       return null;
   }
 }
@@ -197,7 +210,7 @@ export async function* streamAcpxClaudePrompt(options: {
   const fileBody = composeAcpxPromptFileBody(system, prompt);
   const dir = await mkdtemp(join(tmpdir(), "acpx-prompt-"));
   const file = join(dir, "prompt.md");
-  await writeFile(file, fileBody, "utf8");
+  await writeFile(file, fileBody, UTF8_ENCODING);
 
   const args = [
     ...acpxArgs(),
@@ -215,12 +228,12 @@ export async function* streamAcpxClaudePrompt(options: {
 
   const child = spawn(npxBinary(), args, {
     env: process.env,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["ignore", PIPE_STDIO, PIPE_STDIO],
   });
 
   let stderrTail = "";
-  child.stderr.setEncoding("utf8");
-  child.stderr.on("data", (chunk: string) => {
+  child.stderr.setEncoding(UTF8_ENCODING);
+  child.stderr.on(DATA_EVENT, (chunk: string) => {
     stderrTail = `${stderrTail}${chunk}`.slice(-ACPX_STDERR_TAIL_CHARS);
   });
 
@@ -235,7 +248,7 @@ export async function* streamAcpxClaudePrompt(options: {
   }
 
   const code = await new Promise<number>((resolve) => {
-    child.on("close", (c) => resolve(c ?? 0));
+    child.on(CLOSE_EVENT, (c) => resolve(c ?? 0));
   });
 
   await rm(dir, { recursive: true, force: true });

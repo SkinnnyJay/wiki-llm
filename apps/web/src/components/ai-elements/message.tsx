@@ -15,6 +15,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { USER_ROLE } from "@/lib/constants/agent-protocol";
+import {
+  BUTTON_TYPE,
+  GHOST_VARIANT,
+  SCREEN_READER_ONLY_CLASS,
+  SMALL_ICON_SIZE,
+} from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 export * from "./message-branch";
@@ -27,7 +34,7 @@ export const Message = ({ className, from, ...props }: MessageProps) => (
   <div
     className={cn(
       "group flex w-full max-w-[95%] flex-col gap-2",
-      from === "user" ? "is-user ml-auto justify-end" : "is-assistant",
+      from === USER_ROLE ? "is-user ml-auto justify-end" : "is-assistant",
       className,
     )}
     {...props}
@@ -75,14 +82,14 @@ export const MessageAction = ({
   tooltip,
   children,
   label,
-  variant = "ghost",
-  size = "icon-sm",
+  variant = GHOST_VARIANT,
+  size = SMALL_ICON_SIZE,
   ...props
 }: MessageActionProps) => {
   const button = (
-    <Button size={size} type="button" variant={variant} {...props}>
+    <Button size={size} type={BUTTON_TYPE} variant={variant} {...props}>
       {children}
-      <span className="sr-only">{label || tooltip}</span>
+      <span className={SCREEN_READER_ONLY_CLASS}>{label || tooltip}</span>
     </Button>
   );
 

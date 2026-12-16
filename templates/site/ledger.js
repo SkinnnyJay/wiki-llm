@@ -1,3 +1,4 @@
+import { SPAN_TAG } from "./constants.js";
 import { el } from "./dom.js";
 
 const DOT_PX = { xs: 7, s: 8, m: 9, l: 10, xl: 11, xxl: 12 };
@@ -16,7 +17,7 @@ const LEDGER_DOT_SIZES_PX = [
 
 function ledgerEntry(c, i) {
   const sz = LEDGER_DOT_SIZES_PX[i % LEDGER_DOT_SIZES_PX.length];
-  const dot = el("span", {
+  const dot = el(SPAN_TAG, {
     cls: "ledger-dot",
     style: `width:${sz}px;height:${sz}px`,
   });
@@ -32,7 +33,7 @@ function ledgerEntry(c, i) {
   meta.appendChild(
     el("time", { cls: "ledger-date", datetime: c.date, text: c.date }),
   );
-  if (tag) meta.appendChild(el("span", { cls: "ledger-tag", text: tag }));
+  if (tag) meta.appendChild(el(SPAN_TAG, { cls: "ledger-tag", text: tag }));
   const subj = el("p", { cls: "ledger-subject", text: title });
   subj.setAttribute("title", subject);
   const body = el("div", { cls: "ledger-body" }, [meta, subj]);

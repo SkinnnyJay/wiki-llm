@@ -23,14 +23,10 @@
       }
     },
     {
-      "includes": [
-        "apps/web/src/components/ui/button-group.tsx",
-        "apps/web/src/components/ui/input-group.tsx"
-      ],
+      "includes": ["apps/web/src/components/ui/group.tsx"],
       "linter": {
         "rules": {
           "a11y": {
-            "useKeyWithClickEvents": "off",
             "useSemanticElements": "off"
           }
         }

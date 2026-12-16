@@ -142,6 +142,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint
         run: npm run lint
+      - name: Repeated string literals
+        run: npm run lint:strings
       - name: Unit tests
         run: npm run test:unit
       - name: Build

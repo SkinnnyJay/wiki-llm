@@ -3,15 +3,16 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 import { Button } from "@/components/ui/button";
+import { Group } from "@/components/ui/group";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { BUTTON_TYPE, GHOST_VARIANT } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
+    <Group
       data-slot="input-group"
-      role="group"
       className={cn(
         "group/input-group relative flex w-full items-center rounded-md border border-input shadow-xs transition-[color,box-shadow] outline-none dark:bg-input/30",
         "h-9 min-w-0 has-[>textarea]:h-auto",
@@ -59,8 +60,7 @@ function InputGroupAddon({
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) {
   return (
-    <div
-      role="group"
+    <Group
       data-slot="input-group-addon"
       data-align={align}
       className={cn(inputGroupAddonVariants({ align }), className)}
@@ -95,8 +95,8 @@ const inputGroupButtonVariants = cva(
 
 function InputGroupButton({
   className,
-  type = "button",
-  variant = "ghost",
+  type = BUTTON_TYPE,
+  variant = GHOST_VARIANT,
   size = "xs",
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "size"> &

@@ -12,6 +12,13 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup, ButtonGroupText } from "@/components/ui/button-group";
+import {
+  BUTTON_TYPE,
+  GHOST_VARIANT,
+  HIDDEN_CLASS,
+  HORIZONTAL,
+  SMALL_ICON_SIZE,
+} from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 interface MessageBranchContextType {
@@ -117,7 +124,7 @@ export const MessageBranchContent = ({
     <div
       className={cn(
         "grid gap-2 overflow-hidden [&>div]:pb-0",
-        index === currentBranch ? "block" : "hidden",
+        index === currentBranch ? "block" : HIDDEN_CLASS,
       )}
       key={branch.key}
       {...props}
@@ -145,7 +152,7 @@ export const MessageBranchSelector = ({
         "[&>*:not(:first-child)]:rounded-l-md [&>*:not(:last-child)]:rounded-r-md",
         className,
       )}
-      orientation="horizontal"
+      orientation={HORIZONTAL}
       {...props}
     />
   );
@@ -164,9 +171,9 @@ export const MessageBranchPrevious = ({
       aria-label="Previous branch"
       disabled={totalBranches <= 1}
       onClick={goToPrevious}
-      size="icon-sm"
-      type="button"
-      variant="ghost"
+      size={SMALL_ICON_SIZE}
+      type={BUTTON_TYPE}
+      variant={GHOST_VARIANT}
       {...props}
     >
       {children ?? <ChevronLeftIcon size={14} />}
@@ -187,9 +194,9 @@ export const MessageBranchNext = ({
       aria-label="Next branch"
       disabled={totalBranches <= 1}
       onClick={goToNext}
-      size="icon-sm"
-      type="button"
-      variant="ghost"
+      size={SMALL_ICON_SIZE}
+      type={BUTTON_TYPE}
+      variant={GHOST_VARIANT}
       {...props}
     >
       {children ?? <ChevronRightIcon size={14} />}

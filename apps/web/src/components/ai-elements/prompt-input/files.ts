@@ -1,5 +1,6 @@
 import type { FileUIPart } from "ai";
 import { nanoid } from "nanoid";
+import { FILE_KIND } from "@/lib/constants/ui";
 
 export type AttachmentFile = FileUIPart & { id: string };
 
@@ -19,7 +20,7 @@ export const toAttachment = (file: File): AttachmentFile => ({
   filename: file.name,
   id: nanoid(),
   mediaType: file.type,
-  type: "file",
+  type: FILE_KIND,
   url: URL.createObjectURL(file),
 });
 

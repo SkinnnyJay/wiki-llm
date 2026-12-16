@@ -2,12 +2,12 @@
 
 import { Separator as SeparatorPrimitive } from "radix-ui";
 import type * as React from "react";
-
+import { HORIZONTAL } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 function Separator({
   className,
-  orientation = "horizontal",
+  orientation = HORIZONTAL,
   decorative = true,
   ...props
 }: React.ComponentProps<typeof SeparatorPrimitive.Root>) {

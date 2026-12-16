@@ -8,6 +8,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  BUTTON_TYPE,
+  GHOST_VARIANT,
+  SMALL_ICON_SIZE,
+} from "@/lib/constants/ui";
+import { isString } from "@/lib/type-guards";
 import { cn } from "@/lib/utils";
 
 export type PromptInputButtonTooltip =
@@ -23,20 +29,20 @@ export type PromptInputButtonProps = ComponentProps<typeof InputGroupButton> & {
 };
 
 export const PromptInputButton = ({
-  variant = "ghost",
+  variant = GHOST_VARIANT,
   className,
   size,
   tooltip,
   ...props
 }: PromptInputButtonProps) => {
   const newSize =
-    size ?? (Children.count(props.children) > 1 ? "sm" : "icon-sm");
+    size ?? (Children.count(props.children) > 1 ? "sm" : SMALL_ICON_SIZE);
 
   const button = (
     <InputGroupButton
       className={cn(className)}
       size={newSize}
-      type="button"
+      type={BUTTON_TYPE}
       variant={variant}
       {...props}
     />
@@ -46,10 +52,9 @@ export const PromptInputButton = ({
     return button;
   }
 
-  const tooltipContent =
-    typeof tooltip === "string" ? tooltip : tooltip.content;
-  const shortcut = typeof tooltip === "string" ? undefined : tooltip.shortcut;
-  const side = typeof tooltip === "string" ? "top" : (tooltip.side ?? "top");
+  const tooltipContent = isString(tooltip) ? tooltip : tooltip.content;
+  const shortcut = isString(tooltip) ? undefined : tooltip.shortcut;
+  const side = isString(tooltip) ? "top" : (tooltip.side ?? "top");
 
   return (
     <Tooltip>

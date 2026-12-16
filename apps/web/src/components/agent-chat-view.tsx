@@ -4,6 +4,19 @@ import { AlertTriangle } from "lucide-react";
 import type * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
+import {
+  CHAT_ALLOWED_SKIPPED_CHECK,
+  CHAT_BLOCKED,
+  STATUS_ERROR,
+  STATUS_LOADING,
+  STATUS_READY,
+} from "@/lib/constants/desk-status";
+import {
+  MEDIUM_WEIGHT_CLASS,
+  MONOSPACE_CLASS,
+  MUTED_VARIANT,
+  OUTLINE_VARIANT,
+} from "@/lib/constants/ui";
 import type { AcpxPermissionMode, DeskConfig, DeskState } from "@/types/desk";
 import { vaultExistsFor } from "@/types/desk";
 
@@ -27,7 +40,7 @@ function NoticeBar({
   tone: "warning" | "muted";
   children: React.ReactNode;
 }) {
-  if (tone === "muted") {
+  if (tone === MUTED_VARIANT) {
     return (
       <div className="shrink-0 border-b border-border/60 bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
         {children}
@@ -47,22 +60,24 @@ function readyView(desk: DeskConfig): PanelView {
   const vaultExists = vaultExistsFor(desk.vaultSetup);
 
   const notice =
-    gate === "blocked" ? (
+    gate === CHAT_BLOCKED ? (
       <NoticeBar tone="warning">
-        <p className="font-medium">Plugin skills required before Claude runs</p>
+        <p className={MEDIUM_WEIGHT_CLASS}>
+          Plugin skills required before Claude runs
+        </p>
         <p className="text-xs opacity-90">
-          Set <span className="font-mono">LLM_WIKI_PLUGIN_ROOT</span> to the
-          wiki-llm repo root, or set{" "}
-          <span className="font-mono">ACP_WORKSPACE</span> inside that checkout.
-          Emergency override:{" "}
-          <span className="font-mono">ACP_WEB_SKIP_SKILL_CHECK=1</span>.
+          Set <span className={MONOSPACE_CLASS}>LLM_WIKI_PLUGIN_ROOT</span> to
+          the wiki-llm repo root, or set{" "}
+          <span className={MONOSPACE_CLASS}>ACP_WORKSPACE</span> inside that
+          checkout. Emergency override:{" "}
+          <span className={MONOSPACE_CLASS}>ACP_WEB_SKIP_SKILL_CHECK=1</span>.
         </p>
       </NoticeBar>
-    ) : gate === "allowed_skipped_check" ? (
-      <NoticeBar tone="muted">
-        <span className="font-mono">ACP_WEB_SKIP_SKILL_CHECK=1</span> — server
-        will start Claude without verifying local{" "}
-        <span className="font-mono">skills/</span>; prompts will lack the
+    ) : gate === CHAT_ALLOWED_SKIPPED_CHECK ? (
+      <NoticeBar tone={MUTED_VARIANT}>
+        <span className={MONOSPACE_CLASS}>ACP_WEB_SKIP_SKILL_CHECK=1</span> —
+        server will start Claude without verifying local{" "}
+        <span className={MONOSPACE_CLASS}>skills/</span>; prompts will lack the
         installed skill list.
       </NoticeBar>
     ) : null;
@@ -70,32 +85,32 @@ function readyView(desk: DeskConfig): PanelView {
   const vaultBadge = !vaultExists ? (
     <div className="mt-2">
       <Badge
-        variant="outline"
+        variant={OUTLINE_VARIANT}
         className="border-amber-500/50 text-amber-800 dark:text-amber-200"
       >
         Vault folder not found — run{" "}
-        <span className="font-mono">llm-wiki setup</span> or set{" "}
-        <span className="font-mono">LLM_WIKI_VAULT</span>
+        <span className={MONOSPACE_CLASS}>llm-wiki setup</span> or set{" "}
+        <span className={MONOSPACE_CLASS}>LLM_WIKI_VAULT</span>
       </Badge>
     </div>
-  ) : desk.vaultSetup !== "ready" ? (
+  ) : desk.vaultSetup !== STATUS_READY ? (
     <div className="mt-2">
-      <Badge variant="outline" className="text-xs font-normal">
+      <Badge variant={OUTLINE_VARIANT} className="text-xs font-normal">
         Vault setup: {desk.vaultSetup} — finish wiki-setup when ready
       </Badge>
     </div>
   ) : null;
 
   return {
-    canSend: gate !== "blocked",
+    canSend: gate !== CHAT_BLOCKED,
     notice,
     vaultBadge,
-    gateLabel: gate === "blocked" ? "Blocked" : "Ready",
+    gateLabel: gate === CHAT_BLOCKED ? "Blocked" : "Ready",
     gateTitle:
-      gate === "allowed_skipped_check" ? "ACP_WEB_SKIP_SKILL_CHECK=1" : null,
+      gate === CHAT_ALLOWED_SKIPPED_CHECK ? "ACP_WEB_SKIP_SKILL_CHECK=1" : null,
     permissionMode: desk.acpxPermissionMode,
     placeholder:
-      gate === "blocked"
+      gate === CHAT_BLOCKED
         ? "Resolve plugin skills first (see banner)…"
         : ASK_PLACEHOLDER,
   };
@@ -108,22 +123,28 @@ function readyView(desk: DeskConfig): PanelView {
  */
 export function panelView(state: DeskState): PanelView {
   switch (state.status) {
-    case "loading":
+    case STATUS_LOADING:
       return {
         canSend: false,
-        notice: <NoticeBar tone="muted">Loading desk configuration…</NoticeBar>,
+        notice: (
+          <NoticeBar tone={MUTED_VARIANT}>
+            Loading desk configuration…
+          </NoticeBar>
+        ),
         vaultBadge: null,
         gateLabel: "Loading…",
         gateTitle: null,
         permissionMode: null,
         placeholder: "Loading desk configuration…",
       };
-    case "error":
+    case STATUS_ERROR:
       return {
         canSend: false,
         notice: (
           <NoticeBar tone="warning">
-            <p className="font-medium">Agent Desk configuration unavailable</p>
+            <p className={MEDIUM_WEIGHT_CLASS}>
+              Agent Desk configuration unavailable
+            </p>
             <p className="break-words text-xs opacity-90">{state.message}</p>
           </NoticeBar>
         ),
@@ -133,7 +154,7 @@ export function panelView(state: DeskState): PanelView {
         permissionMode: null,
         placeholder: "Desk configuration unavailable — reload after fixing…",
       };
-    case "ready":
+    case STATUS_READY:
       return readyView(state.desk);
   }
 }

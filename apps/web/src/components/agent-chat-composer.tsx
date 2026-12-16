@@ -9,6 +9,7 @@ import {
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
 import { Suggestion } from "@/components/ai-elements/suggestion";
+import { OUTLINE_VARIANT } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
 const STARTERS = [
@@ -42,7 +43,7 @@ export function AgentChatComposer({
               key={label}
               suggestion={label}
               onClick={() => onStarter(label)}
-              variant="outline"
+              variant={OUTLINE_VARIANT}
               disabled={!canSend}
               className="max-w-full whitespace-normal text-left text-xs leading-snug disabled:pointer-events-none disabled:opacity-40"
             />

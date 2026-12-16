@@ -1,3 +1,5 @@
+import { DIMMED_CLASS, DISPLAY_NONE } from "./constants.js";
+
 function matchingIds(nodes, lower) {
   const matches = new Set();
   if (!lower) return matches;
@@ -16,19 +18,19 @@ function applyFilter(q, nodes, { circles, lbls, linkSel }) {
   const matches = matchingIds(nodes, lower);
   document.querySelectorAll(".tree-item").forEach((item) => {
     item.style.display =
-      !lower || matches.has(item.getAttribute("data-id")) ? "" : "none";
+      !lower || matches.has(item.getAttribute("data-id")) ? "" : DISPLAY_NONE;
   });
   if (lower) {
-    circles.classed("dimmed", (n) => !matches.has(n.id));
-    lbls.classed("dimmed", (n) => !matches.has(n.id));
+    circles.classed(DIMMED_CLASS, (n) => !matches.has(n.id));
+    lbls.classed(DIMMED_CLASS, (n) => !matches.has(n.id));
     linkSel.classed(
-      "dimmed",
+      DIMMED_CLASS,
       (l) => !matches.has(l.source.id) && !matches.has(l.target.id),
     );
   } else {
-    circles.classed("dimmed", false);
-    lbls.classed("dimmed", false);
-    linkSel.classed("dimmed", false);
+    circles.classed(DIMMED_CLASS, false);
+    lbls.classed(DIMMED_CLASS, false);
+    linkSel.classed(DIMMED_CLASS, false);
   }
 }
 

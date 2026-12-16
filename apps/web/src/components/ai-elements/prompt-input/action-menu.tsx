@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ALIGN_START, ICON_SIZE_CLASS } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 import { PromptInputButton, type PromptInputButtonProps } from "./button";
 
@@ -25,7 +26,7 @@ export const PromptInputActionMenuTrigger = ({
 }: PromptInputActionMenuTriggerProps) => (
   <DropdownMenuTrigger asChild>
     <PromptInputButton className={className} {...props}>
-      {children ?? <PlusIcon className="size-4" />}
+      {children ?? <PlusIcon className={ICON_SIZE_CLASS} />}
     </PromptInputButton>
   </DropdownMenuTrigger>
 );
@@ -37,7 +38,11 @@ export const PromptInputActionMenuContent = ({
   className,
   ...props
 }: PromptInputActionMenuContentProps) => (
-  <DropdownMenuContent align="start" className={cn(className)} {...props} />
+  <DropdownMenuContent
+    align={ALIGN_START}
+    className={cn(className)}
+    {...props}
+  />
 );
 
 export type PromptInputActionMenuItemProps = ComponentProps<

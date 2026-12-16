@@ -1,4 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import {
+  JSON_CONTENT_TYPE,
+  LOOPBACK_HOST,
+  UTF8_ENCODING,
+} from "@/lib/constants/http";
 
 const HTTP_STATUS = {
   UNAUTHORIZED: 401,
@@ -54,7 +59,7 @@ export function requireLoopbackHost(req: Request): Response | null {
     req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ?? "";
   const raw = (forwarded || req.headers.get("host") || "").trim().toLowerCase();
   const host = raw.split(":")[0]?.replace(/^\[|\]$/g, "") ?? "";
-  const allowed = new Set(["localhost", "127.0.0.1", "::1"]);
+  const allowed = new Set(["localhost", LOOPBACK_HOST, "::1"]);
   if (!host || !allowed.has(host)) {
     return jsonError(
       HTTP_STATUS.FORBIDDEN,
@@ -75,14 +80,14 @@ function extractProvidedToken(req: Request): string {
 }
 
 function tokensEqual(a: string, b: string): boolean {
-  const ha = createHash("sha256").update(a, "utf8").digest();
-  const hb = createHash("sha256").update(b, "utf8").digest();
+  const ha = createHash("sha256").update(a, UTF8_ENCODING).digest();
+  const hb = createHash("sha256").update(b, UTF8_ENCODING).digest();
   return ha.length === hb.length && timingSafeEqual(ha, hb);
 }
 
 function jsonError(status: number, error: string, detail: string): Response {
   return new Response(JSON.stringify({ error, detail }), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": JSON_CONTENT_TYPE },
   });
 }
