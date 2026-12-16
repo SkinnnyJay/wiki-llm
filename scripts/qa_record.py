@@ -28,6 +28,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
+from lib import choices, layout
 from lib.claude_env import strip_anthropic_api_credentials
 from script_common import (
     CONFIG_FILE,
@@ -112,15 +113,15 @@ def _seed_vault(parent: Path) -> Path:
         "persona": {"name": "RecordBot"},
         "viewer": {"enabled": True},
         "git": {"enabled": False},
-        "mcp": {"enabled": True, "search_backend": "fts5"},
-        "knowledge_graph": {"enabled": True, "backend": "json"},
+        "mcp": {"enabled": True, "search_backend": choices.FTS5},
+        "knowledge_graph": {"enabled": True, "backend": choices.JSON_FORMAT},
         "memory": {"enabled": False},
         "integrations": {},
         "storage": {},
     }
     (vault / CONFIG_FILE).write_text(json.dumps(cfg, indent=2) + "\n", encoding=ENCODING)
-    (vault / "CLAUDE.md").write_text("# V\n", encoding=ENCODING)
-    (vault / WIKI_DIR / "index.md").write_text("# Index\n", encoding=ENCODING)
+    (vault / layout.CLAUDE_MD).write_text("# V\n", encoding=ENCODING)
+    (vault / WIKI_DIR / layout.INDEX_FILE).write_text("# Index\n", encoding=ENCODING)
     (vault / WIKI_DIR / "log.md").write_text("# Log\n", encoding=ENCODING)
     (vault / WIKI_DIR / "auth.md").write_text("# Auth\nOAuth.\n", encoding=ENCODING)
     return vault
@@ -185,7 +186,7 @@ def _claude_command(claude: str, run: _Recording) -> list[str]:
 
 
 def _run_claude(run: _Recording) -> int:
-    claude = shutil.which("claude")
+    claude = shutil.which(choices.CLAUDE)
     if not claude:
         print("claude CLI not on PATH", file=sys.stderr)
         return 1

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from typing import Any, Literal, TypedDict, cast
 
+from lib import config_keys
+
 StorageKey = Literal[
-    "search_db",
-    "kg_db",
-    "kg_sqlite_db",
-    "chromadb_dir",
-    "metrics_db",
+    config_keys.SEARCH_DB_KEY,
+    config_keys.KG_DB_KEY,
+    config_keys.KG_SQLITE_DB_KEY,
+    config_keys.CHROMADB_DIR_KEY,
+    config_keys.METRICS_DB_KEY,
 ]
 
 

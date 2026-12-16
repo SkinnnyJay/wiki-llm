@@ -14,6 +14,7 @@ from ingest.constants import (
     TEXT_ENCODING,
     WIKI_DIR,
 )
+from lib import choices, config_keys, fields, text_formats
 from lib.config_loader import storage_warnings
 from lib.doctor import doctor_report
 
@@ -83,7 +84,9 @@ def tool_wiki_status() -> dict[str, Any]:
     kg_cfg = get_cfg().get(KG_KEY) or {}
     idx = get_search().index_status()
     selection = get_search_selection()
-    configured_sb = selection.requested if selection else mcp_slice.get("search_backend", FTS5)
+    configured_sb = (
+        selection.requested if selection else mcp_slice.get(config_keys.SEARCH_BACKEND, FTS5)
+    )
     active_sb = selection.active if selection else idx.get(BACKEND_KEY, "?")
     fallback = bool(selection and selection.fell_back)
     sw = storage_warnings(vault, get_cfg())
@@ -91,11 +94,13 @@ def tool_wiki_status() -> dict[str, Any]:
         "vault_path": str(vault),
         "raw_files": raw_count,
         "wiki_pages": wiki_count,
-        "persona": (get_cfg().get("persona") or {}).get("name", "Gennie"),
+        "persona": (get_cfg().get(config_keys.PERSONA) or {}).get(
+            fields.NAME, text_formats.DEFAULT_PERSONA_NAME
+        ),
         "search_backend": configured_sb,
         "search_backend_active": active_sb,
         "search_backend_fallback": fallback,
-        "kg_backend": kg_cfg.get(BACKEND_KEY, "json"),
+        "kg_backend": kg_cfg.get(BACKEND_KEY, choices.JSON_FORMAT),
         "git_enabled": (get_cfg().get("git") or {}).get(ENABLED_KEY, False),
     }
     if sw:
@@ -195,10 +200,10 @@ def tool_wiki_graph() -> dict[str, Any]:
 
     raw = collect_wiki(vault, get_cfg())
     nodes = [
-        {"id": n["id"], "title": n.get("title", n["id"]), "path": n.get(PATH_KEY)}
-        for n in raw.get("nodes", [])
+        {"id": n["id"], "title": n.get(fields.TITLE, n["id"]), "path": n.get(PATH_KEY)}
+        for n in raw.get(fields.NODES, [])
     ]
-    return {"nodes": nodes, "edges": raw.get("edges", []), "count": len(nodes)}
+    return {"nodes": nodes, "edges": raw.get(fields.EDGES, []), "count": len(nodes)}
 
 
 def tool_wiki_git_status() -> dict[str, Any]:

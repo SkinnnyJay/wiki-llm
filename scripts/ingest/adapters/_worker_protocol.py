@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 TEXT_ENCODING = "utf-8"
+MAIN_MODULE = "__main__"
 STORE_TRUE = "store_true"
 PAGES_MARKER = "__PAGES__"
 UNKNOWN_PAGES = "unknown"

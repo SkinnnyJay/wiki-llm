@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ingest.constants import PATH_KEY, WIKI_DIR
+from lib import choices, fields
 
 from mcp.schema import enum_string, integer, object_schema, string, tool
 from mcp.tools_read import (
@@ -104,7 +105,7 @@ VAULT_TOOLS: dict[str, dict[str, Any]] = {
                 "limit": integer("Max results (default 5)"),
                 "tag": string("Filter by tag (optional)"),
                 "scope": enum_string(
-                    ["all", WIKI_DIR, "raw", "memory"],
+                    ["all", WIKI_DIR, "raw", choices.MEMORY],
                     "wiki (default, compiled) | raw | memory | all",
                     default=WIKI_DIR,
                 ),
@@ -113,7 +114,7 @@ VAULT_TOOLS: dict[str, dict[str, Any]] = {
                 ),
                 "room": string("Optional topic scope (frontmatter room / llm_wiki_room)"),
             },
-            ["query"],
+            [fields.QUERY],
         ),
         mutates=False,
     ),

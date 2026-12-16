@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
-TEXT_ENCODING = "utf-8"
-DECODE_ERRORS = "replace"
-UNKNOWN = "unknown"
-MARKDOWN_GLOB = "*.md"
-TAGS_INDEX_FILE = ".tags.json"
-WIKI_DIR = "wiki"
-OUTPUTS_DIR = "outputs"
+from lib import choices, config_keys, fields, layout, text_formats
 
-INTEGRATIONS_KEY = "integrations"
+TEXT_ENCODING = text_formats.UTF8
+DECODE_ERRORS = text_formats.DECODE_REPLACE
+UNKNOWN = text_formats.UNKNOWN
+MARKDOWN_GLOB = layout.MARKDOWN_GLOB
+TAGS_INDEX_FILE = layout.TAGS_INDEX_FILE
+WIKI_DIR = layout.WIKI
+OUTPUTS_DIR = layout.OUTPUTS_DIR
+
+INTEGRATIONS_KEY = config_keys.INTEGRATIONS
 API_KEY_ENV_KEY = "api_key_env"
-ENABLED_KEY = "enabled"
-PATH_KEY = "path"
-OUT_FLAG = "--out"
+ENABLED_KEY = config_keys.ENABLED
+PATH_KEY = fields.PATH
+OUT_FLAG = choices.FLAG_OUT
 
-FILE_ADAPTER_ID = "file"
+FILE_ADAPTER_ID = choices.FILE
 PDF_MARKER_ADAPTER_ID = "pdf-marker"

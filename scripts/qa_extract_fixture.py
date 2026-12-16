@@ -18,6 +18,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from lib import choices, fields, layout, text_formats
 from script_common import (
     COMMAND_KEY,
     CONFIG_FILE,
@@ -35,7 +36,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 def _looks_like_llm_wiki_bash(cmd: str) -> bool:
     s = cmd.strip()
-    if PLUGIN_NAME in s or "llm_wiki.py" in s:
+    if PLUGIN_NAME in s or layout.CLI_SCRIPT in s:
         return True
     return bool(re.search(r"python3?\s+.*llm_wiki\.py", s))
 
@@ -111,7 +112,7 @@ def _bash_step(block: object) -> dict | None:
 def extract_from_recording(path: Path) -> dict:
     steps: list[dict] = []
 
-    for line in path.read_text(encoding=ENCODING, errors="replace").splitlines():
+    for line in path.read_text(encoding=ENCODING, errors=text_formats.DECODE_REPLACE).splitlines():
         line = line.strip()
         if not line:
             continue
@@ -121,7 +122,7 @@ def extract_from_recording(path: Path) -> dict:
             continue
         msg = obj.get(MESSAGE_KEY) or obj
         if isinstance(msg, dict):
-            content = msg.get("content") or msg.get("delta", {})
+            content = msg.get(fields.CONTENT) or msg.get("delta", {})
             if isinstance(content, list):
                 for block in content:
                     step = _bash_step(block)
@@ -142,7 +143,7 @@ def extract_from_recording(path: Path) -> dict:
         "name": scenario_name(path),
         "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "steps": deduped
-        or [{"argv": ["validate"], "expect_exit_0": True, "stdout_contains": ["OK"]}],
+        or [{"argv": [choices.VALIDATE], "expect_exit_0": True, "stdout_contains": ["OK"]}],
         "file_checks": [
             {"path": "wiki/index.md", "exists": True},
             {"path": CONFIG_FILE, "exists": True},

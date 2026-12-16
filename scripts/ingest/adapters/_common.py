@@ -5,15 +5,18 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from lib import fields
+from lib.choices import FLAG_LIMIT
+
 from ingest.constants import PATH_KEY
 
 PATH_ARG = PATH_KEY
-LIMIT_FLAG = "--limit"
+LIMIT_FLAG = FLAG_LIMIT
 MODEL_FLAG = "--model"
 HTTP_POST = "POST"
 JSON_MIME = "application/json"
-TEXT_KEY = "text"
-CONTENT_KEY = "content"
+TEXT_KEY = fields.TEXT
+CONTENT_KEY = fields.CONTENT
 ANTHROPIC_SDK = "anthropic"
 
 
@@ -38,13 +41,13 @@ def bearer_json_headers(api_key: str) -> dict[str, str]:
 
 def user_messages(content: Any) -> list[dict[str, Any]]:
     """A chat ``messages`` list holding one user turn."""
-    return [{"role": "user", CONTENT_KEY: content}]
+    return [{"role": fields.USER, CONTENT_KEY: content}]
 
 
 def first_choice_content(choices: list[Any]) -> str:
     """Message text of the first choice in an OpenAI-shaped chat response."""
-    return (choices[0].get("message") or {}).get(CONTENT_KEY) or ""
+    return (choices[0].get(fields.MESSAGE) or {}).get(CONTENT_KEY) or ""
 
 
 def item_title(item: dict[str, Any]) -> str:
-    return item.get("title") or "(no title)"
+    return item.get(fields.TITLE) or "(no title)"

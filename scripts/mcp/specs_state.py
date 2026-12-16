@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from lib import choices, fields
+
 from mcp.constants import FTS5, SUITE_CONVOMEM, SUITE_LME, SUITE_LOCOMO, SUITE_LONGMEMEVAL
 from mcp.schema import boolean, enum_string, integer, object_schema, string, string_list, tool
 from mcp.tools_kg import tool_wiki_kg_add, tool_wiki_kg_invalidate, tool_wiki_kg_rebuild
@@ -27,7 +29,7 @@ STATE_TOOLS: dict[str, dict[str, Any]] = {
                 "valid_from": string("When this became true (YYYY-MM-DD, optional)"),
                 "source": string("Source file path (optional)"),
             },
-            ["subject", "predicate", "object_"],
+            [fields.SUBJECT, fields.PREDICATE, "object_"],
         ),
         mutates=True,
     ),
@@ -41,7 +43,7 @@ STATE_TOOLS: dict[str, dict[str, Any]] = {
                 "object_": string("Connected entity"),
                 "ended": string("When it stopped being true (YYYY-MM-DD, default: today)"),
             },
-            ["subject", "predicate", "object_"],
+            [fields.SUBJECT, fields.PREDICATE, "object_"],
         ),
         mutates=True,
     ),
@@ -113,7 +115,7 @@ STATE_TOOLS: dict[str, dict[str, Any]] = {
                 "limit": integer(),
                 "current": boolean("Scope to current session"),
             },
-            ["query"],
+            [fields.QUERY],
         ),
         mutates=False,
     ),
@@ -145,10 +147,11 @@ STATE_TOOLS: dict[str, dict[str, Any]] = {
                 ),
                 "limit": integer("Max questions (0 = all)"),
                 "backend": enum_string(
-                    [FTS5, "grep", "chromadb", "hybrid"], "fts5 | grep | chromadb | hybrid"
+                    [FTS5, choices.GREP, choices.CHROMADB, choices.HYBRID],
+                    "fts5 | grep | chromadb | hybrid",
                 ),
                 "compressor": enum_string(
-                    ["raw", "steno", "prune", "extract", "compact"],
+                    ["raw", choices.STENO, choices.PRUNE, choices.EXTRACT, choices.COMPACT],
                     "raw | steno | prune | extract | compact",
                 ),
                 "use_llm": boolean(

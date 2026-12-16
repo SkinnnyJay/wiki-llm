@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from lib import choices
+
 from cli import flags, keys
 
 
 def add_switch(parser: argparse.ArgumentParser, *names: str, **kwargs: Any) -> None:
-    parser.add_argument(*names, action="store_true", **kwargs)
+    parser.add_argument(*names, action=choices.STORE_TRUE, **kwargs)
 
 
 def add_json_switch(

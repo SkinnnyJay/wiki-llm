@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from lib import choices
+
 from cli import flags, keys, words
 from cli.arguments import GRAPH_MODES, SEARCH_SCOPES, positive_int
 from cli.core_commands import (
@@ -54,7 +56,7 @@ def add_graph(sub: argparse._SubParsersAction) -> None:
         help="Generate D3 wiki link graph into .tmp/llm-wiki-graph (serve with http.server)",
     )
     pgr.add_argument(
-        "--mode",
+        choices.FLAG_MODE,
         choices=list(GRAPH_MODES),
         default=words.LINKS,
         help="links: degree-colored; knowledge: connected-component clusters",

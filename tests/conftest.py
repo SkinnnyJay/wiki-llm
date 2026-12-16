@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,21 @@ from lib.test_tiers import TIERS, gate_tier, print_cost_notices
 
 LLM_WIKI = REPO / "scripts" / "llm_wiki.py"
 GOLDEN_DIR = REPO / "tests" / "fixtures" / "golden"
+
+
+@dataclass(frozen=True, kw_only=True)
+class _RunnerCall:
+    """Keyword arguments accepted by the ``claude`` and ``codex`` runner fixtures."""
+
+    prompt: str
+    vault: Path
+    budget_usd: str | None = None
+    output_format: str = "text"
+    timeout: int = 120
+    extra_args: list[str] | None = None
+    plugin_dir: Path | None = None
+    home: Path | None = None
+    bare: bool = False
 
 
 def pytest_sessionstart(session: pytest.Session) -> None:
@@ -213,33 +229,23 @@ def claude_runner() -> Any:
     ``CLAUDE_RUNNER_SETTING_SOURCES=user,project,local`` for the same merges as interactive.
     """
 
-    def _run(
-        *,
-        prompt: str,
-        vault: Path,
-        budget_usd: str | None = None,
-        output_format: str = "json",
-        timeout: int = 120,
-        extra_args: list[str] | None = None,
-        plugin_dir: Path | None = None,
-        home: Path | None = None,
-        bare: bool = False,
-    ) -> subprocess.CompletedProcess[str]:
+    def _run(**options: Any) -> subprocess.CompletedProcess[str]:
+        call = _RunnerCall(**{"output_format": "json", **options})
         claude = shutil.which("claude")
         if not claude:
             pytest.skip("claude CLI not on PATH")
-        env = _env_for_skill_eval(vault)
-        if home is not None:
-            env["HOME"] = str(home)
-        if not bare and os.environ.get("CLAUDE_RUNNER_KEEP_ANTHROPIC_ENV", "").lower() not in (
+        env = _env_for_skill_eval(call.vault)
+        if call.home is not None:
+            env["HOME"] = str(call.home)
+        if not call.bare and os.environ.get("CLAUDE_RUNNER_KEEP_ANTHROPIC_ENV", "").lower() not in (
             "1",
             "true",
             "yes",
         ):
             env = strip_anthropic_api_credentials(env)
-        pd = plugin_dir if plugin_dir is not None else REPO
+        pd = call.plugin_dir if call.plugin_dir is not None else REPO
         cmd: list[str] = [claude, "-p"]
-        if bare:
+        if call.bare:
             cmd.append("--bare")
         else:
             # Default ``project`` only: user and local settings often carry ANTHROPIC_API_KEY
@@ -254,33 +260,33 @@ def claude_runner() -> Any:
                 "--dangerously-skip-permissions",
             ]
         )
-        if budget_usd is not None:
-            cmd.extend(["--max-budget-usd", budget_usd])
+        if call.budget_usd is not None:
+            cmd.extend(["--max-budget-usd", call.budget_usd])
         cmd.extend(
             [
                 "--output-format",
-                output_format,
+                call.output_format,
             ]
         )
         cmd.extend(["--plugin-dir", str(pd)])
         cmd.extend(
             [
                 "--add-dir",
-                str(vault),
+                str(call.vault),
             ]
         )
-        if extra_args:
-            cmd.extend(extra_args)
+        if call.extra_args:
+            cmd.extend(call.extra_args)
         # ``--`` stops option parsing so ``prompt`` is not read as an ``--add-dir`` path.
-        cmd.extend(["--", prompt])
+        cmd.extend(["--", call.prompt])
         return subprocess.run(
             cmd,
-            cwd=str(vault),
+            cwd=str(call.vault),
             env=env,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=call.timeout,
         )
 
     return _run
@@ -290,25 +296,14 @@ def claude_runner() -> Any:
 def codex_runner() -> Any:
     """Run ``codex exec`` non-interactively for skill evals; skips if ``codex`` not on PATH."""
 
-    def _run(
-        *,
-        prompt: str,
-        vault: Path,
-        budget_usd: str | None = None,
-        output_format: str = "text",
-        timeout: int = 120,
-        extra_args: list[str] | None = None,
-        plugin_dir: Path | None = None,
-        home: Path | None = None,
-        bare: bool = False,
-    ) -> subprocess.CompletedProcess[str]:
-        _ = (budget_usd, output_format, plugin_dir, bare)
+    def _run(**options: Any) -> subprocess.CompletedProcess[str]:
+        call = _RunnerCall(**options)
         codex = shutil.which("codex")
         if not codex:
             pytest.skip("codex CLI not on PATH")
-        env = _env_for_skill_eval(vault)
-        if home is not None:
-            env["HOME"] = str(home)
+        env = _env_for_skill_eval(call.vault)
+        if call.home is not None:
+            env["HOME"] = str(call.home)
         cmd: list[str] = [
             codex,
             "exec",
@@ -318,9 +313,9 @@ def codex_runner() -> Any:
             "-C",
             str(REPO),
         ]
-        if extra_args:
-            cmd.extend(extra_args)
-        cmd.append(prompt)
+        if call.extra_args:
+            cmd.extend(call.extra_args)
+        cmd.append(call.prompt)
         return subprocess.run(
             cmd,
             cwd=str(REPO),
@@ -328,7 +323,7 @@ def codex_runner() -> Any:
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            timeout=max(timeout, int(os.environ.get("CODEX_SKILL_EVAL_MIN_TIMEOUT", "180"))),
+            timeout=max(call.timeout, int(os.environ.get("CODEX_SKILL_EVAL_MIN_TIMEOUT", "180"))),
         )
 
     return _run

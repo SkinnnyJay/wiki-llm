@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 
+from lib import choices
+
 from cli import flags, keys, words
 from cli.arguments import positive_int
 from cli.ops_commands import cmd_metrics
@@ -12,7 +14,7 @@ from cli.parsers.options import add_json_output_switch, add_switch
 
 def add_metrics(sub: argparse._SubParsersAction) -> None:
     pmet = sub.add_parser(
-        "metrics",
+        choices.METRICS,
         help="Operational metrics: record/query/stats/clear/report/summary (.metrics.jsonl)",
     )
     pmet_sub = pmet.add_subparsers(dest="metrics_sub", required=True)

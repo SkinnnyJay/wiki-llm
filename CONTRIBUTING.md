@@ -19,9 +19,12 @@ CI ([`tests.yml`](.github/workflows/tests.yml)) runs these on Python 3.12 and 3.
 python3 scripts/llm_wiki.py check --plugin-repo   # agent docs in sync, scripts/ compiles
 ruff check scripts tests benchmarks
 ruff format --check scripts tests benchmarks
+python3 scripts/checks/source_limits.py
 basedpyright scripts benchmarks
 PYTHONPATH="$PWD/scripts" python3 -m pytest tests/
 ```
+
+Ruff caps function complexity at 15 and limits branches, returns, arguments, statements and magic values. `source_limits.py` covers `scripts/` and `benchmarks/`: files of at most 300 lines, functions of at most 60, and no string literal of four or more characters repeated three times or more. Fix a violation by splitting the code or naming the value in the module that owns it (`scripts/lib/` for names shared across packages), not with `noqa` or an exclusion.
 
 `./bin/llm-wiki smoke-test` runs the pytest suite and sets the path for you. `--only-contracts` runs the contract tests only, and `--replay` runs the golden replay tests only.
 

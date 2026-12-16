@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from lib import choices
 from lib.config_loader import load_config, save_config
 from lib.knowledge_graph import get_kg_backend
 from lib.metrics import get_metrics as factory_metrics
@@ -77,7 +78,7 @@ def tool_wiki_build_site(if_stale: bool = False) -> dict[str, Any]:
         return {"success": False, "error": str(e)}
 
 
-_LINKS_MODE = "links"
+_LINKS_MODE = choices.LINKS
 
 
 def tool_wiki_graph_build(mode: str = _LINKS_MODE, out: str = "") -> dict[str, Any]:
@@ -89,7 +90,7 @@ def tool_wiki_graph_build(mode: str = _LINKS_MODE, out: str = "") -> dict[str, A
     from lib.path_safety import resolve_under_any
 
     m = str(mode).lower().strip()
-    if m not in (_LINKS_MODE, "knowledge"):
+    if m not in (_LINKS_MODE, choices.KNOWLEDGE):
         return {"success": False, "error": 'mode must be "links" or "knowledge"'}
     # Allow writes only under vault/.tmp or plugin/.tmp (never arbitrary paths).
     default_out = (vault / TMP_DIR / "llm-wiki-graph").resolve()

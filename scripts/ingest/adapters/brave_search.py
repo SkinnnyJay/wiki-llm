@@ -9,6 +9,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from lib import fields
+from lib.choices import FLAG_MODE
 from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 
@@ -87,7 +89,7 @@ def _url_and_age(result: dict) -> tuple[str, str]:
 
 
 def _description(result: dict) -> str:
-    return result.get("description") or ""
+    return result.get(fields.DESCRIPTION) or ""
 
 
 def _format_web(data: dict, query: str, count: int) -> str:
@@ -179,7 +181,7 @@ def _arg_parser(default_mode: str, default_count: int) -> ArgumentParser:
     p.add_argument("query_parts", nargs="*", help="Search query words")
     p.add_argument("--query", "-q", help="Search query (alternative to positional)")
     p.add_argument(
-        "--mode",
+        FLAG_MODE,
         choices=_MODES,
         default=default_mode,
         help=f"API mode (default: {default_mode})",

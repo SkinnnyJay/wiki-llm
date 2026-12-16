@@ -8,6 +8,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from lib import choices, layout
+
 from cli import defaults, keys, words
 from cli.benchmark_context import (
     SUITE_ALIASES,
@@ -19,9 +21,9 @@ from cli.benchmark_context import (
 )
 
 ALL_CHOICE = "all"
-ALL_COMPRESSORS = ("raw", "steno", words.PRUNE, "extract", "compact")
+ALL_COMPRESSORS = ("raw", choices.STENO, words.PRUNE, choices.EXTRACT, choices.COMPACT)
 DEFAULT_COMPRESSOR = "raw"
-DEFAULT_CACHE_DIR = "~/.cache/llm-wiki-benchmarks"
+DEFAULT_CACHE_DIR = layout.BENCHMARK_CACHE_DIR
 DEFAULT_TOP_K = 5
 
 

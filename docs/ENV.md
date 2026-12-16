@@ -60,7 +60,7 @@ Defaults use the names below; each integration in **`llm-wiki/config.json`** can
 | Variable | Purpose |
 |----------|---------|
 | **`LLM_WIKI_BENCHMARK_LLM`** | Set to `1` / `true` / `yes` to enable LLM-based reranking during benchmark runs (also toggled via config and MCP in some paths). |
-| **`LLM_WIKI_BENCHMARK_DEBUG_RERANK`** | Debug logging for LME rerank (see [`benchmarks/lme_bench.py`](../benchmarks/lme_bench.py)). |
+| **`LLM_WIKI_BENCHMARK_DEBUG_RERANK`** | Debug logging for LME rerank (see [`benchmarks/lme_run/rerank.py`](../benchmarks/lme_run/rerank.py)). |
 
 **`benchmark.search.rerank_llm`** reads the key named by its **`api_key_env`** (often `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`). Peer benchmarks take a bridge command in **`MEMPALACE_BENCH_CMD`**, **`CLAUDE_MEM_BENCH_CMD`** or **`SUPERMEMORY_BENCH_CMD`**. See [`benchmarks/README.md`](../benchmarks/README.md) and [`commands/benchmark.md`](../commands/benchmark.md).
 

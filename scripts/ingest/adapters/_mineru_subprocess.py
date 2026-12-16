@@ -25,6 +25,7 @@ from _worker_protocol import (
     BACKEND_FLAG,
     DEFAULT_MINERU_BACKEND,
     LANG_FLAG,
+    MAIN_MODULE,
     MAX_PAGES_FLAG,
     MINERU_BACKENDS,
     OUT_FLAG,
@@ -123,5 +124,5 @@ def main() -> int:
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == MAIN_MODULE:
     raise SystemExit(main())

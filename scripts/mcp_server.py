@@ -8,8 +8,7 @@ Install:
 
 Exposes vault read, write, search, and knowledge-graph tools over MCP.
 
-Tool handlers live under :mod:`mcp.tools_read`, :mod:`mcp.tools_kg`, and
-:mod:`mcp.tools_write`. Runtime state is :mod:`mcp.ctx`.
+Tool handlers live in the ``mcp.tools_*`` modules. Runtime state is :mod:`mcp.ctx`.
 """
 
 from __future__ import annotations

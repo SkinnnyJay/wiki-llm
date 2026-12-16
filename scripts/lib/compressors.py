@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from lib import config_keys
 from lib.choices import COMPACT, EXTRACT, PRUNE, STENO
 from lib.compressor_words import _DEFAULT_ABBREV, _STOP_WORDS
 from lib.fields import NAME
@@ -251,7 +252,7 @@ class CompactCompressor:
 
 
 def get_compressor(name: str, cfg: dict[str, Any]) -> Compressor:
-    b = cfg.get("benchmark") or {}
+    b = cfg.get(config_keys.BENCHMARK) or {}
     if name == "raw":
         return RawCompressor()
     if name == STENO:

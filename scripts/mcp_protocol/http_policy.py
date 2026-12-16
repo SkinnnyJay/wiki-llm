@@ -5,6 +5,8 @@ from __future__ import annotations
 import sys
 from typing import Any
 
+from lib import choices
+
 
 def _refuse(message: str) -> None:
     print(message, file=sys.stderr)
@@ -35,7 +37,7 @@ def require_safe_binding(mcp_cfg: dict[str, Any], host: str, host_is_loopback: b
 
 def _require_read_only(mcp_cfg: dict[str, Any]) -> None:
     """A tokenless loopback server is only allowed when it cannot write."""
-    tools_mode = str(mcp_cfg.get("tools_mode") or "full").strip().lower()
+    tools_mode = str(mcp_cfg.get("tools_mode") or choices.FULL).strip().lower()
     if tools_mode not in ("read_only", "readonly"):
         _refuse(
             "error: mcp.sse_token is empty while tools_mode allows writes. "

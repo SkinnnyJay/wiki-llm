@@ -54,6 +54,37 @@ def _golden_paths() -> list[Path]:
     return sorted(GOLDEN_DIR.glob("*.json"))
 
 
+def _run_step(step: dict, env: dict[str, str]) -> None:
+    if "argv" in step:
+        argv = [str(x) for x in step["argv"]]
+    elif "command" in step:
+        r = subprocess.run(
+            step["command"],
+            shell=True,
+            cwd=str(REPO),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        if step.get("expect_exit_0", True):
+            assert r.returncode == 0, f"cmd failed: {step['command']}\n{r.stderr}"
+        for kw in step.get("stdout_contains", []):
+            if kw:
+                assert kw.lower() in (r.stdout + r.stderr).lower()
+        return
+    else:
+        pytest.fail(f"step must have 'argv' or 'command': {step!r}")
+
+    r = _run_llm_wiki(argv, cwd=REPO, env=env)
+    if step.get("expect_exit_0", True):
+        assert r.returncode == 0, f"argv={argv!r}\n{r.stderr}\n{r.stdout}"
+    out = (r.stdout or "") + (r.stderr or "")
+    for kw in step.get("stdout_contains", []):
+        if kw:
+            assert kw.lower() in out.lower(), f"Missing {kw!r} in output for argv={argv!r}"
+
+
 @pytest.mark.replay
 @pytest.mark.parametrize("fixture_path", _golden_paths(), ids=lambda p: p.stem)
 def test_replay_golden_fixture(fixture_path: Path, tmp_path: Path) -> None:
@@ -64,34 +95,7 @@ def test_replay_golden_fixture(fixture_path: Path, tmp_path: Path) -> None:
     steps = data.get("steps") or []
 
     for step in steps:
-        if "argv" in step:
-            argv = [str(x) for x in step["argv"]]
-        elif "command" in step:
-            r = subprocess.run(
-                step["command"],
-                shell=True,
-                cwd=str(REPO),
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=120,
-            )
-            if step.get("expect_exit_0", True):
-                assert r.returncode == 0, f"cmd failed: {step['command']}\n{r.stderr}"
-            for kw in step.get("stdout_contains", []):
-                if kw:
-                    assert kw.lower() in (r.stdout + r.stderr).lower()
-            continue
-        else:
-            pytest.fail(f"step must have 'argv' or 'command': {step!r}")
-
-        r = _run_llm_wiki(argv, cwd=REPO, env=env)
-        if step.get("expect_exit_0", True):
-            assert r.returncode == 0, f"argv={argv!r}\n{r.stderr}\n{r.stdout}"
-        out = (r.stdout or "") + (r.stderr or "")
-        for kw in step.get("stdout_contains", []):
-            if kw:
-                assert kw.lower() in out.lower(), f"Missing {kw!r} in output for argv={argv!r}"
+        _run_step(step, env)
 
     for fc in data.get("file_checks", []):
         rel = fc["path"]

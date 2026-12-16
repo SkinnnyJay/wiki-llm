@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ingest.constants import PATH_KEY
+from lib import fields
 
 from mcp.constants import COMPILE_GATE
 from mcp.schema import boolean, integer, object_schema, string, tool
@@ -45,7 +46,7 @@ CONTENT_TOOLS: dict[str, dict[str, Any]] = {
                     "Run security scan even when ingest security is disabled (CLI --force-security)"
                 ),
             },
-            ["adapter", "source"],
+            ["adapter", fields.SOURCE],
         ),
         mutates=True,
         gate="ingest_enabled",
@@ -124,7 +125,7 @@ CONTENT_TOOLS: dict[str, dict[str, Any]] = {
                 "key": string("Config key path (dot-separated)"),
                 "value": string("New value (JSON-parsed if valid, string otherwise)"),
             },
-            ["key", "value"],
+            ["key", fields.VALUE],
         ),
         mutates=True,
     ),

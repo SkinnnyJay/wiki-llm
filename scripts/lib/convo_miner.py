@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from lib import fields
 from lib.fields import ASSISTANT, TEXT, TYPE, USER
 from lib.text_formats import DECODE_REPLACE, TITLE_FRONTMATTER_PREFIX, UTF8
 
@@ -59,7 +60,7 @@ def _turn_from_line(line: str) -> tuple[str, str] | None:
     except json.JSONDecodeError:
         return None
     role = str(obj.get("role") or obj.get(TYPE) or "").lower()
-    content = str(obj.get("content") or obj.get(TEXT) or "").strip()
+    content = str(obj.get(fields.CONTENT) or obj.get(TEXT) or "").strip()
     if not content:
         return None
     if role in (USER, "human"):

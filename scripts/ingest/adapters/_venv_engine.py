@@ -17,6 +17,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from lib import layout
+
 from ingest.adapters._worker_protocol import (
     OUT_FLAG,
     PAGES_MARKER,
@@ -42,7 +44,7 @@ class VenvEngine:
 def repo_root() -> Path | None:
     here = Path(__file__).resolve()
     for d in [here, *here.parents]:
-        if (d / "scripts" / "llm_wiki.py").is_file():
+        if (d / layout.SCRIPTS_DIR / layout.CLI_SCRIPT).is_file():
             return d
     return None
 

@@ -19,7 +19,7 @@ The **LME** runner (`benchmarks/lme_bench.py`) downloads the public Hugging Face
 
 ### Retrieval pipeline (FTS5)
 
-1. **Safe MATCH queries** — Questions go through `prepare_fts5_match_query()` in `scripts/lib/search.py` so punctuation such as `?` does not break FTS5 `MATCH` (which previously returned **zero** hits for many questions).
+1. **Safe MATCH queries** — Questions go through `prepare_fts5_match_query()` in `scripts/lib/search_text.py` so punctuation such as `?` does not break FTS5 `MATCH` (which previously returned **zero** hits for many questions).
 2. **Full shortlist** — `n_fetch` is at least the haystack size so the gold session is not truncated by `LIMIT`.
 3. **One token pass per question** — Each bench markdown file is read once into `docs_tokens` for PRF mining and haystack TF×IDF (fast path).
 4. **RRF fusion** — By default: duplicated OR BM25 list (`rrf_boost_or`, weights FTS), PRF-augmented search (16 terms from top-1 hit), haystack TF×IDF + question **bigram** bonus (weighted via `tfidf_rrf_weight`), optional **AND** query list (`and_rrf`), fused with reciprocal rank fusion. TF×IDF tokens use **head+tail** windows (`tfidf_head_tail`) so long sessions still contribute tail vocabulary. Optional **`or_late_rrf_weight`** re-fuses the merged list with a fresh OR BM25 ranking. Default in `config_loader` is **0.15** (helps late-BM25 recall without dropping TF×IDF entirely).
@@ -124,7 +124,7 @@ python3 scripts/llm_wiki.py benchmark run lme --peer mem0 --strict-peers --limit
 
 ### Config
 
-See `benchmark` in `scripts/lib/config_loader.py` `DEFAULTS` and your vault `config.json`. Important keys:
+See `benchmark` in `scripts/lib/config_defaults.py` `DEFAULTS` and your vault `config.json`. Important keys:
 
 - `benchmark.enabled` — gate the CLI.
 - `benchmark.search.backend` — default backend when `--backend` is omitted.

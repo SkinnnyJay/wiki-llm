@@ -33,6 +33,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import IO
 
+from lib import choices
 from lib.choices import CLAUDE, NETWORK, SKIP
 from lib.text_formats import TRUE_TEXT
 
@@ -211,7 +212,7 @@ def print_cost_notices(
 def add_tier_flags(parser: object) -> None:
     """Add one ``--<flag>`` store_true per tier to an argparse parser."""
     for tier in TIERS:
-        parser.add_argument(tier.flag, action="store_true", help=tier.help)  # type: ignore[attr-defined]
+        parser.add_argument(tier.flag, action=choices.STORE_TRUE, help=tier.help)  # type: ignore[attr-defined]
 
 
 def tier_env_overrides(args: object) -> dict[str, str]:

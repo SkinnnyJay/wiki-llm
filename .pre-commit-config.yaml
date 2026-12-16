@@ -10,6 +10,12 @@ repos:
         files: ^(scripts|tests|benchmarks)/
   - repo: local
     hooks:
+      - id: source-limits
+        name: source limits (file length, function length, repeated strings)
+        entry: python3 scripts/checks/source_limits.py
+        language: system
+        pass_filenames: false
+        files: ^(scripts|benchmarks)/.*\.py$
       - id: compileall
         name: python compileall (scripts + benchmarks)
         entry: python3 -m compileall -q scripts benchmarks

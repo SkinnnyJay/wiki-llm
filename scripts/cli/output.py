@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from lib import text_formats
+
 
 def report_written(path: Path) -> None:
-    print(f"Wrote {path}")
+    print(f"{text_formats.WROTE_PREFIX}{path}")
 
 
 def report_removed(path: Path) -> None:

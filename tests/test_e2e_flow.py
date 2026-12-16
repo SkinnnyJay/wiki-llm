@@ -34,6 +34,30 @@ def _run(
     )
 
 
+def _exercise_memory(env: dict[str, str]) -> None:
+    r_ms = _run(
+        [
+            "memory",
+            "save",
+            "--session-id",
+            "qa-e2e-session",
+            "--summary",
+            "QA e2e run",
+            "--tags",
+            "qa",
+        ],
+        cwd=REPO,
+        env=env,
+    )
+    assert r_ms.returncode == 0, r_ms.stderr + r_ms.stdout
+    r_ml = _run(["memory", "list"], cwd=REPO, env=env)
+    assert r_ml.returncode == 0, r_ml.stderr + r_ml.stdout
+    r_mrec = _run(["memory", "recall", "QA", "--limit", "5"], cwd=REPO, env=env)
+    assert r_mrec.returncode == 0, r_mrec.stderr + r_mrec.stdout
+    r_msh = _run(["memory", "show", "qa-e2e-session"], cwd=REPO, env=env)
+    assert r_msh.returncode == 0, r_msh.stderr + r_msh.stdout
+
+
 def test_full_e2e_cli_flow(tmp_path: Path) -> None:
     proj = tmp_path / "proj"
     proj.mkdir()
@@ -108,27 +132,7 @@ def test_full_e2e_cli_flow(tmp_path: Path) -> None:
     r_kg3 = _run(["kg", "stats"], cwd=REPO, env=env)
     assert r_kg3.returncode == 0, r_kg3.stderr + r_kg3.stdout
 
-    r_ms = _run(
-        [
-            "memory",
-            "save",
-            "--session-id",
-            "qa-e2e-session",
-            "--summary",
-            "QA e2e run",
-            "--tags",
-            "qa",
-        ],
-        cwd=REPO,
-        env=env,
-    )
-    assert r_ms.returncode == 0, r_ms.stderr + r_ms.stdout
-    r_ml = _run(["memory", "list"], cwd=REPO, env=env)
-    assert r_ml.returncode == 0, r_ml.stderr + r_ml.stdout
-    r_mrec = _run(["memory", "recall", "QA", "--limit", "5"], cwd=REPO, env=env)
-    assert r_mrec.returncode == 0, r_mrec.stderr + r_mrec.stdout
-    r_msh = _run(["memory", "show", "qa-e2e-session"], cwd=REPO, env=env)
-    assert r_msh.returncode == 0, r_msh.stderr + r_msh.stdout
+    _exercise_memory(env)
 
     out_graph = tmp_path / "graph-out"
     r_gr = _run(["graph", "--out", str(out_graph)], cwd=REPO, env=env)

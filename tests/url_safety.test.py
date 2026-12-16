@@ -71,7 +71,7 @@ def test_https_api_host_reports_invalid_port_as_policy_error():
 def test_public_resolves_to_public_ip(monkeypatch):
     import socket
 
-    def fake_gai(host, port, family=0, type=0, proto=0, flags=0):
+    def fake_gai(host, port, *args, **kwargs):
         return [
             (
                 socket.AF_INET,
@@ -89,7 +89,7 @@ def test_public_resolves_to_public_ip(monkeypatch):
 def test_public_resolves_to_loopback_blocked(monkeypatch):
     import socket
 
-    def fake_gai(host, port, family=0, type=0, proto=0, flags=0):
+    def fake_gai(host, port, *args, **kwargs):
         return [
             (
                 socket.AF_INET,

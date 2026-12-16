@@ -1,6 +1,6 @@
 # Configuration
 
-Settings live in `config.json` at the vault root (usually `llm-wiki/config.json`). A missing key takes the default below, which comes from [`scripts/lib/config_loader.py`](../scripts/lib/config_loader.py). The [vault template](../templates/llm-wiki/config.json) that `setup` copies overrides some of them; those are marked "template".
+Settings live in `config.json` at the vault root (usually `llm-wiki/config.json`). A missing key takes the default below, which comes from [`scripts/lib/config_defaults.py`](../scripts/lib/config_defaults.py). The [vault template](../templates/llm-wiki/config.json) that `setup` copies overrides some of them; those are marked "template".
 
 <a id="configuration-full"></a>
 

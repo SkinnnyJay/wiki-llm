@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from lib import choices, fields, layout
+
 ADD = "add"
 ANALYZE = "analyze"
 AUTOFIXED = "autofixed"
@@ -13,16 +15,16 @@ DIFF = "diff"
 HISTORY = "history"
 INIT = "init"
 INVALIDATE = "invalidate"
-KNOWLEDGE = "knowledge"
+KNOWLEDGE = choices.KNOWLEDGE
 LIFECYCLE = "lifecycle"
-LINKS = "links"
+LINKS = choices.LINKS
 LIST = "list"
 LLM_CLEANED = "llm_cleaned"
 LOG = "log"
-MEMORY = "memory"
+MEMORY = choices.MEMORY
 NOTED = "noted"
-PRUNE = "prune"
-QUERY = "query"
+PRUNE = choices.PRUNE
+QUERY = fields.QUERY
 REBUILD = "rebuild"
 RECALL = "recall"
 RECORD = "record"
@@ -38,8 +40,8 @@ STATUS = "status"
 SUITES = "suites"
 SUMMARY = "summary"
 TIMELINE = "timeline"
-VALIDATE = "validate"
+VALIDATE = choices.VALIDATE
 VALIDATED = "validated"
-WIKI = "wiki"
+WIKI = layout.WIKI
 WIZARD = "wizard"
 STDIO = "stdio"

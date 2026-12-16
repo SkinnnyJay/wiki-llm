@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib import choices, fields
+
 from ingest.constants import (
     DECODE_ERRORS,
     MARKDOWN_GLOB,
@@ -17,7 +19,7 @@ from ingest.constants import (
 )
 
 SHORT_WORD_CHARS = 3
-AUTO_SOURCE = "auto"
+AUTO_SOURCE = choices.AUTO
 
 
 @dataclass
@@ -41,7 +43,7 @@ def detect_tags(text: str, path: Path, cfg: dict[str, Any]) -> TagResult:
     """Heuristic-only tag detection. Never calls LLM."""
     tags: list[str] = []
 
-    _SKIP = {"raw", WIKI_DIR, OUTPUTS_DIR, "notes", "misc", "general", "inbox"}
+    _SKIP = {"raw", WIKI_DIR, OUTPUTS_DIR, fields.NOTES, "misc", "general", "inbox"}
     for part in path.parts:
         p = re.sub(r"\..*$", "", part).lower()
         if p and p not in _SKIP and not p.startswith("."):

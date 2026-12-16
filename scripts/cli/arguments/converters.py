@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 
+from lib import text_formats
+
 MAX_PORT = 65535
 
 
@@ -43,8 +45,8 @@ def port_number(value: str) -> int:
 def boolean(value: str) -> bool:
     """Argparse converter that rejects ambiguous boolean spelling."""
     normalized = value.strip().lower()
-    if normalized in {"true", "1", "yes", "on"}:
+    if normalized in {text_formats.TRUE_TEXT, "1", "yes", "on"}:
         return True
-    if normalized in {"false", "0", "no", "off"}:
+    if normalized in {text_formats.FALSE_TEXT, "0", "no", "off"}:
         return False
     raise argparse.ArgumentTypeError("must be true or false")

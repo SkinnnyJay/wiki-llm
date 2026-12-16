@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from lib import text_formats
 from lib.config_loader import load_config
 from lib.paths import resolve_vault
 from lib.research_loop import run_research_loop
@@ -32,7 +33,7 @@ def cmd_search(args: argparse.Namespace) -> int:
             {
                 "results": [result.to_dict() for result in results],
                 "count": len(results),
-                "backend": backend.index_status().get(keys.BACKEND, "unknown"),
+                "backend": backend.index_status().get(keys.BACKEND, text_formats.UNKNOWN),
             },
             indent=2,
         )

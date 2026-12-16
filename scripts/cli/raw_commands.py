@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from lib import fields
 from lib import git as vgit
 from lib.config_loader import load_config
 from lib.paths import resolve_vault
@@ -32,7 +33,7 @@ def _raw_validate_run(vault: Path, rel: str, autofix: bool) -> tuple[bool, Path,
         return False, p, []
     path = r["path_obj"]
     assert path is not None
-    if r.get("skipped"):
+    if r.get(fields.SKIPPED):
         print("OK (skipped — session memory)", path.relative_to(vault))
         return True, path, []
     applied = r["autofix_applied"]

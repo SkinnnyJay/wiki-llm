@@ -30,6 +30,7 @@ from _worker_protocol import (
     GOOGLE_KEY_ENV,
     LLM_SERVICE_FLAG,
     LLM_SERVICES,
+    MAIN_MODULE,
     MARKER_BLOCK_PROMPT_ENV,
     MAX_PAGES_FLAG,
     NO_FORCE_OCR_FLAG,
@@ -167,5 +168,5 @@ def main() -> int:
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == MAIN_MODULE:
     raise SystemExit(main())

@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from lib import choices
 from lib.choices import GREP, MEMORY
 from lib.fields import PATH, TEXT, TYPE
 from lib.layout import MEMORY_REL_PREFIX, RAW_PREFIX, WIKI, WIKI_PREFIX
@@ -87,7 +88,7 @@ class GrepSearchBackend:
             return []
         cmd = [
             "rg",
-            "--json",
+            choices.FLAG_JSON,
             "-i",
             "--fixed-strings",
             "-m",

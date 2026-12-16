@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
+from lib import config_keys
 from lib.choices import JSON_FORMAT, SQLITE
 from lib.config_keys import ENABLED, KNOWLEDGE_GRAPH
 from lib.fields import ENTITIES, SOURCE, TRIPLES, VALID_FROM, VALID_UNTIL
@@ -255,7 +256,7 @@ class JSONFileKG:
 
 
 def get_kg_backend(vault: Path, cfg: dict[str, Any]) -> KGBackend:
-    backend_name = (cfg.get(KNOWLEDGE_GRAPH) or {}).get("backend", JSON_FORMAT)
+    backend_name = (cfg.get(KNOWLEDGE_GRAPH) or {}).get(config_keys.BACKEND, JSON_FORMAT)
     if backend_name == SQLITE:
         try:
             from lib.kg_sqlite import SQLiteKG

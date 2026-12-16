@@ -43,6 +43,8 @@ jobs:
         run: |
           ruff check scripts tests benchmarks
           ruff format --check scripts tests benchmarks
+      - name: Source limits (file length, function length, repeated strings)
+        run: python scripts/checks/source_limits.py
       - name: Typecheck Python (basedpyright)
         run: basedpyright scripts benchmarks
       - name: Run pytest

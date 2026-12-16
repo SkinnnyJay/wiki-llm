@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from lib import fields
 from lib.choices import CLAIMS, LINT, SITE, STUBS, VALIDATE
 from lib.config_keys import ENABLED, KNOWLEDGE_GRAPH, VIEWER
 from lib.fields import CONFLICTS, COUNT, COUNTS, ISSUES, SCOPE, SUBJECT
@@ -105,7 +106,7 @@ def kg_step(vault: Path, cfg: dict[str, Any], compile_cfg: dict[str, Any], *, sk
         "conflict_rows": [
             {
                 "subject": c[SUBJECT],
-                "predicate": c["predicate"],
+                "predicate": c[fields.PREDICATE],
                 "objects": c["objects"],
             }
             for c in conflicts[:20]

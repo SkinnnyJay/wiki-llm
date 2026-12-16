@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from lib import fields, layout
 from lib.config_loader import load_config
 from lib.paths import resolve_vault
 from lib.sitegen import collect_wiki
@@ -22,8 +23,8 @@ def _missing_layout(vault: Path) -> list[str]:
     errs: list[str] = []
     for p in [
         vault / defaults.CONFIG_FILE,
-        vault / defaults.WIKI_DIR / "index.md",
-        vault / "CLAUDE.md",
+        vault / defaults.WIKI_DIR / layout.INDEX_FILE,
+        vault / layout.CLAUDE_MD,
     ]:
         if not p.is_file():
             errs.append(
@@ -35,9 +36,9 @@ def _missing_layout(vault: Path) -> list[str]:
 def _broken_wikilinks(vault: Path, cfg: dict[str, Any]) -> list[str]:
     errs: list[str] = []
     graph = collect_wiki(vault, cfg)
-    ids = {n["id"] for n in graph.get("nodes", [])}
+    ids = {n["id"] for n in graph.get(fields.NODES, [])}
     seen: set[tuple[str, str, str]] = set()
-    for e in graph.get("edges", []):
+    for e in graph.get(fields.EDGES, []):
         tgt = e.get("target")
         src = e.get(keys.SOURCE)
         if tgt not in ids:
@@ -58,7 +59,7 @@ def _schema_errors(vault: Path, cfg: dict[str, Any]) -> list[str]:
     require_updated = bool(compile_cfg.get("require_updated", False))
     if not wiki.is_dir():
         return errs
-    for path in wiki.rglob("*.md"):
+    for path in wiki.rglob(layout.MARKDOWN_GLOB):
         if ".og" in path.parts or path.name in SCHEMA_EXEMPT_NAMES:
             continue
         text = path.read_text(encoding=defaults.ENCODING, errors=defaults.DECODE_ERRORS)
@@ -98,10 +99,10 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 def _print_lint_report(report: dict[str, Any]) -> None:
-    counts = report.get("counts") or {}
+    counts = report.get(fields.COUNTS) or {}
     print(f"lint: {counts.get(keys.ISSUES, 0)} issue(s)  ok={report.get('ok')}")
     for it in report.get(keys.ISSUES) or []:
-        print(f"  [{it.get('code')}] {it.get(keys.PATH)}: {it.get(keys.MESSAGE)}")
+        print(f"  [{it.get(fields.CODE)}] {it.get(keys.PATH)}: {it.get(keys.MESSAGE)}")
     missing = report.get("coverage_missing_tags") or []
     if missing:
         print(f"  coverage: {len(missing)} tag(s) without matching wiki page stem")
@@ -185,7 +186,7 @@ def _find_tests_file(vault: Path, requested: str | None) -> Path:
         return path
     for c in [
         vault / defaults.KNOWLEDGE_TESTS_NAME,
-        vault / "outputs" / defaults.KNOWLEDGE_TESTS_NAME,
+        vault / layout.OUTPUTS_DIR / defaults.KNOWLEDGE_TESTS_NAME,
         plugin_root() / "examples" / defaults.KNOWLEDGE_TESTS_NAME,
     ]:
         if c.is_file():

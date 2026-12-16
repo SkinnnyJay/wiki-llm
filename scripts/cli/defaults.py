@@ -2,26 +2,28 @@
 
 from __future__ import annotations
 
+from lib import choices, environment, layout, text_formats
+
 from cli import keys, words
 
-ENCODING = "utf-8"
-DECODE_ERRORS = "replace"
-LOOPBACK_HOST = "127.0.0.1"
+ENCODING = text_formats.UTF8
+DECODE_ERRORS = text_formats.DECODE_REPLACE
+LOOPBACK_HOST = text_formats.LOOPBACK_HOST
 HTTP_SERVER_MODULE = "http.server"
 
-APP_NAME = "llm-wiki"
-CONFIG_FILE = "config.json"
-TMP_DIR = ".tmp"
-SCRIPTS_DIR = "scripts"
-TAGS_INDEX_NAME = ".tags.json"
+APP_NAME = layout.PLUGIN_NAME
+CONFIG_FILE = layout.CONFIG_FILE
+TMP_DIR = layout.TMP_DIR
+SCRIPTS_DIR = layout.SCRIPTS_DIR
+TAGS_INDEX_NAME = layout.TAGS_INDEX_FILE
 KNOWLEDGE_TESTS_NAME = "knowledge-tests.json"
-VAULT_ENV = "LLM_WIKI_VAULT"
+VAULT_ENV = environment.VAULT_ENV
 
-DEFAULT_PERSONA_NAME = "Gennie"
+DEFAULT_PERSONA_NAME = text_formats.DEFAULT_PERSONA_NAME
 DEFAULT_DIFF_REF = "HEAD~1"
-SEARCH_BACKENDS = ("fts5", keys.GREP, "chromadb", "hybrid")
+SEARCH_BACKENDS = (choices.FTS5, keys.GREP, choices.CHROMADB, choices.HYBRID)
 DEFAULT_SEARCH_BACKEND = SEARCH_BACKENDS[0]
-KG_BACKENDS = ("json", "sqlite")
+KG_BACKENDS = (choices.JSON_FORMAT, "sqlite")
 DEFAULT_KG_BACKEND = KG_BACKENDS[0]
 
 # lib.background_service states

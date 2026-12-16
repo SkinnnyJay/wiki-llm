@@ -6,6 +6,7 @@ import json
 import time
 from typing import Any
 
+from lib import fields
 from mcp import ctx as _ctx
 from script_common import NAME_KEY
 
@@ -21,7 +22,7 @@ from mcp_protocol.logs import _mcp_log_extra, _mcp_log_line, logger
 
 TOOLS_CALL = "tools/call"
 MAX_ERROR_CHARS = 200
-ERROR_TAG = "error"
+ERROR_TAG = fields.ERROR
 
 
 def _sanitize_tool_error_message(_exc: BaseException) -> str:
@@ -73,7 +74,7 @@ def _run_handler(
             metrics.record("mcp.tool_call", elapsed, meta={"tool": tool_name}, tags=["mcp"])
         text = json.dumps(result, indent=2, default=str)
         text = _maybe_truncate_json_text(text, _response_limit())
-        return result_response(req_id, {"content": [{"type": "text", "text": text}]})
+        return result_response(req_id, {"content": [{"type": fields.TEXT, "text": text}]})
     except Exception as e:
         return _handler_failed(req_id, tool_name, e)
 

@@ -6,13 +6,14 @@ from pathlib import Path
 from typing import Any
 
 from ingest.constants import OUTPUTS_DIR, PATH_KEY, WIKI_DIR
+from lib import choices, fields, layout
 from lib.paths import plugin_root
 
 from mcp.constants import COMPILE_GATE, CONFIG_FILE, KNOWLEDGE_TESTS_FILE, READ_ONLY_MODE
 from mcp.ctx import get_cfg, mcp_cfg, no_vault, require_vault, vault_ok
 from mcp.registry import tools_mode
 
-_OPTIONAL_RAW_FIELDS = ("skipped", "autofix_applied")
+_OPTIONAL_RAW_FIELDS = (fields.SKIPPED, "autofix_applied")
 
 
 def _compile_refusal() -> dict[str, Any] | None:
@@ -27,7 +28,7 @@ def tool_wiki_validate() -> dict[str, Any]:
         return no_vault()
     vault = require_vault()
     errs: list[str] = []
-    for p in [vault / CONFIG_FILE, vault / WIKI_DIR / "index.md", vault / "CLAUDE.md"]:
+    for p in [vault / CONFIG_FILE, vault / WIKI_DIR / layout.INDEX_FILE, vault / layout.CLAUDE_MD]:
         if not p.is_file():
             errs.append(f"missing {p.relative_to(vault)}")
     return {"valid": len(errs) == 0, "issues": errs}
@@ -58,7 +59,7 @@ def tool_wiki_knowledge_test(file: str = "") -> dict[str, Any]:
         }
     tests = load_knowledge_tests(path)
     report = run_knowledge_tests(vault, tests)
-    report["file"] = str(path)
+    report[choices.FILE] = str(path)
     return report
 
 
@@ -76,12 +77,12 @@ def tool_wiki_raw_validate(path: str, autofix: bool = False) -> dict[str, Any]:
     from lib.raw_validate import validate_raw_file_result
 
     r = validate_raw_file_result(vault, get_cfg(), path, autofix=autofix)
-    if r["error"]:
-        return {"error": r["error"]}
+    if r[fields.ERROR]:
+        return {"error": r[fields.ERROR]}
     out: dict[str, Any] = {
         "valid": r["valid"],
         "path": r[PATH_KEY],
-        "issues": r["issues"],
+        "issues": r[fields.ISSUES],
     }
     for extra in _OPTIONAL_RAW_FIELDS:
         if r[extra]:
@@ -114,8 +115,8 @@ def tool_wiki_lint(
     path = write_lint_report(vault, report)
     return {
         "ok": bool(report.get("ok")),
-        "counts": report.get("counts"),
-        "issues": report.get("issues", [])[:50],
+        "counts": report.get(fields.COUNTS),
+        "issues": report.get(fields.ISSUES, [])[:50],
         "report": str(path.relative_to(vault)),
     }
 

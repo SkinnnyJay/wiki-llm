@@ -4,22 +4,24 @@ from __future__ import annotations
 
 import sys
 
-ENCODING = "utf-8"
-MAIN_MODULE = "__main__"
-PLUGIN_NAME = "llm-wiki"
-TRUTHY_VALUES = ("1", "true", "yes")
-VAULT_ENV = "LLM_WIKI_VAULT"
-VAULT_FLAG = "--vault"
-CONFIG_FILE = "config.json"
-WIKI_DIR = "wiki"
-STORE_TRUE = "store_true"
+from lib import choices, environment, fields, layout, text_formats
 
-NAME_KEY = "name"
+ENCODING = text_formats.UTF8
+MAIN_MODULE = text_formats.MAIN_MODULE
+PLUGIN_NAME = layout.PLUGIN_NAME
+TRUTHY_VALUES = ("1", text_formats.TRUE_TEXT, "yes")
+VAULT_ENV = environment.VAULT_ENV
+VAULT_FLAG = "--vault"
+CONFIG_FILE = layout.CONFIG_FILE
+WIKI_DIR = layout.WIKI
+STORE_TRUE = choices.STORE_TRUE
+
+NAME_KEY = fields.NAME
 TYPE_KEY = "type"
-DESCRIPTION_KEY = "description"
-MESSAGE_KEY = "message"
+DESCRIPTION_KEY = fields.DESCRIPTION
+MESSAGE_KEY = fields.MESSAGE
 COMMAND_KEY = "command"
 
 
 def report_written(path: object) -> None:
-    print(f"Wrote {path}", file=sys.stderr)
+    print(f"{text_formats.WROTE_PREFIX}{path}", file=sys.stderr)

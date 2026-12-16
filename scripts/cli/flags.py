@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from lib import choices
+
 CURRENT = "--current"
 DRY_RUN = "--dry-run"
 FORCE = "--force"
 HOST = "--host"
-JSON = "--json"
+JSON = choices.FLAG_JSON
 KEY = "--key"
-LIMIT = "--limit"
-OUT = "--out"
+LIMIT = choices.FLAG_LIMIT
+OUT = choices.FLAG_OUT
 PORT = "--port"
 SCHEMA = "--schema"
 SESSION_ID = "--session-id"

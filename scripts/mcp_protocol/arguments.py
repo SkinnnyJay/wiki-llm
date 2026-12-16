@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from lib import text_formats
 from script_common import TRUTHY_VALUES, TYPE_KEY
 
-FALSY_VALUES = ("false", "0", "no")
+FALSY_VALUES = (text_formats.FALSE_TEXT, "0", "no")
 SCHEMA_BOOLEAN = "boolean"
 SCHEMA_INTEGER = "integer"
 

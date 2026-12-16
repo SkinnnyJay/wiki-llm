@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import lib.background_service as bgsvc
+from lib import config_keys
 from lib.config_loader import load_config, resolve_storage_path
 from lib.paths import resolve_vault
 
@@ -17,7 +18,13 @@ from cli.arguments import TeardownArgs
 from cli.output import report_removed
 from cli.viewer_service import VIEWER_KIND, cmd_stop_viewer_http, viewer_dir
 
-STORAGE_KEYS = ("search_db", "kg_db", "kg_sqlite_db", "chromadb_dir", "metrics_db")
+STORAGE_KEYS = (
+    config_keys.SEARCH_DB_KEY,
+    config_keys.KG_DB_KEY,
+    config_keys.KG_SQLITE_DB_KEY,
+    config_keys.CHROMADB_DIR_KEY,
+    config_keys.METRICS_DB_KEY,
+)
 
 
 def _index_candidates(vault: Path, cfg: dict[str, Any]) -> list[Path]:

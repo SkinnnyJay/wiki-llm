@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from lib import layout
 from lib.choices import JSON_FORMAT, NETWORK
 from lib.environment import VAULT_ENV
 from lib.fields import FAILED
@@ -59,7 +60,7 @@ def run_test_report(
     """Run integration checks; print table; return 0 iff no failures (skips OK)."""
     root = plugin_root()
     py = sys.executable
-    llm = root / SCRIPTS_DIR / "llm_wiki.py"
+    llm = root / SCRIPTS_DIR / layout.CLI_SCRIPT
 
     if str(root / SCRIPTS_DIR) not in sys.path:
         sys.path.insert(0, str(root / SCRIPTS_DIR))

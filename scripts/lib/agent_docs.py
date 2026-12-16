@@ -29,6 +29,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
+from lib import text_formats
 from lib.layout import CLAUDE_MD, DOCS_DIR, SHARED_AGENTS_DOC
 from lib.text_formats import MISSING_FILE_ERROR_PREFIX, UTF8
 
@@ -169,5 +170,5 @@ def main() -> None:
     raise SystemExit(sync_agent_docs(repo))
 
 
-if __name__ == "__main__":
+if __name__ == text_formats.MAIN_MODULE:
     main()

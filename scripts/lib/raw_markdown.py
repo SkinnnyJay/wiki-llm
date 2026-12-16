@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from lib import fields
 from lib.text_formats import UTF8
 
 
@@ -87,7 +88,7 @@ def append_preparation_log(
         "action": action,
     }
     if notes.strip():
-        entry["notes"] = notes.strip()
+        entry[fields.NOTES] = notes.strip()
     line = json.dumps(entry, ensure_ascii=False) + "\n"
     with log_path.open("a", encoding=UTF8) as f:
         f.write(line)

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import lib.background_service as bgsvc
+from lib import layout
 from lib.config_loader import load_config
 from lib.mcp_cli import cli_exit_if_mcp_disabled
 from lib.paths import plugin_root, resolve_vault
@@ -150,7 +151,7 @@ def _await_listener(listener: _Listener, proc: subprocess.Popen, log_path: Path)
 
 def _spawn_listener(listener: _Listener) -> int:
     root = plugin_root()
-    script = root / defaults.SCRIPTS_DIR / "llm_wiki.py"
+    script = root / defaults.SCRIPTS_DIR / layout.CLI_SCRIPT
     log_path = listener.vault / ".mcp-sse.log"
     env = os.environ.copy()
     env[defaults.VAULT_ENV] = str(listener.vault.resolve())

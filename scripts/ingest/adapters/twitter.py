@@ -11,6 +11,7 @@ from typing import Any, ClassVar
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from lib import choices, fields
 from lib.http_defaults import USER_AGENT
 from lib.paths import raw_destination
 
@@ -27,8 +28,8 @@ _TOKEN_ENV = "TWITTER_AUTH_TOKEN"
 _BIRD_CLI = "bird"
 _TWEET = "tweet"
 _AUTHOR_KEY = "author"
-_USER = "user"
-_JSON_FLAG = "--json"
+_USER = fields.USER
+_JSON_FLAG = choices.FLAG_JSON
 
 _TWEET_URL_RE = re.compile(r"(?:twitter\.com|x\.com)/(@?\w+)/status/(\d+)", re.IGNORECASE)
 _TWEET_ID_RE = re.compile(r"^\d+$")
@@ -43,9 +44,9 @@ def _fxtwitter_fetch(screen_name: str, tweet_id: str) -> dict:
             data = json.loads(r.read().decode())
     except (HTTPError, URLError) as e:
         raise SystemExit(f"FxTwitter API error for {screen_name}/{tweet_id}: {e}") from e
-    if data.get("code") != HTTPStatus.OK or not data.get(_TWEET):
+    if data.get(fields.CODE) != HTTPStatus.OK or not data.get(_TWEET):
         raise SystemExit(
-            f"FxTwitter returned {data.get('code')}: {data.get('message')}. "
+            f"FxTwitter returned {data.get(fields.CODE)}: {data.get(fields.MESSAGE)}. "
             "The tweet may be private, deleted, or the URL is wrong."
         )
     return data
@@ -75,7 +76,7 @@ def _format_fxtwitter(data: dict) -> str:
     """Render FxTwitter API response as clean markdown."""
     tweet = data.get(_TWEET) or {}
     author = tweet.get(_AUTHOR_KEY) or {}
-    name = author.get("name") or "?"
+    name = author.get(fields.NAME) or "?"
     handle = _screen_name(author)
     text = tweet.get(TEXT_KEY) or ""
     created = tweet.get("created_at") or ""

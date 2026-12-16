@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from ingest.constants import ENABLED_KEY, MARKDOWN_GLOB, WIKI_DIR
+from lib import choices, config_keys, environment, layout
 from lib.config_loader import load_config
 from lib.config_types import McpConfig, mcp_config
 from lib.knowledge_graph import get_kg_backend
@@ -56,7 +57,7 @@ _CONFIGURE_DENY_RULES: tuple[str, ...] = (
 
 #: Keys whose new value only takes effect after the server restarts.
 _CONFIGURE_RESTART_RULES: tuple[str, ...] = (
-    "mcp.enabled",
+    config_keys.MCP_ENABLED,
     "mcp.transport",
     "mcp.port",
     "mcp.host",
@@ -79,7 +80,7 @@ def configure_restart_required(key: str) -> bool:
 
 CONFIGURE_RESTART_KEYS = frozenset(
     {
-        "mcp.enabled",
+        config_keys.MCP_ENABLED,
         "mcp.transport",
         "mcp.port",
         "mcp.host",
@@ -225,13 +226,13 @@ def cached_md_counts() -> tuple[int, int]:
 
 def metrics_recorder_for_read() -> Any:
     cfg = copy.deepcopy(_cfg)
-    cfg.setdefault("metrics", {})[ENABLED_KEY] = True
+    cfg.setdefault(choices.METRICS, {})[ENABLED_KEY] = True
     return MetricsRecorder(require_vault(), cfg)
 
 
 def benchmark_cache_dir(bcfg: dict[str, Any]) -> Path:
     """Where benchmark datasets are downloaded, per the ``benchmark`` config section."""
-    return Path(os.path.expanduser(bcfg.get("data_cache_dir", "~/.cache/llm-wiki-benchmarks")))
+    return Path(os.path.expanduser(bcfg.get("data_cache_dir", layout.BENCHMARK_CACHE_DIR)))
 
 
 def safe_benchmark_data_path(data_arg: str | None) -> Path | None:
@@ -268,7 +269,7 @@ def init_runtime(
     else:
         override = None
     vault_path = resolve_vault(override=override)
-    os.environ["LLM_WIKI_VAULT"] = str(vault_path.resolve())
+    os.environ[environment.VAULT_ENV] = str(vault_path.resolve())
     cfg = load_config(vault_path)
     metrics = factory_metrics(vault_path, cfg)
     search, selection = select_search_backend(vault_path, cfg)

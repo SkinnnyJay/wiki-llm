@@ -9,6 +9,7 @@ import urllib.request
 from http import HTTPStatus
 from pathlib import Path
 
+from lib import fields
 from lib.choices import CLAUDE, NETWORK, SCAN, SECURITY, VALIDATE
 from lib.config_keys import INTEGRATIONS
 from lib.fields import NAME, STATUS
@@ -63,7 +64,7 @@ def skill_rows(root: Path) -> list[ReportRow]:
         t0 = time.perf_counter()
         text = skill_md.read_text(encoding=UTF8, errors=DECODE_REPLACE)
         fm, _ = _simple_frontmatter(text)
-        ok = bool(fm.get(NAME) and fm.get("description"))
+        ok = bool(fm.get(NAME) and fm.get(fields.DESCRIPTION))
         sid = skill_md.parent.name
         rows.append(
             ReportRow(

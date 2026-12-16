@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from lib import choices, layout, text_formats
 from lib.choices import BUILD_PHASE, COSINE, FILE, FTS5, FULL, INGEST_PHASE, JSON_FORMAT
 from lib.environment import ANTHROPIC_API_KEY_ENV
 from lib.layout import (
@@ -105,7 +106,7 @@ DEFAULTS: dict[str, Any] = {
         "enabled": True,
         "transport": "stdio",
         "port": 8891,
-        "host": "127.0.0.1",
+        "host": text_formats.LOOPBACK_HOST,
         "search_backend": FTS5,
         "hybrid_rrf_k": 60,
         "tools_mode": FULL,
@@ -170,7 +171,7 @@ DEFAULTS: dict[str, Any] = {
             "collection_name": "wiki_pages",
             "distance_fn": COSINE,
             "batch_size": 100,
-            "embedding_model": "default",
+            "embedding_model": choices.DEFAULT,
         },
     },
     "metrics": {
@@ -180,7 +181,7 @@ DEFAULTS: dict[str, Any] = {
     "benchmark": {
         "enabled": True,
         "compress_method": "raw",
-        "data_cache_dir": "~/.cache/llm-wiki-benchmarks",
+        "data_cache_dir": layout.BENCHMARK_CACHE_DIR,
         "results_dir": ".benchmarks",
         "auto_record_metrics": True,
         "append_repo_runs_jsonl": False,
@@ -213,7 +214,7 @@ DEFAULTS: dict[str, Any] = {
                 "enabled": False,
                 "benchmark_auto": False,
                 "provider": "anthropic",
-                "invoke": "auto",
+                "invoke": choices.AUTO,
                 "model": "claude-sonnet-4-6",
                 "api_key_env": ANTHROPIC_API_KEY_ENV,
                 "max_candidates": 80,

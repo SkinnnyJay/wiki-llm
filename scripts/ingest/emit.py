@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from lib import text_formats
 from lib.paths import raw_destination
 
 from ingest.base import IngestResult
@@ -34,7 +35,7 @@ def write_document(dest: Path, text: str) -> None:
 
 
 def wrote_message(vault: Path, dest: Path, suffix: str = "") -> str:
-    return f"Wrote {dest.relative_to(vault)}{suffix}"
+    return f"{text_formats.WROTE_PREFIX}{dest.relative_to(vault)}{suffix}"
 
 
 def emit_raw(vault: Path, rel: Path | str, emission: RawEmission) -> IngestResult:
