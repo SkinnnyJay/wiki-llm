@@ -18,12 +18,24 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from script_common import (
+    COMMAND_KEY,
+    CONFIG_FILE,
+    ENCODING,
+    MAIN_MODULE,
+    MESSAGE_KEY,
+    NAME_KEY,
+    PLUGIN_NAME,
+    TYPE_KEY,
+    report_written,
+)
+
 REPO = Path(__file__).resolve().parent.parent
 
 
 def _looks_like_llm_wiki_bash(cmd: str) -> bool:
     s = cmd.strip()
-    if "llm-wiki" in s or "llm_wiki.py" in s:
+    if PLUGIN_NAME in s or "llm_wiki.py" in s:
         return True
     return bool(re.search(r"python3?\s+.*llm_wiki\.py", s))
 
@@ -83,23 +95,23 @@ def scenario_name(path: Path) -> str:
 
 def _bash_step(block: object) -> dict | None:
     """The replay step for an llm-wiki Bash tool call, or None for other blocks."""
-    if not isinstance(block, dict) or block.get("type") != "tool_use":
+    if not isinstance(block, dict) or block.get(TYPE_KEY) != "tool_use":
         return None
     inp = block.get("input") or {}
-    if block.get("name", "") != "Bash" or not isinstance(inp, dict):
+    if block.get(NAME_KEY, "") != "Bash" or not isinstance(inp, dict):
         return None
-    cmd = inp.get("command") or ""
+    cmd = inp.get(COMMAND_KEY) or ""
     if not _looks_like_llm_wiki_bash(cmd):
         return None
     argv = _split_llm_wiki_argv(cmd)
-    target: dict = {"argv": argv} if argv else {"command": cmd}
+    target: dict = {"argv": argv} if argv else {COMMAND_KEY: cmd}
     return {**target, "expect_exit_0": True, "stdout_contains": []}
 
 
 def extract_from_recording(path: Path) -> dict:
     steps: list[dict] = []
 
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in path.read_text(encoding=ENCODING, errors="replace").splitlines():
         line = line.strip()
         if not line:
             continue
@@ -107,7 +119,7 @@ def extract_from_recording(path: Path) -> dict:
             obj = json.loads(line)
         except json.JSONDecodeError:
             continue
-        msg = obj.get("message") or obj
+        msg = obj.get(MESSAGE_KEY) or obj
         if isinstance(msg, dict):
             content = msg.get("content") or msg.get("delta", {})
             if isinstance(content, list):
@@ -121,7 +133,7 @@ def extract_from_recording(path: Path) -> dict:
         if (
             deduped
             and deduped[-1].get("argv") == s.get("argv")
-            and deduped[-1].get("command") == s.get("command")
+            and deduped[-1].get(COMMAND_KEY) == s.get(COMMAND_KEY)
         ):
             continue
         deduped.append(s)
@@ -133,7 +145,7 @@ def extract_from_recording(path: Path) -> dict:
         or [{"argv": ["validate"], "expect_exit_0": True, "stdout_contains": ["OK"]}],
         "file_checks": [
             {"path": "wiki/index.md", "exists": True},
-            {"path": "config.json", "exists": True},
+            {"path": CONFIG_FILE, "exists": True},
         ],
         "purge_vault_after": True,
     }
@@ -151,12 +163,12 @@ def main() -> int:
     text = json.dumps(data, indent=2) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text, encoding="utf-8")
-        print(f"Wrote {args.output}", file=sys.stderr)
+        args.output.write_text(text, encoding=ENCODING)
+        report_written(args.output)
     else:
         sys.stdout.write(text)
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == MAIN_MODULE:
     sys.exit(main())

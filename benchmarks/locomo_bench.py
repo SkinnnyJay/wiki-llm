@@ -5,19 +5,38 @@ from __future__ import annotations
 import json
 import os
 import re
-import sys
 import urllib.request
 from pathlib import Path
 from typing import Any
 
-MIN_CACHED_DATASET_BYTES = 1000
+from benchmarks.keys import (
+    BACKEND,
+    BENCHMARK,
+    COMPRESS_METHOD,
+    CONTENT,
+    DATA_CACHE_DIR,
+    DEFAULT_DATA_CACHE_DIR,
+    ENCODING,
+    FTS5_BACKEND,
+    HAYSTACK_SESSIONS,
+    MESSAGE,
+    QUESTION,
+    QUESTION_ID,
+    RAW_COMPRESSOR,
+    ROLE,
+    ROLE_ASSISTANT,
+    ROLE_USER,
+    SEARCH,
+    STATUS,
+    STATUS_ERROR,
+    SUITE,
+    SUITE_LOCOMO,
+    SUMMARY,
+    TEXT,
+)
 
-_REPO = Path(__file__).resolve().parent.parent
-_SCRIPTS = _REPO / "scripts"
-if str(_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS))
-if str(_REPO) not in sys.path:
-    sys.path.insert(0, str(_REPO))
+MIN_CACHED_DATASET_BYTES = 1000
+DOWNLOAD_TIMEOUT_SECONDS = 600
 
 _LOCOMO_URL = "https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json"
 
@@ -29,7 +48,7 @@ def download_locomo(cache_dir: Path) -> Path:
         return dest
     print(f"Downloading LoCoMo dataset to {dest} ...")
     req = urllib.request.Request(_LOCOMO_URL, method="GET")
-    with urllib.request.urlopen(req, timeout=600) as resp:
+    with urllib.request.urlopen(req, timeout=DOWNLOAD_TIMEOUT_SECONDS) as resp:
         dest.write_bytes(resp.read())
     return dest
 
@@ -51,11 +70,11 @@ def _turns_to_lme_session(
 ) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     for t in turns:
-        if not isinstance(t, dict) or "text" not in t:
+        if not isinstance(t, dict) or TEXT not in t:
             continue
         sp = str(t.get("speaker", ""))
-        role = "user" if sp == speaker_a else "assistant"
-        out.append({"role": role, "content": str(t.get("text", ""))})
+        role = ROLE_USER if sp == speaker_a else ROLE_ASSISTANT
+        out.append({ROLE: role, CONTENT: str(t.get(TEXT, ""))})
     return out
 
 
@@ -99,7 +118,7 @@ def locomo_to_lme_entries(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for qi, qa in enumerate(item.get("qa") or []):
             if not isinstance(qa, dict):
                 continue
-            q = qa.get("question")
+            q = qa.get(QUESTION)
             if not q:
                 continue
             ev = qa.get("evidence") or []
@@ -109,12 +128,12 @@ def locomo_to_lme_entries(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
             qid = f"locomo_c{ci}_q{qi}"
             entries.append(
                 {
-                    "haystack_sessions": sessions,
+                    HAYSTACK_SESSIONS: sessions,
                     "haystack_session_ids": session_ids,
                     "haystack_dates": dates,
-                    "question": str(q),
+                    QUESTION: str(q),
                     "answer_session_ids": list(gold),
-                    "question_id": qid,
+                    QUESTION_ID: qid,
                 }
             )
     return entries
@@ -130,19 +149,17 @@ def run_locomo(
     from benchmarks.lme_bench import complete_lme_derived_suite, run_lme
 
     cache = Path(
-        os.path.expanduser(
-            (cfg.get("benchmark") or {}).get("data_cache_dir", "~/.cache/llm-wiki-benchmarks")
-        )
+        os.path.expanduser((cfg.get(BENCHMARK) or {}).get(DATA_CACHE_DIR, DEFAULT_DATA_CACHE_DIR))
     )
     path = data_path if data_path and data_path.is_file() else download_locomo(cache)
-    with path.open(encoding="utf-8") as f:
+    with path.open(encoding=ENCODING) as f:
         raw = json.load(f)
     if not isinstance(raw, list):
         return {
-            "summary": {
-                "suite": "locomo",
-                "status": "error",
-                "message": "Expected JSON array",
+            SUMMARY: {
+                SUITE: SUITE_LOCOMO,
+                STATUS: STATUS_ERROR,
+                MESSAGE: "Expected JSON array",
             },
         }
 
@@ -150,9 +167,9 @@ def run_locomo(
     if limit > 0:
         entries = entries[:limit]
 
-    bcfg = cfg.get("benchmark") or {}
-    backend = (bcfg.get("search") or {}).get("backend", "fts5")
-    comp = bcfg.get("compress_method", "raw")
+    bcfg = cfg.get(BENCHMARK) or {}
+    backend = (bcfg.get(SEARCH) or {}).get(BACKEND, FTS5_BACKEND)
+    comp = bcfg.get(COMPRESS_METHOD, RAW_COMPRESSOR)
 
     result = run_lme(
         entries,
@@ -167,7 +184,7 @@ def run_locomo(
         vault,
         cfg,
         result,
-        suite="locomo",
+        suite=SUITE_LOCOMO,
         backend=backend,
         compressor=comp,
         entry_count=len(entries),

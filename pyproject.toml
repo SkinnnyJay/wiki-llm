@@ -15,7 +15,7 @@ llm-wiki = "llm_wiki_cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "scripts"}
-py-modules = ["llm_wiki", "llm_wiki_cli", "mcp_server", "mcp_sse"]
+py-modules = ["llm_wiki", "llm_wiki_cli", "mcp_server", "mcp_sse", "script_common"]
 
 [tool.setuptools.packages.find]
 where = ["scripts"]

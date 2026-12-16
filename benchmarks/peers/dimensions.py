@@ -6,6 +6,7 @@ import importlib.metadata
 import re
 from typing import Any
 
+from benchmarks.keys import PEER_MEM0
 from benchmarks.peers.base import DimensionScores, PeerCapabilities
 
 
@@ -39,7 +40,7 @@ def _simplicity_proxy(cap: PeerCapabilities, *, heavy_deps: bool) -> float:
 
 def _arch_maturity_proxy(peer_id: str, cap: PeerCapabilities) -> float | None:
     pkg_map = {
-        "mem0": "mem0ai",
+        PEER_MEM0: "mem0ai",
     }
     pkg = pkg_map.get(peer_id)
     if not pkg:
