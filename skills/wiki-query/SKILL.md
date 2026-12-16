@@ -2,7 +2,7 @@
 name: wiki-query
 description: Answers questions using llm-wiki/wiki pages with citations. Use when the user asks about vault content or synthesized knowledge.
 when_to_use: Use when a user asks for facts, summaries, or navigation from curated vault content; use wiki-research or wiki-fetch when new external evidence is needed.
-allowed-tools: Read Grep Glob Bash
+allowed-tools: Read Grep Glob Bash(llm-wiki *)
 argument-hint: "<question about vault content>"
 ---
 
@@ -12,11 +12,11 @@ Answer questions **from curated wiki pages** with **inline citations** to `wiki/
 
 ## Pre-flight
 
-1. Confirm `llm-wiki/config.json` exists (vault root). If missing, offer **wiki-setup**.
+1. Confirm `llm-wiki/config.json` exists (vault root). If missing, ask the user to run **`/llm-wiki:setup`**.
 2. Read **`wiki/index.md`** to orient; open the most relevant `wiki/**/*.md` files for the question.
-3. Check `config.json` for `mcp.search_backend` (`fts5` / `grep` / `chromadb` / `hybrid`) and `knowledge_graph.enabled` to decide which tools to use. **`hybrid`** needs Chroma installed; if unsure, read **`wiki_status`** / **`skills/references/mcp-and-kg.md`** for fallbacks.
+3. Check `config.json` for `mcp.search_backend` (`fts5` / `grep` / `chromadb` / `hybrid`) and `knowledge_graph.enabled` to decide which tools to use. **`hybrid`** needs Chroma installed; if unsure, read **`wiki_status`** / [mcp-and-kg.md](../references/mcp-and-kg.md) for fallbacks.
 
-> Search backend API, KG CLI, and Python examples: **`skills/references/mcp-and-kg.md`**
+> Search backend API, KG CLI, and Python examples: [mcp-and-kg.md](../references/mcp-and-kg.md)
 
 ## Steps
 
@@ -68,4 +68,4 @@ Downstream: **wiki-maintainer** if many pages change; **wiki-lint** for a health
 - **CLI:** `llm-wiki validate` from the vault root.
 - **Prompt:** Invoke this skill with a sample question; confirm answers cite paths under `wiki/`.
 
-Optional: `skills/references/context-persona.md`; vault display name: `persona.name` in `llm-wiki/config.json` (default **Gennie**).
+Optional: [context-persona.md](../references/context-persona.md); vault display name: `persona.name` in `llm-wiki/config.json` (default **Gennie**).

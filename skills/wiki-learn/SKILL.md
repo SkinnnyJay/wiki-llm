@@ -1,6 +1,6 @@
 ---
 name: wiki-learn
-description: Cross-session memory for the vault — learn, recall, and review patterns, preferences, pitfalls, and next steps in llm-wiki/.agent-memory.md.
+description: Records and recalls distilled patterns, preferences, pitfalls and next steps for the vault in llm-wiki/.agent-memory.md. Use to remember or recall a lesson across sessions; per-chat notes belong to wiki-session-memory.
 user-invocable: false
 ---
 

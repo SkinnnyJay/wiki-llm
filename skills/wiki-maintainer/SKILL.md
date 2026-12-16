@@ -1,6 +1,6 @@
 ---
 name: wiki-maintainer
-description: Maintains the LLM Wiki vault — index, log, cross-links, contradictions. Use when editing llm-wiki/wiki/, merging ingested sources, or keeping the wiki consistent.
+description: Curates pages already in llm-wiki/wiki/: index, log, cross-links, contradictions. Use when editing or tidying the wiki or applying wiki-lint findings. Not for merging new raw/ sources (wiki-ingest) or a read-only audit (wiki-lint).
 when_to_use: When the user asks to fix index/cross-links, resolve wiki contradictions, or curate pages after ingest before compile/lint.
 ---
 
@@ -52,7 +52,7 @@ This rebuilds **`wiki/.og/`** only when wiki content is newer than the last buil
 |-------|--------|
 | `llm-wiki/CLAUDE.md`, `wiki/index.md`, `wiki/**/*.md` | `wiki/index.md`, `wiki/log.md`, `wiki/**/*.md` |
 
-Downstream: **wiki-lint**, **wiki-pipeline** (validate stage). See **`skills/references/pipeline-artifacts.md`**.
+Downstream: **wiki-lint**, **wiki-pipeline** (validate stage). See [pipeline-artifacts.md](../references/pipeline-artifacts.md).
 
 ## Related skills
 
@@ -67,4 +67,4 @@ Downstream: **wiki-lint**, **wiki-pipeline** (validate stage). See **`skills/ref
 - **CLI:** From the vault root: `llm-wiki validate` and, if vault git is enabled, `llm-wiki git status`.
 - **Prompt:** Invoke this skill by name; confirm Pre-flight reads `llm-wiki/CLAUDE.md` and `wiki/index.md`.
 
-Optional: `skills/references/context-persona.md` and `persona.name` in `llm-wiki/config.json` (default **Gennie**).
+Optional: [context-persona.md](../references/context-persona.md) and `persona.name` in `llm-wiki/config.json` (default **Gennie**).

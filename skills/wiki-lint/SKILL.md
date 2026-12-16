@@ -1,8 +1,8 @@
 ---
 name: wiki-lint
-description: Audits llm-wiki/wiki for orphans, stale claims, missing links, and contradictions. Use when user asks to health-check the wiki.
+description: Audits llm-wiki/wiki for orphans, broken links, stale claims and contradictions, and reports them. Use when the user asks to health-check or audit the wiki. For applying the fixes use wiki-maintainer; for setup or integration trouble use wiki-status.
 when_to_use: When the user asks to audit wiki health, find orphans or broken wikilinks, run lint/compile gates, or check claims before shipping.
-allowed-tools: Read Grep Glob Bash
+allowed-tools: Read Grep Glob Bash(llm-wiki *)
 ---
 
 # Wiki lint — Auditor
@@ -67,7 +67,7 @@ This rebuilds **`wiki/.og/`** only when wiki content is newer than the last buil
 |-------|--------|
 | `wiki/index.md`, `wiki/**/*.md`, optional `outputs/**` | Prefer **`outputs/lint-report.json`** / **`claims.json`** via CLI; optional `outputs/lint-report.md` |
 
-Downstream: **wiki-maintainer** (fixes), **wiki-pipeline** (gate). See **`skills/references/pipeline-artifacts.md`**. Shared config: **`skills/references/mcp-and-kg.md`** (`compile.*`, aliases, ontology).
+Downstream: **wiki-maintainer** (fixes), **wiki-pipeline** (gate). See [pipeline-artifacts.md](../references/pipeline-artifacts.md). Shared config: [mcp-and-kg.md](../references/mcp-and-kg.md) (`compile.*`, aliases, ontology).
 
 ## Related skills
 
@@ -81,4 +81,4 @@ Downstream: **wiki-maintainer** (fixes), **wiki-pipeline** (gate). See **`skills
 - **CLI:** `llm-wiki lint --write-report`; `llm-wiki compile --no-site`; `llm-wiki knowledge-test` (a new vault passes the plugin examples).
 - **Prompt:** Invoke this skill; confirm the report structure (orphans, links, gaps) is produced.
 
-Optional: `skills/references/context-persona.md` when running checks via tools; `persona.name` in config (default **Gennie**).
+Optional: [context-persona.md](../references/context-persona.md) when running checks via tools; `persona.name` in config (default **Gennie**).

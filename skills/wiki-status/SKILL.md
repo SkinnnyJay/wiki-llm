@@ -2,7 +2,7 @@
 name: wiki-status
 description: Diagnose vault readiness, integrations, and configured capabilities. Use for status, health checks, or pre-research verification.
 when_to_use: Use when a user asks whether a vault is ready, reports setup or integration trouble, or needs a pre-flight health check before research or ingest.
-allowed-tools: Read Grep Glob Bash
+allowed-tools: Read Grep Glob Bash(llm-wiki *)
 ---
 
 # Wiki status — health dashboard

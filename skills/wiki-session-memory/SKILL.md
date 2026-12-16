@@ -1,6 +1,6 @@
 ---
 name: wiki-session-memory
-description: Per-chat session memory in raw/memory/ — save, recall, list, prune. Use when the user wants continuity across Claude sessions or to audit past work.
+description: Per-chat session notes in raw/memory/: save, recall, list, prune. Use when the user wants continuity across sessions or to audit past work. For distilled preferences and pitfalls use wiki-learn.
 ---
 
 # Wiki session memory
@@ -13,7 +13,7 @@ Stores one markdown file per chat session: **`raw/memory/<session-id>.md`**. Opt
 
 ## CLI first
 
-Prefer shell commands; use MCP tools only when the agent has no shell (`skills/references/mcp-and-kg.md` § "CLI > MCP when local").
+Prefer shell commands; use MCP tools only when the agent has no shell ([mcp-and-kg.md](../references/mcp-and-kg.md) § "CLI > MCP when local").
 
 ```bash
 llm-wiki memory save --current --summary "What we did" --tags "research,ingest"
@@ -32,7 +32,7 @@ llm-wiki memory prune --keep 30
 
 ## Recall quality
 
-**`memory recall`** uses the vault **search backend** (`mcp.search_backend` in `config.json` — fts5, grep, chromadb, or hybrid). Results match how **`wiki_search`** / CLI search would rank the same text: keyword-heavy notes work well with **fts5**; broader or conceptual queries improve with **chromadb** / **hybrid** (optional `pip install chromadb`). See **`skills/references/mcp-and-kg.md`** § Search backends.
+**`memory recall`** uses the vault **search backend** (`mcp.search_backend` in `config.json` — fts5, grep, chromadb, or hybrid). Results match how **`wiki_search`** / CLI search would rank the same text: keyword-heavy notes work well with **fts5**; broader or conceptual queries improve with **chromadb** / **hybrid** (optional `pip install chromadb`). See [mcp-and-kg.md](../references/mcp-and-kg.md) § Search backends.
 
 ## `memory.max_sessions`
 
