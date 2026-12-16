@@ -1,5 +1,23 @@
 /* global d3 */
 (async () => {
+  const MIN_ZOOM = 0.15;
+  const MAX_ZOOM = 5;
+  const SAMPLE_TITLE_MAX_CHARS = 42;
+  const FALLBACK_WIDTH_PX = 800;
+  const FALLBACK_HEIGHT_PX = 600;
+  const LINK_BASE_DISTANCE = 55;
+  const LINK_LEAF_SPREAD = 8;
+  const CHARGE_STRENGTH = -140;
+  const COLLISION_RADIUS = 22;
+  const REHEAT_ALPHA = 0.35;
+  const NODE_BASE_RADIUS = 6;
+  const NODE_MAX_GROWTH = 10;
+  const RADIUS_PER_LINK = 0.8;
+  const LABEL_OFFSET_X = 12;
+  const LABEL_OFFSET_Y = 4;
+  const LABEL_MAX_CHARS = 20;
+  const TOOLTIP_OFFSET_PX = 12;
+
   function el(tag, attrs, children) {
     const node = document.createElement(tag);
     if (attrs)
@@ -88,7 +106,7 @@
         label.appendChild(el("br"));
         label.appendChild(
           el("span", {
-            text: c.sample_title.slice(0, 42),
+            text: c.sample_title.slice(0, SAMPLE_TITLE_MAX_CHARS),
             style: "opacity:0.8",
           }),
         );
@@ -100,10 +118,10 @@
   const wrap = document.querySelector(".graph-pane");
   const svg = d3.select("#graph-svg");
   function w() {
-    return wrap.clientWidth || 800;
+    return wrap.clientWidth || FALLBACK_WIDTH_PX;
   }
   function h() {
-    return wrap.clientHeight || 600;
+    return wrap.clientHeight || FALLBACK_HEIGHT_PX;
   }
 
   const sim = d3
@@ -115,17 +133,19 @@
         .id((d) => d.id)
         .distance(
           (l) =>
-            55 + 8 / (1 + Math.min(l.source.degree || 0, l.target.degree || 0)),
+            LINK_BASE_DISTANCE +
+            LINK_LEAF_SPREAD /
+              (1 + Math.min(l.source.degree || 0, l.target.degree || 0)),
         ),
     )
-    .force("charge", d3.forceManyBody().strength(-140))
+    .force("charge", d3.forceManyBody().strength(CHARGE_STRENGTH))
     .force("center", d3.forceCenter(w() / 2, h() / 2))
-    .force("collision", d3.forceCollide().radius(22));
+    .force("collision", d3.forceCollide().radius(COLLISION_RADIUS));
 
   function resize() {
     svg.attr("viewBox", [0, 0, w(), h()]);
     sim.force("center", d3.forceCenter(w() / 2, h() / 2));
-    sim.alpha(0.35).restart();
+    sim.alpha(REHEAT_ALPHA).restart();
   }
   resize();
   window.addEventListener("resize", resize);
@@ -148,7 +168,7 @@
       d3
         .drag()
         .on("start", (ev, d) => {
-          if (!ev.active) sim.alphaTarget(0.35).restart();
+          if (!ev.active) sim.alphaTarget(REHEAT_ALPHA).restart();
           d.fx = d.x;
           d.fy = d.y;
         })
@@ -173,26 +193,31 @@
   node
     .append("circle")
     .attr("class", "node-circle")
-    .attr("r", (d) => 6 + Math.min(10, (d.degree || 0) * 0.8))
+    .attr(
+      "r",
+      (d) =>
+        NODE_BASE_RADIUS +
+        Math.min(NODE_MAX_GROWTH, (d.degree || 0) * RADIUS_PER_LINK),
+    )
     .attr("fill", nodeColor);
 
   node
     .append("text")
     .attr("class", "node-label")
-    .attr("dx", 12)
-    .attr("dy", 4)
+    .attr("dx", LABEL_OFFSET_X)
+    .attr("dy", LABEL_OFFSET_Y)
     .text(
       (d) =>
-        (d.title || d.id).slice(0, 20) +
-        ((d.title || d.id).length > 20 ? "…" : ""),
+        (d.title || d.id).slice(0, LABEL_MAX_CHARS) +
+        ((d.title || d.id).length > LABEL_MAX_CHARS ? "…" : ""),
     );
 
   const tooltip = document.getElementById("tooltip");
 
   function showTooltip(ev, d) {
     tooltip.classList.remove("hidden");
-    tooltip.style.left = `${ev.clientX + 12}px`;
-    tooltip.style.top = `${ev.clientY + 12}px`;
+    tooltip.style.left = `${ev.clientX + TOOLTIP_OFFSET_PX}px`;
+    tooltip.style.top = `${ev.clientY + TOOLTIP_OFFSET_PX}px`;
     const cl = mode === "knowledge" ? `cluster ${d.cluster}` : "links view";
     tooltip.textContent = "";
     tooltip.appendChild(el("strong", { text: d.title }));
@@ -257,7 +282,7 @@
   svg.call(
     d3
       .zoom()
-      .scaleExtent([0.15, 5])
+      .scaleExtent([MIN_ZOOM, MAX_ZOOM])
       .on("zoom", (ev) => {
         g.attr("transform", ev.transform);
       }),

@@ -11,6 +11,10 @@
   "formatter": { "indentStyle": "space", "indentWidth": 2 },
   "overrides": [
     {
+      "includes": ["**/*.test.ts"],
+      "linter": { "rules": { "style": { "noMagicNumbers": "off" } } }
+    },
+    {
       "includes": [
         "apps/web/src/components/ui/button-group.tsx",
         "apps/web/src/components/ui/input-group.tsx"
@@ -30,6 +34,7 @@
     "rules": {
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "error" },
+      "style": { "noMagicNumbers": "error" },
       "complexity": {
         "noExcessiveCognitiveComplexity": {
           "level": "error",

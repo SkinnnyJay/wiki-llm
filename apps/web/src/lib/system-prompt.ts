@@ -4,6 +4,8 @@ import { resolveVaultPath, vaultExistsAt } from "@/lib/vault-path";
 import type { WikiPreflight } from "@/lib/wiki-preflight";
 import { computeWikiPreflight } from "@/lib/wiki-preflight";
 
+const SKILL_NAME_PREVIEW_LIMIT = 36;
+
 /** Default: `apps/web/prompts/wiki-llm-chat-system.md` (the Next app working directory). */
 const DEFAULT_PROMPT_FILE = join(
   /* turbopackIgnore: true */ process.cwd(),
@@ -96,7 +98,7 @@ export function getRuntimeBoundariesMarkdown(
     pf.skills.status === "ready"
       ? [
           `- **wiki-llm plugin root:** \`${pf.skills.pluginRoot}\` (${pf.skills.names.length} skills under \`skills/\`)`,
-          `- **Skill names (follow these workflows):** ${pf.skills.names.slice(0, 36).join(", ")}${pf.skills.names.length > 36 ? ", …" : ""}`,
+          `- **Skill names (follow these workflows):** ${pf.skills.names.slice(0, SKILL_NAME_PREVIEW_LIMIT).join(", ")}${pf.skills.names.length > SKILL_NAME_PREVIEW_LIMIT ? ", …" : ""}`,
         ]
       : [
           "- **wiki-llm plugin / skills:** not resolved on the server — ask the user to set `LLM_WIKI_PLUGIN_ROOT` or run the desk from inside the wiki-llm repo checkout.",

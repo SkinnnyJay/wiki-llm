@@ -1,5 +1,11 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+const HTTP_STATUS = {
+  UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  SERVICE_UNAVAILABLE: 503,
+} as const;
+
 /**
  * Require `ACP_WEB_TOKEN` on Agent desk API routes.
  * Compare via SHA-256 digests + timingSafeEqual (fixed-length buffers).
@@ -16,7 +22,7 @@ export function requireWebToken(req: Request): Response | null {
   const expected = process.env.ACP_WEB_TOKEN?.trim() ?? "";
   if (!expected) {
     return jsonError(
-      503,
+      HTTP_STATUS.SERVICE_UNAVAILABLE,
       "ACP_WEB_TOKEN is not configured",
       "Set ACP_WEB_TOKEN in apps/web/.env.local (localhost-only Agent desk).",
     );
@@ -25,14 +31,18 @@ export function requireWebToken(req: Request): Response | null {
   const provided = extractProvidedToken(req);
   if (!provided) {
     return jsonError(
-      401,
+      HTTP_STATUS.UNAUTHORIZED,
       "Unauthorized",
       "Missing token. Send Authorization: Bearer <ACP_WEB_TOKEN> or X-ACP-Web-Token.",
     );
   }
 
   if (!tokensEqual(provided, expected)) {
-    return jsonError(401, "Unauthorized", "Invalid ACP_WEB_TOKEN.");
+    return jsonError(
+      HTTP_STATUS.UNAUTHORIZED,
+      "Unauthorized",
+      "Invalid ACP_WEB_TOKEN.",
+    );
   }
 
   return null;
@@ -47,7 +57,7 @@ export function requireLoopbackHost(req: Request): Response | null {
   const allowed = new Set(["localhost", "127.0.0.1", "::1"]);
   if (!host || !allowed.has(host)) {
     return jsonError(
-      403,
+      HTTP_STATUS.FORBIDDEN,
       "Forbidden",
       "Agent desk APIs only accept localhost Host (bind Next to 127.0.0.1).",
     );

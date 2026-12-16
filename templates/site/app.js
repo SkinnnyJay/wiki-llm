@@ -1,5 +1,35 @@
 /* global d3, marked, DOMPurify */
 (async () => {
+  const DOT_PX = { xs: 7, s: 8, m: 9, l: 10, xl: 11, xxl: 12 };
+  const LEDGER_DOT_SIZES_PX = [
+    DOT_PX.xxl,
+    DOT_PX.s,
+    DOT_PX.l,
+    DOT_PX.xs,
+    DOT_PX.xl,
+    DOT_PX.m,
+    DOT_PX.s,
+    DOT_PX.l,
+    DOT_PX.xs,
+    DOT_PX.xxl,
+  ];
+  const FALLBACK_WIDTH_PX = 800;
+  const FALLBACK_HEIGHT_PX = 600;
+  const LINK_DISTANCE = 55;
+  const CHARGE_STRENGTH = -100;
+  const COLLISION_PADDING = 3;
+  const NODE_BASE_RADIUS = 5;
+  const NODE_MAX_GROWTH = 11;
+  const RADIUS_PER_LINK = 0.8;
+  const REHEAT_ALPHA = 0.3;
+  const LABEL_GAP = 4;
+  const LABEL_OFFSET_Y = 3;
+  const LABEL_MAX_CHARS = 22;
+  const LABEL_TRUNCATED_CHARS = 20;
+  const MIN_ZOOM = 0.15;
+  const MAX_ZOOM = 5;
+  const FRONTMATTER_FENCE = "---";
+
   function applyAttr(node, key, value) {
     if (key === "text") node.textContent = value;
     else if (key === "cls") node.className = value;
@@ -218,10 +248,10 @@
   const graphPane = document.getElementById("graph-pane");
   const svg = d3.select("#graph-svg");
   function w() {
-    return graphPane.clientWidth || 800;
+    return graphPane.clientWidth || FALLBACK_WIDTH_PX;
   }
   function h() {
-    return graphPane.clientHeight || 600;
+    return graphPane.clientHeight || FALLBACK_HEIGHT_PX;
   }
   svg.attr("viewBox", [0, 0, w(), h()]);
 
@@ -234,17 +264,20 @@
       d3
         .forceLink(simLinks)
         .id((d) => d.id)
-        .distance(55),
+        .distance(LINK_DISTANCE),
     )
-    .force("charge", d3.forceManyBody().strength(-100))
+    .force("charge", d3.forceManyBody().strength(CHARGE_STRENGTH))
     .force("center", d3.forceCenter(w() / 2, h() / 2))
     .force(
       "collision",
-      d3.forceCollide().radius((d) => nodeR(d) + 3),
+      d3.forceCollide().radius((d) => nodeR(d) + COLLISION_PADDING),
     );
 
   function nodeR(d) {
-    return 5 + Math.min(11, (d.degree || 0) * 0.8);
+    return (
+      NODE_BASE_RADIUS +
+      Math.min(NODE_MAX_GROWTH, (d.degree || 0) * RADIUS_PER_LINK)
+    );
   }
 
   const linkSel = gRoot
@@ -263,7 +296,7 @@
       d3
         .drag()
         .on("start", (ev, d) => {
-          if (!ev.active) sim.alphaTarget(0.3).restart();
+          if (!ev.active) sim.alphaTarget(REHEAT_ALPHA).restart();
           d.fx = d.x;
           d.fy = d.y;
         })
@@ -293,9 +326,13 @@
   const lbls = nodeSel
     .append("text")
     .attr("class", "node-label")
-    .attr("dx", (d) => nodeR(d) + 4)
-    .attr("dy", 3)
-    .text((d) => (d.title.length > 22 ? `${d.title.slice(0, 20)}…` : d.title));
+    .attr("dx", (d) => nodeR(d) + LABEL_GAP)
+    .attr("dy", LABEL_OFFSET_Y)
+    .text((d) =>
+      d.title.length > LABEL_MAX_CHARS
+        ? `${d.title.slice(0, LABEL_TRUNCATED_CHARS)}…`
+        : d.title,
+    );
 
   sim.on("tick", () => {
     linkSel
@@ -309,7 +346,7 @@
   svg.call(
     d3
       .zoom()
-      .scaleExtent([0.15, 5])
+      .scaleExtent([MIN_ZOOM, MAX_ZOOM])
       .on("zoom", (ev) => {
         gRoot.attr("transform", ev.transform);
       }),
@@ -318,7 +355,7 @@
   window.addEventListener("resize", () => {
     svg.attr("viewBox", [0, 0, w(), h()]);
     sim.force("center", d3.forceCenter(w() / 2, h() / 2));
-    sim.alpha(0.3).restart();
+    sim.alpha(REHEAT_ALPHA).restart();
   });
 
   document.getElementById("graph-stats").textContent =
@@ -403,9 +440,10 @@
 
     /* Markdown body — only place we use sanitized HTML rendering */
     let md = d.markdown || "";
-    if (md.startsWith("---")) {
-      const fmEnd = md.indexOf("\n---", 3);
-      if (fmEnd !== -1) md = md.slice(fmEnd + 4).trimStart();
+    if (md.startsWith(FRONTMATTER_FENCE)) {
+      const fmEnd = md.indexOf("\n---", FRONTMATTER_FENCE.length);
+      if (fmEnd !== -1)
+        md = md.slice(fmEnd + FRONTMATTER_FENCE.length + 1).trimStart();
     }
     md = md.replace(/^#\s+.+\n+/, "");
     const dirty = marked.parse(md);
@@ -464,9 +502,8 @@
       ledgerEl.classList.add("empty");
       return;
     }
-    const dotSizes = [12, 8, 10, 7, 11, 9, 8, 10, 7, 12];
     entries.forEach((c, i) => {
-      const sz = dotSizes[i % dotSizes.length];
+      const sz = LEDGER_DOT_SIZES_PX[i % LEDGER_DOT_SIZES_PX.length];
       const dot = el("span", {
         cls: "ledger-dot",
         style: `width:${sz}px;height:${sz}px`,

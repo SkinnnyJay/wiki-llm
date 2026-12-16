@@ -8,6 +8,9 @@ import type {
   VaultSetupState,
 } from "@/types/desk";
 
+const MAX_ANCESTOR_DEPTH = 12;
+const SKILL_HEADER_LINES = 40;
+
 /** Max skill names sent to the browser; the sidebar only lists a handful. */
 const CLIENT_SKILL_NAME_LIMIT = 48;
 
@@ -69,7 +72,7 @@ export function resolvePluginRepoRoot(workspaceRoot: string): {
   seeds.add(process.cwd());
 
   for (const seed of seeds) {
-    for (const dir of walkAncestors(seed, 12)) {
+    for (const dir of walkAncestors(seed, MAX_ANCESTOR_DEPTH)) {
       if (isWikiLlmPluginRoot(dir)) {
         return { path: dir, resolvedFrom: "walk" };
       }
@@ -85,7 +88,7 @@ function readSkillName(skillDir: string, folderName: string): string {
   try {
     const head = readFileSync(skillFile, "utf8")
       .split("\n")
-      .slice(0, 40)
+      .slice(0, SKILL_HEADER_LINES)
       .join("\n");
     const m = /^name:\s*(.+)$/m.exec(head);
     const name = m?.[1]?.trim();

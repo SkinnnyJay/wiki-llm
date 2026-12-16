@@ -3,6 +3,14 @@ import { request as httpRequest } from "node:http";
 import { createServer } from "node:net";
 import { join } from "node:path";
 
+const SERVER_READY_TIMEOUT_MS = 30_000;
+const READY_POLL_MS = 200;
+const EXIT_TIMEOUT_MS = 5_000;
+const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+
 async function availablePort() {
   const server = createServer();
   await new Promise((resolve, reject) => {
@@ -55,15 +63,15 @@ child.stderr.on("data", (chunk) => {
 });
 
 async function waitForServer() {
-  const deadline = Date.now() + 30_000;
+  const deadline = Date.now() + SERVER_READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
     try {
       const response = await fetch(`${baseUrl}/api/config`);
-      if (response.status === 401) return;
+      if (response.status === HTTP_UNAUTHORIZED) return;
     } catch {
       // The server is still starting.
     }
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, READY_POLL_MS));
   }
   throw new Error(`Agent desk did not start within 30 seconds.\n${output}`);
 }
@@ -92,7 +100,7 @@ async function assertRejectedHost() {
     request.once("error", reject);
     request.end();
   });
-  if (response.statusCode !== 403) {
+  if (response.statusCode !== HTTP_FORBIDDEN) {
     throw new Error(
       `GET /api/config with a non-loopback Host: expected 403, got ${response.statusCode}`,
     );
@@ -108,7 +116,7 @@ async function stopServer() {
   child.kill("SIGTERM");
   const stopped = await Promise.race([
     closed,
-    new Promise((resolve) => setTimeout(() => resolve(false), 5_000)),
+    new Promise((resolve) => setTimeout(() => resolve(false), EXIT_TIMEOUT_MS)),
   ]);
   if (!stopped && child.exitCode === null) {
     const forcedClosed = new Promise((resolve) =>
@@ -121,11 +129,11 @@ async function stopServer() {
 
 try {
   await waitForServer();
-  await assertStatus("/api/config", undefined, 401);
+  await assertStatus("/api/config", undefined, HTTP_UNAUTHORIZED);
   await assertStatus(
     "/api/config",
     { headers: { Authorization: `Bearer ${token}` } },
-    200,
+    HTTP_OK,
   );
   await assertRejectedHost();
   await assertStatus(
@@ -138,7 +146,7 @@ try {
       },
       body: "{}",
     },
-    400,
+    HTTP_BAD_REQUEST,
   );
   await assertStatus(
     "/api/chat",
@@ -150,7 +158,7 @@ try {
       },
       body: "null",
     },
-    400,
+    HTTP_BAD_REQUEST,
   );
   await assertStatus(
     "/api/chat",
@@ -162,7 +170,7 @@ try {
       },
       body: JSON.stringify({ messages: [null] }),
     },
-    400,
+    HTTP_BAD_REQUEST,
   );
   await assertStatus(
     "/api/chat",
@@ -177,7 +185,7 @@ try {
         sessionName: 7,
       }),
     },
-    400,
+    HTTP_BAD_REQUEST,
   );
   await assertStatus(
     "/api/chat",
@@ -189,7 +197,7 @@ try {
       },
       body: "{",
     },
-    400,
+    HTTP_BAD_REQUEST,
   );
   console.log("Agent desk HTTP smoke: OK");
 } finally {

@@ -13,12 +13,14 @@ import {
 import { webAuthHeaders } from "@/lib/web-token-client";
 import type { DeskState } from "@/types/desk";
 
+const HEX_RADIX = 16;
+
 function randomSessionName() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return `thread-${crypto.randomUUID().slice(0, GENERATED_SESSION_ID_LENGTH)}`;
   }
   return `thread-${Math.random()
-    .toString(16)
+    .toString(HEX_RADIX)
     .slice(2, 2 + GENERATED_SESSION_ID_LENGTH)}`;
 }
 
