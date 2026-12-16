@@ -76,9 +76,9 @@ Reference files, read when the step needs them:
 
 ---
 
-## Step 3 — Post-process (always runs)
+## Step 3 — Post-process
 
-Regardless of which sub-skill ran:
+Runs after every sub-skill, with one exception. If **wiki-research-deep** returned `PENDING USER REVIEW`, do not write to `wiki/` yet: validate the raw files, show the user the draft path and the reason, and wait. Merge only after they approve.
 
 1. **Validate raw files** — `llm-wiki raw validate <path-under-raw>` for each new file
 2. **Merge into wiki** — invoke **wiki-ingest** and **wiki-maintainer**
@@ -97,6 +97,7 @@ Regardless of which sub-skill ran:
 ## Done looks like
 
 - Pre-flight **OK** (or user explicitly continued after **WARN**).
+- A draft pending user review is done when the user has its path and the reason, with nothing written to **`wiki/`**. Otherwise:
 - Sub-skill completed; **`llm-wiki raw validate`** run on new **`raw/`** files; **wiki-ingest** and **wiki-maintainer** applied; **`wiki/log.md`** has a dated **`research | …`** entry with modality, sources, pages touched, and open questions.
 - Optional: vault git snapshots with phase tags when **`git.enabled`**.
 

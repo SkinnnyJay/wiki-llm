@@ -161,7 +161,7 @@ Before promoting to `wiki/`, verify:
 
 If any check fails, fix the draft before proceeding. If uncertain about a claim, mark it `[UNVERIFIED]` and note the gap.
 
-Leave the draft in `outputs/`, skip Step 6, and ask the caller to have the user review it if:
+Leave the draft in `outputs/`, skip Step 6, and return `PENDING USER REVIEW` with the reason if:
 - The synthesis involves contested claims.
 - The scope expanded significantly beyond the original question.
 - Sources strongly contradict each other without a clear resolution.
@@ -188,7 +188,7 @@ After the review gate passes:
 
 ## Step 7 — Return to orchestrator
 
-Return to **wiki-research** with the `raw/` paths, the draft path, the pages promoted and any open questions. Its post-process step runs `wiki-ingest` and `wiki-maintainer`, so do not call them here.
+Return to **wiki-research** with the review status (`PASSED` or `PENDING USER REVIEW`), the `raw/` paths, the draft path, the pages promoted and any open questions. Its post-process step runs `wiki-ingest` and `wiki-maintainer` (held until the user has reviewed a pending draft), so do not call them here.
 
 ---
 
