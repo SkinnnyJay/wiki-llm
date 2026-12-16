@@ -131,34 +131,26 @@ def validate_public_http_url(url: str, *, context: str = "URL") -> str:
     return url
 
 
+def _is_non_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or getattr(ip, "is_reserved", False)
+    )
+
+
 def _is_blocked_ssrf_ip(ip_str: str) -> bool:
     try:
         ip = ipaddress.ip_address(ip_str)
     except ValueError:
         return True
     if ip.version == IPV4:
-        if (
-            ip.is_private
-            or ip.is_loopback
-            or ip.is_link_local
-            or ip.is_multicast
-            or getattr(ip, "is_reserved", False)
-            or ip == ipaddress.IPv4Address("0.0.0.0")
-        ):
+        if _is_non_public_ip(ip) or ip == ipaddress.IPv4Address("0.0.0.0"):
             return True
-        if ip_str == "169.254.169.254":
-            return True
-    else:
-        if (
-            ip.is_private
-            or ip.is_loopback
-            or ip.is_link_local
-            or ip.is_multicast
-            or getattr(ip, "is_reserved", False)
-            or getattr(ip, "is_unspecified", False)
-        ):
-            return True
-    return False
+        return ip_str == "169.254.169.254"
+    return _is_non_public_ip(ip) or getattr(ip, "is_unspecified", False)
 
 
 def validate_https_api_host(

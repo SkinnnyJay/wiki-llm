@@ -63,7 +63,7 @@ def parse_wiki_frontmatter(text: str) -> tuple[dict[str, Any], str]:
         v = v.strip()
         if not k:
             continue
-        if v == "" or v == "|" or v == ">":
+        if v in {"", "|", ">"}:
             key = k
             list_acc = []
             continue
