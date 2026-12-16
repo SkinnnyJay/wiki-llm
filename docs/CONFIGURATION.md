@@ -129,8 +129,8 @@ Vault Git is separate from your project's repository.
 | `auto_update_on_ingest` | `true` | Rebuild after `ingest` |
 | `entity_detection`, `fact_check_on_add` | `true` | Detect entities; check new facts against existing ones |
 | `aliases` | `{}` | Spelling to canonical name, for example `{"OAuth2": "OAuth"}` |
-| `allowed_predicates` | `[]` | If non-empty, `kg add` rejects other predicates |
-| `ontology_strict` | `false` | Also drop the built-in predicates from the allowlist |
+| `allowed_predicates` | `[]` | If non-empty, `kg add` rejects other predicates, except the built-in ones (see `ontology_strict`) |
+| `ontology_strict` | `false` | Stop allowing built-in predicates such as `is_a` and `uses`. The structural `mentions`, `links_to` and `tagged` are always allowed |
 
 ## `compile`
 

@@ -50,7 +50,7 @@ The `.venv-marker` and `.venv-mineru` environments live in the root of the plugi
 ```bash
 python3 -m venv .venv-mineru
 .venv-mineru/bin/pip install uv
-.venv-mineru/bin/uv pip install 'mineru[all]'
+.venv-mineru/bin/uv pip install --python .venv-mineru/bin/python 'mineru[all]'
 ```
 
 MinerU is a separate AGPL-3.0 program that you install yourself. If you ship a product that includes it, check what that licence requires.

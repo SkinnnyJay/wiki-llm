@@ -16,7 +16,7 @@ Backends:
 Install:
   python3 -m venv .venv-mineru
   .venv-mineru/bin/pip install uv
-  .venv-mineru/bin/uv pip install "mineru[all]"
+  .venv-mineru/bin/uv pip install --python .venv-mineru/bin/python "mineru[all]"
 
 Note: first run downloads model weights (~2-4GB depending on backend).
 See: https://github.com/opendatalab/MinerU
@@ -45,7 +45,7 @@ MINERU_ENGINE = VenvEngine(
     install_hint=(
         "  python3 -m venv .venv-mineru\n"
         "  .venv-mineru/bin/pip install uv\n"
-        "  .venv-mineru/bin/uv pip install 'mineru[all]'\n"
+        "  .venv-mineru/bin/uv pip install --python .venv-mineru/bin/python 'mineru[all]'\n"
         "Note: first run downloads ~2-4GB of model weights.\n"
         "See: https://github.com/opendatalab/MinerU"
     ),
@@ -108,7 +108,7 @@ class PdfMineruAdapter(Adapter):
 
     META: ClassVar[AdapterMeta] = AdapterMeta(
         setup_hint=(
-            "python3 -m venv .venv-mineru && .venv-mineru/bin/uv pip install 'mineru[all]'"
+            "python3 -m venv .venv-mineru && .venv-mineru/bin/pip install uv && .venv-mineru/bin/uv pip install --python .venv-mineru/bin/python 'mineru[all]'"
         ),
         requires=("mineru[all] (isolated .venv-mineru)",),
         notes=(
