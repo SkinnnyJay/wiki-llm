@@ -19,6 +19,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from _worker_protocol import (
     BACKEND_FLAG,
     DEFAULT_MINERU_BACKEND,
