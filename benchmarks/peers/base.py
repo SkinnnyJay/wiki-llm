@@ -67,6 +67,19 @@ class PeerQueryResult:
     roundtrip_ok: bool | None = None
 
 
+@dataclass
+class PeerQuery:
+    """The keywords ``ingest_and_query`` receives: one LME question and its haystack."""
+
+    sessions: list[list[dict[str, Any]]]
+    session_ids: list[str]
+    dates: list[str]
+    question: str
+    n_fetch: int
+    run_idx: int
+    run_cache: Any
+
+
 @runtime_checkable
 class PeerAdapter(Protocol):
     """Ingest LME haystack text and answer with ranked session ids."""
@@ -79,21 +92,12 @@ class PeerAdapter(Protocol):
 
     def capabilities(self) -> PeerCapabilities: ...
 
-    def ingest_and_query(
-        self,
-        *,
-        sessions: list[list[dict[str, Any]]],
-        session_ids: list[str],
-        dates: list[str],
-        question: str,
-        n_fetch: int,
-        run_idx: int,
-        run_cache: Any,
-    ) -> PeerQueryResult:
+    def ingest_and_query(self, **query: Any) -> PeerQueryResult:
         """
         Index the haystack for one LME question, then search.
 
-        Returns the haystack_session_ids in best-first order (may be truncated),
-        plus any per-question signal the rubric needs.
+        Takes the fields of :class:`PeerQuery` as keywords. Returns the
+        haystack_session_ids in best-first order (may be truncated), plus any
+        per-question signal the rubric needs.
         """
         ...

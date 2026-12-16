@@ -8,7 +8,7 @@ import shlex
 import subprocess
 from typing import Any, cast
 
-from benchmarks.peers.base import PeerCapabilities, PeerHealth, PeerQueryResult
+from benchmarks.peers.base import PeerCapabilities, PeerHealth, PeerQuery, PeerQueryResult
 
 EXTERNAL_PEER_TIMEOUT_SECONDS = 600
 
@@ -45,25 +45,16 @@ class ExternalCmdPeerAdapter:
             verbatim_ingest=False,
         )
 
-    def ingest_and_query(
-        self,
-        *,
-        sessions: list[list[dict[str, Any]]],
-        session_ids: list[str],
-        dates: list[str],
-        question: str,
-        n_fetch: int,
-        run_idx: int,
-        run_cache: object,
-    ) -> PeerQueryResult:
+    def ingest_and_query(self, **query: Any) -> PeerQueryResult:
+        haystack = PeerQuery(**query)
         cmd = os.environ.get(self._env_var, "").strip()
         payload = {
-            "sessions": sessions,
-            "session_ids": session_ids,
-            "dates": dates,
-            "question": question,
-            "n_fetch": n_fetch,
-            "run_idx": run_idx,
+            "sessions": haystack.sessions,
+            "session_ids": haystack.session_ids,
+            "dates": haystack.dates,
+            "question": haystack.question,
+            "n_fetch": haystack.n_fetch,
+            "run_idx": haystack.run_idx,
         }
         try:
             command = shlex.split(cmd)
@@ -109,15 +100,6 @@ class UnavailablePeerAdapter:
     def capabilities(self) -> PeerCapabilities:
         return PeerCapabilities(peer_id=self.peer_id, display_name=self.peer_id)
 
-    def ingest_and_query(
-        self,
-        *,
-        sessions: list[list[dict[str, Any]]],
-        session_ids: list[str],
-        dates: list[str],
-        question: str,
-        n_fetch: int,
-        run_idx: int,
-        run_cache: object,
-    ) -> PeerQueryResult:
+    def ingest_and_query(self, **query: Any) -> PeerQueryResult:
+        PeerQuery(**query)
         raise RuntimeError(self._reason)

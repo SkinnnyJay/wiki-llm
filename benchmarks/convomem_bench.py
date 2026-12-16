@@ -3,16 +3,55 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
-_REPO = Path(__file__).resolve().parent.parent
-_SCRIPTS = _REPO / "scripts"
-if str(_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS))
-if str(_REPO) not in sys.path:
-    sys.path.insert(0, str(_REPO))
+from benchmarks.keys import (
+    BACKEND,
+    BENCHMARK,
+    COMPRESS_METHOD,
+    ENCODING,
+    FTS5_BACKEND,
+    HAYSTACK_SESSIONS,
+    MESSAGE,
+    RAW_COMPRESSOR,
+    SEARCH,
+    STATUS,
+    STATUS_ERROR,
+    SUITE,
+    SUITE_CONVOMEM,
+    SUMMARY,
+)
+
+
+def _unscored(status: str, message: str) -> dict[str, Any]:
+    return {SUMMARY: {SUITE: SUITE_CONVOMEM, STATUS: status, MESSAGE: message}}
+
+
+def _pending() -> dict[str, Any]:
+    return {
+        SUMMARY: {
+            SUITE: SUITE_CONVOMEM,
+            STATUS: "pending",
+            "questions": 0,
+            MESSAGE: (
+                "Pass --data /path/to/lme-shaped.json (array of haystack+question rows). "
+                "See benchmarks/README.md for ConvoMem dataset pointers."
+            ),
+        },
+    }
+
+
+def _shape_error(raw: Any) -> str | None:
+    if not isinstance(raw, list) or not raw:
+        return "Expected a non-empty JSON array"
+    first = raw[0]
+    if not isinstance(first, dict) or HAYSTACK_SESSIONS not in first:
+        return (
+            "Each item must include haystack_sessions, haystack_session_ids, "
+            "haystack_dates, question, answer_session_ids"
+        )
+    return None
 
 
 def run_convomem(
@@ -33,59 +72,23 @@ def run_convomem(
     from benchmarks.lme_bench import complete_lme_derived_suite, run_lme
 
     if data_path is None or not data_path.is_file():
-        return {
-            "summary": {
-                "suite": "convomem",
-                "status": "pending",
-                "questions": 0,
-                "message": (
-                    "Pass --data /path/to/lme-shaped.json (array of haystack+question rows). "
-                    "See benchmarks/README.md for ConvoMem dataset pointers."
-                ),
-            },
-        }
+        return _pending()
 
     try:
-        with data_path.open(encoding="utf-8") as f:
+        with data_path.open(encoding=ENCODING) as f:
             raw = json.load(f)
     except Exception as e:
-        return {
-            "summary": {
-                "suite": "convomem",
-                "status": "error",
-                "message": str(e),
-            },
-        }
+        return _unscored(STATUS_ERROR, str(e))
 
-    if not isinstance(raw, list) or not raw:
-        return {
-            "summary": {
-                "suite": "convomem",
-                "status": "error",
-                "message": "Expected a non-empty JSON array",
-            },
-        }
+    problem = _shape_error(raw)
+    if problem:
+        return _unscored(STATUS_ERROR, problem)
 
-    first = raw[0]
-    if not isinstance(first, dict) or "haystack_sessions" not in first:
-        return {
-            "summary": {
-                "suite": "convomem",
-                "status": "error",
-                "message": (
-                    "Each item must include haystack_sessions, haystack_session_ids, "
-                    "haystack_dates, question, answer_session_ids"
-                ),
-            },
-        }
+    entries = raw[:limit] if limit > 0 else raw
 
-    entries = raw
-    if limit > 0:
-        entries = entries[:limit]
-
-    bcfg = cfg.get("benchmark") or {}
-    backend = (bcfg.get("search") or {}).get("backend", "fts5")
-    comp = bcfg.get("compress_method", "raw")
+    bcfg = cfg.get(BENCHMARK) or {}
+    backend = (bcfg.get(SEARCH) or {}).get(BACKEND, FTS5_BACKEND)
+    comp = bcfg.get(COMPRESS_METHOD, RAW_COMPRESSOR)
 
     result = run_lme(
         entries,
@@ -100,7 +103,7 @@ def run_convomem(
         vault,
         cfg,
         result,
-        suite="convomem",
+        suite=SUITE_CONVOMEM,
         backend=backend,
         compressor=comp,
         entry_count=len(entries),
