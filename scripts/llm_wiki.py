@@ -17,16 +17,13 @@ from cli.parser import build_parser
 from lib.env_loader import load_plugin_dotenv
 from lib.paths import plugin_root
 from lib.version import __version__
+from script_common import MAIN_MODULE, TRUTHY_VALUES
 
 __all__ = ["__version__", "build_parser", "cmd_raw_validate", "main"]
 
 
 def main() -> int:
-    if str(os.environ.get("LLM_WIKI_SKIP_DOTENV", "")).lower() not in (
-        "1",
-        "true",
-        "yes",
-    ):
+    if str(os.environ.get("LLM_WIKI_SKIP_DOTENV", "")).lower() not in TRUTHY_VALUES:
         load_plugin_dotenv(plugin_root())
     parser = build_parser()
     args = parser.parse_args()
@@ -36,5 +33,5 @@ def main() -> int:
     return args.func(args)
 
 
-if __name__ == "__main__":
+if __name__ == MAIN_MODULE:
     raise SystemExit(main())

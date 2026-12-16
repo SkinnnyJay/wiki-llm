@@ -15,10 +15,8 @@ Tool handlers live under :mod:`mcp.tools_read`, :mod:`mcp.tools_kg`, and
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
@@ -74,14 +72,39 @@ from mcp.tools_write import (  # noqa: F401 - public compatibility aliases
     tool_wiki_ingest,
     tool_wiki_reindex,
 )
+from mcp_protocol.arguments import (
+    _prepare_tool_arguments as _prepare_tool_arguments,
+)
+from mcp_protocol.envelopes import (
+    METHOD_NOT_FOUND,
+    SERVER_ERROR,
+    error_response,
+    result_response,
+)
+from mcp_protocol.logs import _mcp_log_extra, _mcp_log_line, logger
+from mcp_protocol.stdio import serve_stdio
+from mcp_protocol.tool_call import (
+    TOOLS_CALL,
+    call_tool,
+)
+from mcp_protocol.tool_call import (
+    _maybe_truncate_json_text as _maybe_truncate_json_text,
+)
+from mcp_protocol.tool_call import (
+    _sanitize_tool_error_message as _sanitize_tool_error_message,
+)
+from script_common import (
+    DESCRIPTION_KEY,
+    MAIN_MODULE,
+    PLUGIN_NAME,
+    VAULT_FLAG,
+)
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(levelname)s [llm-wiki-mcp] %(message)s",
     stream=sys.stderr,
 )
-logger = logging.getLogger("llm_wiki_mcp")
-
 MCP_PROTOCOL_VERSION = "2025-11-25"
 MCP_LEGACY_PROTOCOL_VERSION = "2024-11-05"
 MCP_SUPPORTED_PROTOCOL_VERSIONS = frozenset({MCP_PROTOCOL_VERSION, MCP_LEGACY_PROTOCOL_VERSION})
@@ -90,35 +113,9 @@ MCP_SUPPORTED_PROTOCOL_VERSIONS = frozenset({MCP_PROTOCOL_VERSION, MCP_LEGACY_PR
 _MAX_JSON_RPC_LINE_BYTES = 32 * 1024 * 1024
 
 
-def _mcp_log_extra(
-    *,
-    request_id: str | int | float | None = None,
-    method: str | None = None,
-    tool: str | None = None,
-    cancelled_request_id: str | int | float | None = None,
-) -> dict[str, str | int | float]:
-    """Keyword fields merged into LogRecord (for aggregators); keys avoid LogRecord builtins."""
-    d: dict[str, str | int | float] = {}
-    if request_id is not None:
-        d["mcp_request_id"] = request_id
-    if method:
-        d["mcp_method"] = method
-    if tool:
-        d["mcp_tool"] = tool
-    if cancelled_request_id is not None:
-        d["mcp_cancelled_request_id"] = cancelled_request_id
-    return d
-
-
-def _mcp_log_line(msg: str, **fields: object) -> str:
-    """Human-readable suffix with key=value pairs for stderr (works without custom formatters)."""
-    tail = " ".join(f"{k}={v!r}" for k, v in fields.items() if v is not None)
-    return f"{msg} | {tail}" if tail else msg
-
-
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="llm-wiki MCP server")
-    p.add_argument("--vault", metavar="PATH", help="Override vault path")
+    p.add_argument(VAULT_FLAG, metavar="PATH", help="Override vault path")
     args, _ = p.parse_known_args()
     return args
 
@@ -176,64 +173,6 @@ def get_active_tools() -> dict[str, dict[str, Any]]:
     return build_active_tools(_ctx._cfg, TOOLS)
 
 
-def _sanitize_tool_error_message(_exc: BaseException) -> str:
-    return "Tool error — see server logs for details."
-
-
-def _prepare_tool_arguments(
-    tool_name: str, raw_args: dict[str, Any], schema: dict[str, Any]
-) -> tuple[dict[str, Any], str | None]:
-    """
-    Filter to declared properties, coerce integers, validate required.
-    Returns (args, error_message).
-    """
-    props = schema.get("properties") or {}
-    filtered: dict[str, Any] = {}
-    for k, v in raw_args.items():
-        if k not in props:
-            continue
-        filtered[k] = v
-    for key, value in list(filtered.items()):
-        declared = props.get(key, {}).get("type")
-        if declared == "boolean":
-            if isinstance(value, bool):
-                continue
-            if isinstance(value, str):
-                v = value.strip().lower()
-                if v in ("true", "1", "yes"):
-                    filtered[key] = True
-                elif v in ("false", "0", "no"):
-                    filtered[key] = False
-                else:
-                    return filtered, f"Invalid boolean for {key}: {value!r}"
-            elif isinstance(value, (int, float)) and not isinstance(value, bool):
-                filtered[key] = bool(value)
-            else:
-                return filtered, f"Invalid boolean for {key}: {value!r}"
-        elif declared == "integer" and not isinstance(value, bool) and not isinstance(value, int):
-            try:
-                filtered[key] = int(value)
-            except (ValueError, TypeError):
-                return filtered, f"Invalid integer for {key}: {value!r}"
-    for req in schema.get("required") or []:
-        if req not in filtered:
-            return filtered, f"Missing required argument: {req}"
-    for prop, spec in (schema.get("properties") or {}).items():
-        allowed = spec.get("enum") if isinstance(spec, dict) else None
-        if not allowed or prop not in filtered:
-            continue
-        value = str(filtered[prop]).lower()
-        if value not in allowed:
-            return filtered, f"Invalid {prop}: {value!r} (use {'|'.join(allowed)})"
-    return filtered, None
-
-
-def _maybe_truncate_json_text(text: str, max_chars: int) -> str:
-    if max_chars <= 0 or len(text) <= max_chars:
-        return text
-    return text[:max_chars] + "\n... [truncated by mcp.max_response_chars]"
-
-
 def _negotiated_protocol_version(params: object) -> str:
     """Use the client's supported legacy revision when it explicitly requests it."""
     if isinstance(params, dict) and params.get("protocolVersion") == MCP_LEGACY_PROTOCOL_VERSION:
@@ -243,128 +182,58 @@ def _negotiated_protocol_version(params: object) -> str:
 
 def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
     if not initialize():
-        return {
-            "jsonrpc": "2.0",
-            "id": request.get("id"),
-            "error": {"code": -32000, "message": MCP_DISABLED_MESSAGE},
-        }
+        return error_response(request.get("id"), SERVER_ERROR, MCP_DISABLED_MESSAGE)
     method = request.get("method", "")
     params = request.get("params", {})
     req_id = request.get("id")
 
-    if method == "initialize":
-        return {
-            "jsonrpc": "2.0",
-            "id": req_id,
-            "result": {
-                "protocolVersion": _negotiated_protocol_version(params),
-                "capabilities": {"tools": {}},
-                "serverInfo": {"name": "llm-wiki", "version": __version__},
-            },
-        }
-
     if method == "notifications/initialized":
         return None
-
     if method == "notifications/cancelled":
-        rid = reason = None
-        if isinstance(params, dict):
-            rid = params.get("requestId")
-            reason = params.get("reason")
-        logger.info(
-            _mcp_log_line("mcp notifications/cancelled", requestId=rid, reason=reason),
-            extra=_mcp_log_extra(cancelled_request_id=rid, method="notifications/cancelled"),
-        )
+        _log_cancelled(params)
         return None
+    if method == TOOLS_CALL:
+        return call_tool(req_id, params, get_active_tools())
+    return _describe(method, params, req_id)
 
+
+def _log_cancelled(params: object) -> None:
+    rid = reason = None
+    if isinstance(params, dict):
+        rid = params.get("requestId")
+        reason = params.get("reason")
+    logger.info(
+        _mcp_log_line("mcp notifications/cancelled", requestId=rid, reason=reason),
+        extra=_mcp_log_extra(cancelled_request_id=rid, method="notifications/cancelled"),
+    )
+
+
+def _describe(method: object, params: object, req_id: Any) -> dict[str, Any]:
+    """The handshake and tool listing methods; anything else is unknown."""
+    if method == "initialize":
+        return result_response(
+            req_id,
+            {
+                "protocolVersion": _negotiated_protocol_version(params),
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": PLUGIN_NAME, "version": __version__},
+            },
+        )
     if method == "tools/list":
-        active = get_active_tools()
         tool_list = [
             {
                 "name": name,
-                "description": t["description"],
+                "description": t[DESCRIPTION_KEY],
                 "inputSchema": t["input_schema"],
             }
-            for name, t in active.items()
+            for name, t in get_active_tools().items()
         ]
-        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": tool_list}}
-
-    if method == "tools/call":
-        tool_name = params.get("name")
-        raw_args = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
-        active = get_active_tools()
-        if tool_name not in active:
-            logger.info(
-                _mcp_log_line("mcp tools/call unknown tool", tool=tool_name),
-                extra=_mcp_log_extra(request_id=req_id, method="tools/call", tool=str(tool_name)),
-            )
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "error": {
-                    "code": -32601,
-                    "message": f"Unknown or disabled tool: {tool_name}",
-                },
-            }
-        schema = active[tool_name]["input_schema"]
-        tool_args, prep_err = _prepare_tool_arguments(tool_name, raw_args, schema)
-        if prep_err:
-            logger.info(
-                _mcp_log_line("mcp tools/call invalid params", tool=tool_name, detail=prep_err),
-                extra=_mcp_log_extra(request_id=req_id, method="tools/call", tool=str(tool_name)),
-            )
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "error": {"code": -32602, "message": prep_err},
-            }
-
-        _t0 = time.monotonic()
-        try:
-            result = active[tool_name]["handler"](**tool_args)
-            _elapsed = round((time.monotonic() - _t0) * 1000, 1)
-            metrics = _ctx.get_metrics()
-            if metrics is not None:
-                metrics.record("mcp.tool_call", _elapsed, meta={"tool": tool_name}, tags=["mcp"])
-            text = json.dumps(result, indent=2, default=str)
-            try:
-                max_c = int(_ctx.mcp_cfg().get("max_response_chars") or 0)
-            except (TypeError, ValueError):
-                max_c = 0
-            text = _maybe_truncate_json_text(text, max_c)
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {"content": [{"type": "text", "text": text}]},
-            }
-        except Exception as e:
-            logger.exception(
-                _mcp_log_line("mcp tool error", tool=tool_name, request_id=req_id),
-                extra=_mcp_log_extra(request_id=req_id, method="tools/call", tool=str(tool_name)),
-            )
-            metrics = _ctx.get_metrics()
-            if metrics is not None:
-                metrics.record(
-                    "mcp.tool_error",
-                    1,
-                    meta={"tool": tool_name, "error": str(e)[:200]},
-                    tags=["mcp", "error"],
-                )
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "error": {"code": -32000, "message": _sanitize_tool_error_message(e)},
-            }
-
+        return result_response(req_id, {"tools": tool_list})
     logger.info(
         _mcp_log_line("mcp unknown method", method=method, request_id=req_id),
         extra=_mcp_log_extra(request_id=req_id, method=str(method)),
     )
-    return {
-        "jsonrpc": "2.0",
-        "id": req_id,
-        "error": {"code": -32601, "message": f"Unknown method: {method}"},
-    }
+    return error_response(req_id, METHOD_NOT_FOUND, f"Unknown method: {method}")
 
 
 def main() -> None:
@@ -373,43 +242,8 @@ def main() -> None:
         raise SystemExit(1)
     vault = _require_vault()
     logger.info("llm-wiki MCP server starting (vault: %s)...", vault)
-    while True:
-        request: dict[str, Any] | None = None
-        try:
-            line = sys.stdin.readline()
-            if not line:
-                break
-            if len(line) > _MAX_JSON_RPC_LINE_BYTES:
-                logger.error(
-                    _mcp_log_line(
-                        "mcp stdin line too large",
-                        max_bytes=_MAX_JSON_RPC_LINE_BYTES,
-                        line_bytes=len(line),
-                    ),
-                    extra=_mcp_log_extra(),
-                )
-                continue
-            line = line.strip()
-            if not line:
-                continue
-            parsed = json.loads(line)
-            if not isinstance(parsed, dict):
-                continue
-            request = parsed
-            response = handle_request(request)
-            if response is not None:
-                sys.stdout.write(json.dumps(response) + "\n")
-                sys.stdout.flush()
-        except KeyboardInterrupt:
-            break
-        except json.JSONDecodeError as e:
-            logger.error("Invalid JSON: %s", e)
-        except Exception:
-            logger.exception(
-                _mcp_log_line("mcp request failed", request_id=(request or {}).get("id")),
-                extra=_mcp_log_extra(request_id=(request or {}).get("id")),
-            )
+    serve_stdio(handle_request, _MAX_JSON_RPC_LINE_BYTES)
 
 
-if __name__ == "__main__":
+if __name__ == MAIN_MODULE:
     main()
