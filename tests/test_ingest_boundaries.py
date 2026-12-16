@@ -86,3 +86,34 @@ def test_playwright_subresources_only_follow_same_origin_redirects(
 
     assert route.sent == sent
     assert route.outcome == outcome
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "http://127.0.0.1\\@8.8.8.8/",
+        "http://user@8.8.8.8/",
+        "http://0177.0.0.1/",
+        "http://127.1/",
+        "http://2130706433/",
+        "http://0x7f.0.0.1/",
+        "http://%31%32%37.0.0.1/",
+        "http://\uff11\uff12\uff17.0.0.1/",
+    ],
+)
+def test_playwright_refuses_redirects_that_two_url_parsers_could_read_differently(location: str) -> None:
+    start = "http://8.8.8.8/"
+    route = _Route(start, {start: location}, navigation=True)
+
+    web_playwright._RequestGuard().handle(route)
+
+    assert route.sent == [start]
+    assert route.outcome == "aborted"
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://example.com/a?b=c@d", "http://8.8.8.8:8080/x", "http://[2606:4700::1111]/", "https://a-b.example.co.uk."],
+)
+def test_playwright_accepts_ordinary_urls(url: str) -> None:
+    assert web_playwright._is_unambiguous(url)

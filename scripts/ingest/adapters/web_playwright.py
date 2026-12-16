@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sys
 from argparse import ArgumentParser
 from pathlib import Path
@@ -26,7 +27,33 @@ def _playwright_import_ok() -> bool:
     return True
 
 
+_DOTTED_QUAD = re.compile(r"(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)")
+
+
+def _is_unambiguous(url: str) -> bool:
+    """True when Python and Playwright's WHATWG parser must read the same host.
+
+    The address check parses with ``urlparse`` but Playwright parses again, so
+    backslashes, credentials, encoded hosts and short or octal IPv4 forms are refused.
+    """
+    if not url.isascii() or "\\" in url or any(c <= " " or c == "\x7f" for c in url):
+        return False
+    match = re.match(r"(?i)https?://(\[[0-9a-f:.]+\]|[a-z0-9._-]+)(?::\d{0,5})?(?=[/?#]|$)", url)
+    if match is None:
+        return False
+    host = match.group(1)
+    if host.startswith("["):
+        return True
+    last = host.rstrip(".").rsplit(".", 1)[-1].lower()
+    if last.isdigit() or last.startswith("0x"):
+        return _DOTTED_QUAD.fullmatch(host) is not None
+    return True
+
+
 def _is_allowed(url: str) -> bool:
+    if not _is_unambiguous(url):
+        print(f"playwright: blocked request: ambiguous URL {url!r}", file=sys.stderr)
+        return False
     try:
         validate_public_http_url(url, context="ingest playwright")
     except SystemExit as exc:
