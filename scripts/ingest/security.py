@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ingest.constants import TEXT_ENCODING, UNKNOWN
+
 LARGE_TEXT_CHARS = 50000
 MAX_CODE_FENCES = 40
 
@@ -47,10 +49,10 @@ def scan_text(text: str) -> ScanResult:
     if signals:
         return ScanResult("suspected", signals)
     if len(text) > LARGE_TEXT_CHARS and text.count("```") > MAX_CODE_FENCES:
-        return ScanResult("unknown", ["high_fence_density"])
+        return ScanResult(UNKNOWN, ["high_fence_density"])
     return ScanResult("low_risk", [])
 
 
 def write_sidecar(md_path: Path, result: ScanResult) -> None:
     p = md_path.with_suffix(md_path.suffix + ".security.json")
-    p.write_text(json.dumps(result.to_dict(), indent=2) + "\n", encoding="utf-8")
+    p.write_text(json.dumps(result.to_dict(), indent=2) + "\n", encoding=TEXT_ENCODING)

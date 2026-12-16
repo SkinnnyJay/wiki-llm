@@ -19,78 +19,104 @@ import sys
 import tempfile
 from pathlib import Path
 
+from _worker_protocol import (
+    BACKEND_FLAG,
+    DEFAULT_MINERU_BACKEND,
+    LANG_FLAG,
+    MAX_PAGES_FLAG,
+    MINERU_BACKENDS,
+    OUT_FLAG,
+    TEXT_ENCODING,
+    emit_markdown,
+    report_pages,
+)
 
-def main() -> int:
+PAGE_BREAK = "\n\n---\n\n"
+
+
+def _arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="_mineru_subprocess")
     p.add_argument("pdf_path", type=Path)
-    p.add_argument("--out", type=Path, default=None, help="Write final markdown here")
+    p.add_argument(OUT_FLAG, type=Path, default=None, help="Write final markdown here")
     p.add_argument(
-        "--max-pages",
+        MAX_PAGES_FLAG,
         type=int,
         default=None,
         help="Process at most N pages (0-indexed end page)",
     )
     p.add_argument(
-        "--backend",
-        default="pipeline",
-        choices=["pipeline", "vlm", "hybrid"],
+        BACKEND_FLAG,
+        default=DEFAULT_MINERU_BACKEND,
+        choices=list(MINERU_BACKENDS),
         help="MinerU inference backend (default: pipeline — pure CPU compatible)",
     )
     p.add_argument(
-        "--lang",
+        LANG_FLAG,
         default=None,
         help="OCR language hint (e.g. 'en', 'ch'). Leave unset for auto.",
     )
-    args = p.parse_args()
+    return p
+
+
+def _mineru_command(args: argparse.Namespace, tmpdir: str) -> list[str]:
+    command = [
+        sys.executable,
+        "-m",
+        "mineru.cli.main",
+        "-p",
+        str(args.pdf_path),
+        "-o",
+        tmpdir,
+        "-b",
+        args.backend,
+    ]
+    if args.max_pages is not None:
+        command += ["--end-page", str(args.max_pages - 1)]
+    if args.lang:
+        command += [LANG_FLAG, args.lang]
+    return command
+
+
+def _run_mineru(args: argparse.Namespace, tmpdir: str) -> None:
+    command = _mineru_command(args, tmpdir)
+
+    import subprocess
+
+    print(
+        f"  MinerU: converting {args.pdf_path.name} (backend={args.backend})…",
+        file=sys.stderr,
+        flush=True,
+    )
+    result = subprocess.run(command, capture_output=False, text=True)
+    if result.returncode != 0:
+        print(f"  MinerU CLI failed (exit {result.returncode})", file=sys.stderr)
+        sys.exit(result.returncode)
+
+
+def _largest_markdown(tmpdir: str) -> str:
+    """Text of the biggest markdown file MinerU produced, ignoring underscore-prefixed ones."""
+    md_files = glob.glob(os.path.join(tmpdir, "**", "*.md"), recursive=True)
+    md_files = [f for f in md_files if not os.path.basename(f).startswith("_")]
+    if not md_files:
+        print("  MinerU: no .md output found in output directory", file=sys.stderr)
+        sys.exit(1)
+
+    md_path = max(md_files, key=lambda f: os.path.getsize(f))
+    return Path(md_path).read_text(encoding=TEXT_ENCODING)
+
+
+def main() -> int:
+    args = _arg_parser().parse_args()
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        cmd_parts = [
-            sys.executable,
-            "-m",
-            "mineru.cli.main",
-            "-p",
-            str(args.pdf_path),
-            "-o",
-            tmpdir,
-            "-b",
-            args.backend,
-        ]
-        if args.max_pages is not None:
-            cmd_parts += ["--end-page", str(args.max_pages - 1)]
-        if args.lang:
-            cmd_parts += ["--lang", args.lang]
+        _run_mineru(args, tmpdir)
+        text = _largest_markdown(tmpdir)
 
-        import subprocess
-
-        print(
-            f"  MinerU: converting {args.pdf_path.name} (backend={args.backend})…",
-            file=sys.stderr,
-            flush=True,
-        )
-        result = subprocess.run(cmd_parts, capture_output=False, text=True)
-        if result.returncode != 0:
-            print(f"  MinerU CLI failed (exit {result.returncode})", file=sys.stderr)
-            sys.exit(result.returncode)
-
-        md_files = glob.glob(os.path.join(tmpdir, "**", "*.md"), recursive=True)
-        md_files = [f for f in md_files if not os.path.basename(f).startswith("_")]
-        if not md_files:
-            print("  MinerU: no .md output found in output directory", file=sys.stderr)
-            sys.exit(1)
-
-        md_path = max(md_files, key=lambda f: os.path.getsize(f))
-        text = Path(md_path).read_text(encoding="utf-8")
-
-        pages = text.count("\n\n---\n\n") + 1 if "\n\n---\n\n" in text else 0
+        pages = text.count(PAGE_BREAK) + 1 if PAGE_BREAK in text else 0
         if pages <= 1:
             pages = text.count("\n## ") or args.max_pages or 0
-        print(f"__PAGES__:{pages if pages else 'unknown'}", file=sys.stderr, flush=True)
-
-        if args.out:
-            args.out.parent.mkdir(parents=True, exist_ok=True)
-            args.out.write_text(text, encoding="utf-8")
-        else:
-            sys.stdout.write(text)
+        report_pages(pages)
+        emit_markdown(args.out, text)
 
     return 0
 

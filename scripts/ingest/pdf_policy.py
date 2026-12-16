@@ -11,9 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ingest.constants import PDF_MARKER_ADAPTER_ID
+
 VISION_USD_PER_PAGE = 0.02
 
-COST_FALLBACK_ADAPTER = "pdf-marker"
+COST_FALLBACK_ADAPTER = PDF_MARKER_ADAPTER_ID
 
 
 @dataclass(frozen=True)

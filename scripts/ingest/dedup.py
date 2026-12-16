@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ingest.constants import DECODE_ERRORS, MARKDOWN_GLOB, TEXT_ENCODING
+
 _SOLO_LLM_BLOCK = re.compile(r"^---\n(?:llm_wiki_\S+:.*\n)+---\n?", re.MULTILINE)
 
 
@@ -51,7 +53,7 @@ def strip_llm_wiki_keys(body: str) -> str:
 def content_hash(body: str) -> str:
     """SHA-256 of body after stripping llm_wiki_* keys. Format: 'sha256:<hex>'."""
     clean = strip_llm_wiki_keys(body)
-    digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(clean.encode(TEXT_ENCODING)).hexdigest()
     return f"sha256:{digest}"
 
 
@@ -97,8 +99,8 @@ def rebuild_index(vault: Path) -> int:
         return 0
     index: dict[str, list[str]] = {}
     count = 0
-    for md in sorted(raw_dir.rglob("*.md")):
-        text = md.read_text(encoding="utf-8", errors="replace")
+    for md in sorted(raw_dir.rglob(MARKDOWN_GLOB)):
+        text = md.read_text(encoding=TEXT_ENCODING, errors=DECODE_ERRORS)
         m = re.search(r"^llm_wiki_content_hash:\s*(\S+)", text, re.MULTILINE)
         if m:
             h = m.group(1)

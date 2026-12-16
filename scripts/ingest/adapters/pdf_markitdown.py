@@ -28,9 +28,14 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
 
-from lib.paths import raw_destination
-
-from ingest.adapters._venv_engine import format_pages
+from ingest.adapters._common import ANTHROPIC_SDK, require_file
+from ingest.adapters._pdf_common import add_document_args, pdf_result, save_markdown
+from ingest.adapters._worker_protocol import (
+    ANTHROPIC_KEY_ENV,
+    LLM_SERVICE_FLAG,
+    OPENAI,
+    OPENAI_KEY_ENV,
+)
 from ingest.base import Adapter, AdapterMeta, IngestResult
 
 
@@ -84,19 +89,19 @@ def _markitdown_pdf_to_markdown(
 
 def _build_llm_client(llm_service: str | None, api_key: str | None) -> Any:
     """Build an LLM client for MarkItDown image descriptions."""
-    svc = llm_service or "openai"
-    if svc == "openai":
+    svc = llm_service or OPENAI
+    if svc == OPENAI:
         try:
             from openai import OpenAI
 
-            return OpenAI(api_key=api_key or os.environ.get("OPENAI_API_KEY"))
+            return OpenAI(api_key=api_key or os.environ.get(OPENAI_KEY_ENV))
         except ImportError:
             return None
-    if svc == "anthropic":
+    if svc == ANTHROPIC_SDK:
         try:
             import anthropic
 
-            return anthropic.Anthropic(api_key=api_key or os.environ.get("ANTHROPIC_API_KEY"))
+            return anthropic.Anthropic(api_key=api_key or os.environ.get(ANTHROPIC_KEY_ENV))
         except ImportError:
             return None
     return None
@@ -110,12 +115,11 @@ def _arg_parser() -> ArgumentParser:
             "best for digital PDFs with embedded text)."
         ),
     )
-    p.add_argument("path", type=Path, help="Path to the PDF file")
-    p.add_argument("--out", type=Path, help="Output path relative to raw/")
+    add_document_args(p)
     p.add_argument(
-        "--llm-service",
+        LLM_SERVICE_FLAG,
         default=None,
-        choices=["openai", "anthropic"],
+        choices=[OPENAI, ANTHROPIC_SDK],
         help="LLM service for image descriptions in the PDF (optional)",
     )
     p.add_argument("--llm-model", default=None, help="LLM model name for image descriptions")
@@ -153,10 +157,7 @@ class PdfMarkitdownAdapter(Adapter):
         if err:
             raise SystemExit(err)
 
-        path = ns.path.resolve()
-        if not path.is_file():
-            raise SystemExit(f"Not a file: {path}")
-
+        path = require_file(ns.path)
         llm_client = None
         if ns.llm_service:
             llm_client = _build_llm_client(ns.llm_service, ns.api_key)
@@ -172,25 +173,19 @@ class PdfMarkitdownAdapter(Adapter):
             llm_model=ns.llm_model,
             llm_prompt=ns.llm_prompt,
         )
-
-        out_rel = ns.out if ns.out else Path(f"{path.stem}.md")
-        dest = raw_destination(vault, out_rel)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(md, encoding="utf-8")
+        dest = save_markdown(vault, path, ns.out, md)
 
         llm_note = f", LLM={ns.llm_service}/{ns.llm_model}" if ns.llm_service else ""
-        commit_body = (
-            f"Adapter: pdf-markitdown (Microsoft MarkItDown v{_markitdown_version()})\n"
-            f"LLM image descriptions: {bool(ns.llm_service)}{llm_note}\n"
-            f"Pages: {format_pages(pages)}\n"
-            f"Source: {path}"
-        )
-
-        pages_str = f"{format_pages(pages)} pages"
-        return IngestResult(
-            output_path=dest,
-            message=f"Wrote {dest.relative_to(vault)} ({pages_str} via MarkItDown{llm_note})",
-            commit_body=commit_body,
+        return pdf_result(
+            vault,
+            dest,
+            source=path,
+            pages=pages,
+            via=f"MarkItDown{llm_note}",
+            details=[
+                f"Adapter: pdf-markitdown (Microsoft MarkItDown v{_markitdown_version()})",
+                f"LLM image descriptions: {bool(ns.llm_service)}{llm_note}",
+            ],
         )
 
 

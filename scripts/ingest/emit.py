@@ -13,6 +13,7 @@ from pathlib import Path
 from lib.paths import raw_destination
 
 from ingest.base import IngestResult
+from ingest.constants import TEXT_ENCODING
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,15 @@ class EmptyIngestError(SystemExit):
     """Nothing usable came back and the adapter did not say why."""
 
 
+def write_document(dest: Path, text: str) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(text, encoding=TEXT_ENCODING)
+
+
+def wrote_message(vault: Path, dest: Path, suffix: str = "") -> str:
+    return f"Wrote {dest.relative_to(vault)}{suffix}"
+
+
 def emit_raw(vault: Path, rel: Path | str, emission: RawEmission) -> IngestResult:
     """Write one raw/ document and describe what actually happened."""
     if not emission.body.strip() and emission.degraded is None:
@@ -36,10 +46,9 @@ def emit_raw(vault: Path, rel: Path | str, emission: RawEmission) -> IngestResul
         )
 
     dest = raw_destination(vault, rel)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(emission.body, encoding="utf-8")
+    write_document(dest, emission.body)
 
-    message = f"Wrote {dest.relative_to(vault)}"
+    message = wrote_message(vault, dest)
     if emission.degraded:
         message += f" [degraded: {emission.degraded}]"
 
