@@ -18,6 +18,8 @@ from ingest.adapters.url import _strip_html
 from ingest.base import Adapter, AdapterMeta, IngestResult
 from ingest.emit import RawEmission, emit_raw
 
+DEFAULT_TIMEOUT_SECONDS = 90
+
 
 def _playwright_import_ok() -> bool:
     try:
@@ -81,7 +83,8 @@ class _RequestGuard:
     WebSocket traffic is not covered.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, timeout_ms: int = DEFAULT_TIMEOUT_SECONDS * 1000) -> None:
+        self._timeout_ms = timeout_ms
         self._redirect: str | None = None
         self._main_frame: Any = None
 
@@ -100,7 +103,7 @@ class _RequestGuard:
             if not _is_allowed(url):
                 break
             try:
-                response = route.fetch(url=url, max_redirects=0)
+                response = route.fetch(url=url, max_redirects=0, timeout=self._timeout_ms)
             except Exception as exc:  # playwright is optional, so its Error type is too
                 print(
                     f"playwright: request failed: {url!r}: {str(exc).splitlines()[:1]}",
@@ -179,9 +182,9 @@ class PlaywrightAdapter(Adapter):
         p.add_argument(
             "--timeout",
             type=int,
-            default=90,
+            default=DEFAULT_TIMEOUT_SECONDS,
             metavar="SEC",
-            help="Navigation timeout in seconds (default: 90)",
+            help=f"Navigation timeout in seconds (default: {DEFAULT_TIMEOUT_SECONDS})",
         )
         ns = p.parse_args(argv)
         validate_public_http_url(ns.url, context="ingest playwright")
@@ -201,7 +204,7 @@ class PlaywrightAdapter(Adapter):
             browser = pw.chromium.launch(headless=True)
             try:
                 context = browser.new_context(service_workers="block")
-                guard = _RequestGuard()
+                guard = _RequestGuard(timeout_ms)
                 context.route("**/*", guard.handle)
                 page = context.new_page()
                 page.set_default_timeout(timeout_ms)

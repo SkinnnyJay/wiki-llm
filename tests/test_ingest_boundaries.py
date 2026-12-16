@@ -36,11 +36,13 @@ class _Route:
         )
         self.redirects = redirects
         self.sent: list[str] = []
+        self.timeouts: list[int] = []
         self.outcome = ""
 
-    def fetch(self, *, url: str, max_redirects: int) -> Any:
+    def fetch(self, *, url: str, max_redirects: int, timeout: int) -> Any:
         assert max_redirects == 0
         self.sent.append(url)
+        self.timeouts.append(timeout)
         location = self.redirects.get(url)
         return SimpleNamespace(
             status=302 if location else 200,
@@ -52,6 +54,14 @@ class _Route:
 
     def abort(self) -> None:
         self.outcome = "aborted"
+
+
+def test_playwright_guard_fetches_with_the_configured_timeout() -> None:
+    route = _Route("http://8.8.8.8/", {}, navigation=True)
+
+    web_playwright._RequestGuard(120_000).handle(route)
+
+    assert route.timeouts == [120_000]
 
 
 @pytest.mark.parametrize("navigation", [True, False])
