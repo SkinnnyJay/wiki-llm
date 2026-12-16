@@ -1,4 +1,4 @@
-"""Hook shell scripts: stdin JSON, env, exit 0 — complements manual QAPLAYBOOK."""
+"""Hook shell scripts: stdin JSON, env, exit 0."""
 
 from __future__ import annotations
 

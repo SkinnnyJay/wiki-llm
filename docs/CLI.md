@@ -20,6 +20,8 @@ Use `llm-wiki --help` and `llm-wiki <command> --help` for flags.
 | Operations | `git`, `integrations`, `deps`, `research-loop` |
 | Plugin maintenance | `sync-agent-docs`, `smoke-test`, `test-report` |
 
+Adapter ids and options are in [ADAPTERS.md](./ADAPTERS.md). Task and test file formats are in [FILE-FORMATS.md](./FILE-FORMATS.md).
+
 `memory` is available when `memory.enabled` is set in the vault configuration. `mcp` starts stdio JSON-RPC by default and supports HTTP with `--transport sse`; see [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md).
 
 ## `doctor`

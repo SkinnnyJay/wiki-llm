@@ -17,7 +17,7 @@ Fetches current-events content using Perplexity (primary) or news aggregators vi
 llm-wiki integrations status
 ```
 
-Open `llm-wiki/config.json` → `integrations` and build the enabled list. Only consider adapters where **`enabled: true`** AND their `api_key_env` is set in the environment.
+Open `llm-wiki/config.json` → `integrations` and build the enabled list. Only consider adapters where **`enabled: true`**; an adapter that uses a key also needs its `api_key_env` set.
 
 Then use the first ready and enabled adapter:
 
@@ -43,9 +43,9 @@ See `skills/wiki-research/references/query-design.md` — News section.
 
 Example queries:
 ```
-"AI regulation developments April 2026. Include source URLs."
+"AI regulation developments <month> <year>. Include source URLs."
 "What happened with OpenAI in the past 7 days? Include citations."
-"Summarize the latest research on LLM reasoning. Focus on papers published in 2026."
+"Summarize the latest research on LLM reasoning. Focus on papers published in <year>."
 ```
 
 ---
@@ -159,7 +159,7 @@ Then return to **wiki-research** Step 3 (post-process).
 | Symptom | Fix |
 |---------|-----|
 | `PERPLEXITY_API_KEY` missing | `export PERPLEXITY_API_KEY=pplx-...` or `llm-wiki integrations wizard` |
-| Perplexity rate limit (429) | Wait 60s; Perplexity free tier is limited |
+| Perplexity rate limit (429) | Wait 60s and retry |
 | Perplexity returns outdated info | Add current year to query; Perplexity may have knowledge cutoff |
 | `BRAVE_SEARCH_API_KEY` missing | `export BRAVE_SEARCH_API_KEY=...` or `llm-wiki integrations wizard` |
 | Brave returns no news results | Switch `--mode news` to `--mode web` or try Perplexity |
@@ -178,6 +178,6 @@ Then return to **wiki-research** Step 3 (post-process).
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

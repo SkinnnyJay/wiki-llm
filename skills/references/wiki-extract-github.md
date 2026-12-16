@@ -51,10 +51,9 @@ VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
 OUT_DIR="${VAULT}/raw/projects/${SLUG}"   # absolute — gh/curl write here directly
 mkdir -p "$OUT_DIR"
 
-# Repo metadata
-gh repo view "${OWNER}/${REPO}" --json \
-  name,description,stargazerCount,forkCount,primaryLanguage,topics,licenseInfo,\
-  createdAt,updatedAt,url,homepageUrl,isArchived,defaultBranchRef \
+# Repo metadata (the field list must be one argument with no spaces)
+gh repo view "${OWNER}/${REPO}" \
+  --json name,description,stargazerCount,forkCount,primaryLanguage,repositoryTopics,licenseInfo,createdAt,updatedAt,url,homepageUrl,isArchived,defaultBranchRef \
   > "${OUT_DIR}/meta.json"
 
 # README (raw markdown)
@@ -109,8 +108,10 @@ PYEOF
 ```bash
 # Try common CHANGELOG file names
 for fname in CHANGELOG.md CHANGELOG.rst HISTORY.md CHANGES.md; do
-    gh api "repos/${OWNER}/${REPO}/contents/${fname}" \
-      --jq '.content' 2>/dev/null | base64 -d > "${OUT_DIR}/CHANGELOG.md" && break
+    if content=$(gh api "repos/${OWNER}/${REPO}/contents/${fname}" --jq '.content' 2>/dev/null); then
+        printf '%s' "$content" | base64 -d > "${OUT_DIR}/CHANGELOG.md"
+        break
+    fi
 done
 
 # Fallback: check if repo has a releases page and use that instead
@@ -119,7 +120,7 @@ done
 
 ---
 
-## Step 6 — Extract issues (optional, on request)
+## Step 6 — Extract issues and pull requests (on request)
 
 Only extract issues if the user specifically asks ("summarize recent issues", "what bugs are open?").
 
@@ -144,6 +145,19 @@ ISSUE_NUM=<N>
 gh issue view "$ISSUE_NUM" --repo "${OWNER}/${REPO}" \
   --json number,title,body,comments,createdAt,closedAt,labels,url \
   > "${OUT_DIR}/issue-${ISSUE_NUM}.json"
+```
+
+---
+
+For a single pull request (description, comments, reviews and inline review comments):
+
+```bash
+PR_NUM=<N>
+gh pr view "$PR_NUM" --repo "${OWNER}/${REPO}" \
+  --json number,title,body,state,comments,reviews,createdAt,mergedAt,url \
+  > "${OUT_DIR}/pr-${PR_NUM}.json"
+gh api "repos/${OWNER}/${REPO}/pulls/${PR_NUM}/comments" \
+  > "${OUT_DIR}/pr-${PR_NUM}-review-comments.json"
 ```
 
 ---
@@ -229,6 +243,6 @@ If the repo is a monorepo with multiple packages:
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

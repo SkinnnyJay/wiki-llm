@@ -20,32 +20,22 @@
 
 ## Five-minute path (basic)
 
-### 1. Claude Code (recommended)
+Install first: [INSTALL.md](./INSTALL.md).
+
+### Claude Code (recommended)
 
 ```text
+/plugin marketplace add https://github.com/SkinnnyJay/wiki-llm
+/plugin install llm-wiki@wiki-llm
 /reload-plugins
 /llm-wiki:setup
 ```
 
-Then ingest a source into **`raw/`**, compile with **`/llm-wiki:ingest`** (writes **`wiki/`**), and ask via **`/llm-wiki:query`** or the CLI `search` below.
+Then ingest a source into **`raw/`**, compile with **`/llm-wiki:ingest`** (writes **`wiki/`**), and ask with **`/llm-wiki:query`**.
 
-### 2. CLI (same vault)
+### CLI
 
-From the **plugin repo** root (use `./bin/llm-wiki` unless `llm-wiki` is on your `PATH`):
-
-```bash
-llm-wiki setup --root . --defaults
-llm-wiki --vault ./llm-wiki ingest file ./README.md --out notes/readme-clip.md
-# Compile (agent): /llm-wiki:ingest  — CLI fills raw/ only; skills write wiki topic pages
-llm-wiki --vault ./llm-wiki validate
-llm-wiki --vault ./llm-wiki search "llm-wiki"
-# Optional: llm-wiki --vault ./llm-wiki lint
-# Optional: llm-wiki mcp
-```
-
-Use **`llm-wiki --help`**. Full reference: [`CLI.md`](./CLI.md).
-
-### 3. Bash / shell (scripts)
+From a clone of the plugin repo:
 
 ```bash
 ./bin/llm-wiki setup --root . --defaults
@@ -54,7 +44,9 @@ Use **`llm-wiki --help`**. Full reference: [`CLI.md`](./CLI.md).
 ./bin/llm-wiki --vault ./llm-wiki search "llm-wiki"
 ```
 
-**Next:** green path and gates → [`WORKFLOWS.md`](../WORKFLOWS.md). Ethos → [`ETHOS.md`](../ETHOS.md).
+The CLI only fills `raw/`; an agent writes the `wiki/` pages (`/llm-wiki:ingest`). Optional next steps: `./bin/llm-wiki --vault ./llm-wiki lint` and `./bin/llm-wiki mcp`. All commands: [`CLI.md`](./CLI.md).
+
+**Next:** [`WORKFLOWS.md`](../WORKFLOWS.md) and [`ETHOS.md`](../ETHOS.md).
 
 ---
 
@@ -65,7 +57,7 @@ Use **`llm-wiki --help`**. Full reference: [`CLI.md`](./CLI.md).
 | **Basic** | Ingest → compile → **search** | This page |
 | **Intermediate** | Lint/schema gates, git, static viewer | [`WORKFLOWS.md`](../WORKFLOWS.md), **wiki-lint**, `viewer` in config |
 | **Advanced** | MCP, hybrid search, KG contradictions | [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md) |
-| **Optional** | Session memory, benchmarks, research loops, `apps/web` | [`INSPIRATION.md`](./INSPIRATION.md) (not the core pitch) |
+| **Optional** | Session memory, benchmarks, research loops, web desk | [`wiki-session-memory`](../skills/wiki-session-memory/SKILL.md), [`benchmarks/`](../benchmarks/README.md), [`FILE-FORMATS.md`](./FILE-FORMATS.md#research-tasks), [`apps/web`](../apps/web/README.md) |
 | **Maintainer** | Plugin tests, agent-doc sync | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
 
 ---
@@ -76,6 +68,8 @@ Use **`llm-wiki --help`**. Full reference: [`CLI.md`](./CLI.md).
 |---------|-----|
 | Compile one source end-to-end | This page |
 | Claude Code install | [`INSTALL.md`](./INSTALL.md) |
+| Ingest adapters | [`ADAPTERS.md`](./ADAPTERS.md) |
+| Configuration | [`CONFIGURATION.md`](./CONFIGURATION.md) |
 | Slash commands | [`SLASH-COMMANDS.md`](./SLASH-COMMANDS.md) |
 | Skills | [`skills/*/SKILL.md`](../skills/) |
 | Evidence layers | [`ETHOS.md`](../ETHOS.md) |

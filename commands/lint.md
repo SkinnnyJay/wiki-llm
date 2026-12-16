@@ -13,10 +13,10 @@ llm-wiki lint --write-report
 llm-wiki compile --no-site
 # surgical (pages citing one source):
 llm-wiki compile --raw raw/path.md --no-site
-llm-wiki knowledge-test --file examples/knowledge-tests.json
+llm-wiki knowledge-test   # or --file PATH; format in docs/FILE-FORMATS.md
 ```
 
-MCP (after `mcp.compile_enabled=true`): **`wiki_lint`**, **`wiki_compile`**, **`wiki_knowledge_test`**.
+MCP: **`wiki_lint`** and **`wiki_compile`** (after `mcp.compile_enabled=true`), and **`wiki_knowledge_test`**.
 
 ## Arguments
 

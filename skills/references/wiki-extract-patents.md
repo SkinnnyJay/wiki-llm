@@ -16,7 +16,7 @@ Extracts full patent documents from Google Patents, Espacenet (European Patent O
 | Patent number (e.g. `US10234567B2`, `EP3456789A1`, `WO2023123456A1`) | Direct fetch (Step 2) |
 | Google Patents URL (`patents.google.com/patent/<ID>`) | Direct fetch (Step 3) |
 | Espacenet URL (`worldwide.espacenet.com/...`) | Direct fetch (Step 4) |
-| USPTO URL (`patents.google.com` or `patents.justia.com`) | Direct fetch (Step 3 or 5) |
+| Justia URL (`patents.justia.com`) or US patent number | Direct fetch (Step 5) |
 | Topic / keyword search | Search first (Step 6) |
 
 ### Patent number format reference
@@ -38,7 +38,7 @@ Google Patents accepts any patent number directly:
 
 ```bash
 PATENT_NUM="US10234567B2"   # adjust as needed
-SLUG="${PATENT_NUM,,}"       # lowercase
+SLUG="$(printf '%s' "$PATENT_NUM" | tr '[:upper:]' '[:lower:]')"
 VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
 RAW_REL="patents/${SLUG}"              # relative to raw/ — pass to --out
 OUT_DIR="${VAULT}/raw/${RAW_REL}"      # absolute — for direct shell writes
@@ -66,48 +66,13 @@ llm-wiki ingest firecrawl \
   --out "${RAW_REL}/patent.md"
 ```
 
-### Google Patents JSON API (structured data)
-
-Google Patents exposes a semi-public JSON endpoint:
-
-```bash
-python3 - "$PATENT_NUM" > "${OUT_DIR}/meta.txt" << 'PYEOF'
-import urllib.request, json, sys
-
-patent_num = sys.argv[1]  # e.g. "US10234567B2"
-url = f"https://patents.google.com/api/query?id=patent/{patent_num}&hl=en"
-
-req = urllib.request.Request(url, headers={
-    'User-Agent': 'wiki-llm-research/1.0',
-    'Accept': 'application/json'
-})
-with urllib.request.urlopen(req) as r:
-    data = json.loads(r.read())
-
-hits = data.get('hits', {}).get('hit', [])
-if hits:
-    p = hits[0]
-    print(f"Title:    {p.get('title', '?')}")
-    print(f"Assignee: {', '.join(p.get('assignee', []))}")
-    print(f"Inventor: {', '.join(p.get('inventor', []))}")
-    print(f"Filed:    {p.get('filing_date', '?')}")
-    print(f"Granted:  {p.get('grant_date', '?')}")
-    print(f"Abstract: {p.get('abstract', '?')[:500]}")
-    print(f"CPC:      {', '.join(p.get('cpc', [])[:5])}")
-    print(f"Citations: {p.get('citation_count', '?')}")
-PYEOF
-```
-
----
-
 ## Step 4 — Espacenet (EPO)
 
 For European and PCT patents, Espacenet provides a clean fulltext API:
 
 ```bash
-# Espacenet OPS API (Open Patent Services) — free, no key needed for basic queries
+# Espacenet OPS API (Open Patent Services)
 PATENT_NUM="EP3456789A1"
-DOCDB_ID="${PATENT_NUM:0:2}.${PATENT_NUM:2}"   # format: EP.3456789A1
 
 # Bibliographic data
 curl -s "https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/${PATENT_NUM}/biblio" \
@@ -125,7 +90,7 @@ curl -s "https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc
   > "${OUT_DIR}/claims.json"
 ```
 
-Note: OPS API has a daily quota (4,000 calls/day). Authenticate with `ESPACENET_CLIENT_ID` + `ESPACENET_CLIENT_SECRET` (free registration at https://developers.epo.org) for higher limits.
+Note: OPS has fair-use limits. Registration at https://developers.epo.org gives OAuth credentials with higher limits; the commands here do not use them.
 
 ---
 
@@ -168,7 +133,7 @@ llm-wiki ingest firecrawl "$ADVANCED_URL" \
 Patent drawings are images — extract the text descriptions from the "Brief Description of Drawings" section of the patent body:
 
 ```python
-# scripts/.tmp/extract_patent_drawings.py
+# scripts/.tmp/extract_patent_drawings.py  (mkdir -p scripts/.tmp first)
 import re, sys, pathlib
 
 text = pathlib.Path(sys.argv[1]).read_text()
@@ -221,10 +186,10 @@ data_source: google_patents | espacenet | justia | uspto
 | Symptom | Fix |
 |---------|-----|
 | Google Patents returns empty body | Patent may be image-only (scanned); try Justia or USPTO Full Text |
-| Espacenet OPS returns 403 | Rate limit hit; wait 24h or register for authenticated access |
+| Espacenet OPS returns 403 | Fair-use limit hit; wait, or register and authenticate |
 | Patent number not found | Try alternate format: `US 10,234,567 B2` → `US10234567B2` (remove spaces/commas) |
 | PCT (WO) patent not in USPTO | WO patents are in Espacenet and Google Patents, not USPTO directly |
-| Firecrawl times out | Google Patents can be slow; retry with `--timeout 60` if supported |
+| Firecrawl times out | Google Patents can be slow; retry, or use `ingest url` |
 | Claims section is missing | Some patents have claims redacted; fetch the PDF version from Google Patents |
 
 ---
@@ -243,6 +208,6 @@ data_source: google_patents | espacenet | justia | uspto
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

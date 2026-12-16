@@ -11,8 +11,7 @@ Same pipeline as **`/llm-wiki:graph`**, but uses **connected components** of the
 ## Quick usage
 
 ```bash
-llm-wiki graph --mode knowledge
-./scripts/serve-graph.sh
+llm-wiki graph --mode knowledge   # prints the command that serves the result
 ```
 
 Use the sidebar legend for cluster size and sample titles. **wiki-lint** can suggest cross-links to merge small clusters.

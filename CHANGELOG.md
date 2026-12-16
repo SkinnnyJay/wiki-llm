@@ -9,6 +9,8 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - Docs describe llm-wiki as a knowledge compiler (sources in, cited wiki out); session memory and web UI are optional, and the quickstart ends at **search**.
+- `apps/web` requires Node 22.13 or newer; Next.js upgraded and vulnerable dependencies patched.
+- New guides for ingest adapters and file formats, and a full `config.json` reference.
 
 ### Security
 - **MCP local ingest gate** — block all local-path adapters (`file`, `pdf`, `pdf-*`, `convo`) when `allow_local_file_ingest` is false (hyphenated IDs + convo).
@@ -29,11 +31,15 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 - `setup` reports clearly when templates are absent from a wheel install.
+- `ingest youtube` works with `youtube-transcript-api` 1.x.
+- `apps/web` no longer streams model reasoning as answer text.
+- Skill commands no longer write to `raw/raw/`.
+- `build-site --stop-serving` keeps the viewer record when the process identity cannot be checked.
 - KG conflict CI ignores multi-valued structural predicates (`mentions`, `links_to`, …).
 
 ## [0.3.0] — 2026-07-28
 
-Productionization release: application security, doctor/onboard DX, installable packaging, MCP protocol negotiation, and optional `apps/web`.
+First public release. It adds application security, `doctor` and onboarding, installable packaging, MCP protocol negotiation and the optional `apps/web`, on top of the CLI, ingest adapters, skills, agents, hooks, vault template, static viewer and D3 graph from earlier unreleased versions.
 
 ### Security
 - **Vault paths** — reject path-escape attempts so file operations remain within the configured vault.
@@ -60,7 +66,7 @@ Productionization release: application security, doctor/onboard DX, installable 
 - **Skills** — lean setup/status bodies + references; `when_to_use`; SKILL-TEMPLATE invocation matrix; vault-path preamble.
 - **Viewer** — mobile/a11y basics; vendor CDN + SRI where applicable.
 - **Deps** — chromadb / pytest floors; ruff pre-commit bump; absolute `PYTHONPATH` in CI.
-- **Docs** — front-door cleanup (README, INSTALL, CLI, CONFIGURATION, ARTICLE, QAPLAYBOOK); pre-ship checklist.
+- **Docs** — README, install, CLI and configuration cleanup.
 
 ### Fixed
 - **CLI** — bare `llm-wiki` (no subcommand) prints help and exits **0**.
@@ -69,37 +75,3 @@ Productionization release: application security, doctor/onboard DX, installable 
 - **Ingest** — **`hackernews`** single-item fetch, pacing, clearer HTTP errors.
 - **Plugin MCP** — args use **`${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.py`**.
 - **Claude Code plugin skills** — do not sync **`.claude/`** into the plugin root ([anthropics/claude-code#44120](https://github.com/anthropics/claude-code/issues/44120)).
-
-## [0.2.0] — 2026-04-08
-
-### Added
-- `hooks/hooks.json` — hooks auto-load when plugin is installed (PreCompact, Stop)
-- `settings.json` — sets wiki-librarian as default agent when plugin is enabled
-- `.claude/rules/llm-wiki.md` — Claude Code rule discovery alongside existing `.mdc`
-- `userConfig` in plugin.json for Firecrawl, Brave, and Perplexity API keys
-- `argument-hint` on skills that accept user arguments
-- `context: fork` + `effort: high` on wiki-pipeline, wiki-research-deep, wiki-research-loop
-- `allowed-tools` on read-only skills (wiki-query, wiki-status, wiki-lint)
-- Agent fields: `disallowedTools`, `color`, `memory`, `background`
-
-### Changed
-- **Agents restructured** — flattened from `agents/*/AGENT.md` to `agents/*.md` (Claude Code agent discovery requires flat files)
-- **Persona inlined** — agent persona content moved from separate `PERSONA.md` files into agent markdown bodies
-- **Hook scripts** — now resolve CLI via `${CLAUDE_PLUGIN_ROOT}/bin/llm-wiki` with PATH fallback
-- **`marketplace.json`** moved from repo root to `.claude-plugin/` per official spec
-- `.cursor-plugin/plugin.json` displayName changed to "LLM Wiki"
-- `plugin.json` enriched with `homepage`, `author.url`, expanded `keywords`
-
-### Removed
-- Non-standard `triggers` frontmatter from all 32 skills (Claude Code only reads `description`)
-- Nested agent directories (`agents/wiki-librarian/`, `agents/research-runner/`, `agents/wiki-raw-prepare/`)
-
-### Fixed
-- Skill descriptions trimmed to ≤250 characters to prevent truncation in Claude's skill listing
-- Added `disable-model-invocation: true` to side-effect skills (extract-*, setup, pipeline, retro, upgrade, research-loop)
-- Added `user-invocable: false` to internal sub-skills (research-academic/deep/feeds/news/social/web, raw-prepare, learn)
-
-## [0.1.13] — 2026-04-05
-
-Initial plugin release with 32 skills, 3 agents, 16 commands, 2 hook scripts,
-Python CLI, vault template, static viewer, and D3 graph bundle.

@@ -78,7 +78,7 @@ Downstream: **wiki-maintainer** (fixes), **wiki-pipeline** (gate). See **`skills
 
 ## Smoke check
 
-- **CLI:** `llm-wiki lint --write-report`; `llm-wiki compile --no-site`; `llm-wiki knowledge-test --file examples/knowledge-tests.json` (plugin examples; scaffolded vaults pass).
+- **CLI:** `llm-wiki lint --write-report`; `llm-wiki compile --no-site`; `llm-wiki knowledge-test` (a new vault passes the plugin examples).
 - **Prompt:** Invoke this skill; confirm the report structure (orphans, links, gaps) is produced.
 
 Optional: `skills/references/context-persona.md` when running checks via tools; `persona.name` in config (default **Gennie**).

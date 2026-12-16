@@ -41,7 +41,7 @@ See **[CONTRIBUTING.md](CONTRIBUTING.md)** for guidance on PR scope and splittin
 
 ### CLI source layout (plugin repo)
 
-The entrypoint is **`scripts/llm_wiki.py`** (loads repo `.env`, then `main()`). Command implementations live under **`scripts/cli/`**: **`core_commands.py`** (setup, ingest, raw, git, integrations, …), **`mcp_commands.py`**, **`ops_commands.py`** (kg, memory, metrics, benchmark, interactive configure), and **`parser.py`** defines the **`argparse`** tree. Add new subcommands next to related commands and register them in **`parser.py`**.
+The entrypoint is **`scripts/llm_wiki.py`** (loads repo `.env`, then `main()`). Command implementations live under **`scripts/cli/`**: **`core_commands.py`** (setup, ingest, raw, git, integrations, …), **`doctor_commands.py`**, **`mcp_commands.py`**, **`ops_commands.py`** (kg, memory, metrics, benchmark, interactive configure), and **`parser.py`** defines the **`argparse`** tree. Add new subcommands next to related commands and register them in **`parser.py`**.
 
 Slash commands and skills document a per-surface **`## Smoke check`** (CLI + agent prompt) for manual runs in Claude Code.
 
@@ -54,8 +54,8 @@ Slash commands and skills document a per-surface **`## Smoke check`** (CLI + age
 5. **Ingest:** `llm-wiki ingest <adapter> …` (see `llm-wiki ingest --list`) → material lands in `raw/`.
 6. **Prepare raw (optional):** For HTML/PDF/OCR captures, use **wiki-raw-prepare** (LLM cleanup in the editor/chat), then **`llm-wiki raw finish <path> -m "what changed"`** to autofix + validate + append **`raw/.preparation-log.jsonl`** + **`[prepare]`** git commit (or run **`raw validate` / `raw record` / `git snapshot --phase prepare`** separately).
 7. **Merge into wiki:** In Claude, use **wiki-ingest** / **wiki-maintainer** (or `/llm-wiki:ingest`) so topics, `wiki/index.md`, and `wiki/log.md` stay coherent.
-8. **Publish viewer:** `llm-wiki build-site` → `llm-wiki/wiki/.og/`. Serve over HTTP: `cd llm-wiki/wiki/.og && python3 -m http.server` (port from `viewer.port` in config, default `8765`). URL: `http://127.0.0.1:<viewer.port>/`.
-9. **Optional graphs:** `llm-wiki graph` or `graph-knowledge` → `.tmp/llm-wiki-graph/`, then `python3 -m http.server` from that folder.
+8. **Publish viewer:** `llm-wiki build-site --serve` builds `llm-wiki/wiki/.og/` and serves it at `http://127.0.0.1:<viewer.port>/` (default port `8765`).
+9. **Optional graphs:** `llm-wiki graph` or `graph-knowledge` writes `llm-wiki/.tmp/llm-wiki-graph/` and prints the `python3 -m http.server` command that serves it.
 10. **Optional vault git:** Enable `git.enabled`, then `llm-wiki git snapshot -m "…"` after meaningful changes. Use **phase-tagged messages** so history is auditable:
    - `git.lifecycle.phases` in config maps phases (`ingest`, `prepare`, `wiki`, `build`, …) to prefixes like `[ingest]`, `[prepare]`, `[wiki]` (defaults ship with the template).
    - `llm-wiki git snapshot -m "merged topics" --phase wiki` → subject becomes `[wiki] merged topics`.
@@ -82,7 +82,7 @@ Slash commands and skills document a per-surface **`## Smoke check`** (CLI + age
 | `validate` fails (missing files) | Run `llm-wiki setup` or restore `llm-wiki/wiki/index.md`, `CLAUDE.md`, `config.json` from [`templates/llm-wiki/`](templates/llm-wiki/). |
 | No **`outputs/`** (vault scaffolded before it existed) | `mkdir -p llm-wiki/outputs` and merge the **`outputs/`** section from [`templates/llm-wiki/CLAUDE.md`](templates/llm-wiki/CLAUDE.md) into your vault `CLAUDE.md`. |
 | `validate --wikilinks` fails | Broken `[[links]]` to missing pages — create the target `.md` or remove the link. |
-| Viewer blank / no graph | Run `build-site`; serve `wiki/.og/` with `python3 -m http.server` (not `file://`). |
+| Viewer blank / no graph | Run `llm-wiki build-site --serve` (the page does not work from `file://`). |
 | On-demand graph empty | No `wiki/**/*.md` yet, or no valid edges — add pages and wikilinks. |
 | `ingest` says adapter disabled | `integrations.<id>.enabled` in config, or use `ingest --force`. |
 | `research-loop` can’t read tasks | Default is JSON; for `.yaml` tasks install PyYAML. |
@@ -93,10 +93,10 @@ Slash commands and skills document a per-surface **`## Smoke check`** (CLI + age
 
 ## Batch PDFs → prepare → bigger graph
 
-**`raw/` is the ingestion folder** (see [`ETHOS.md`](ETHOS.md) “Layers”). There is no second “inbox” path and no daemon watching a directory—you either copy into `raw/` or run **`llm-wiki ingest …`**, which writes there. The helper script below is **optional** (same as a `for` loop over PDFs).
+**`raw/` is the ingestion folder** (see [`ETHOS.md`](ETHOS.md) “Layers”). There is no second “inbox” path and no daemon watching a directory—you either copy into `raw/` or run **`llm-wiki ingest …`**, which writes there.
 
-1. **Dependencies:** `pip install -r requirements-optional.txt` (and **Tesseract** for scans). Use a venv if system Python is PEP 668–locked.
-2. **Ingest a folder** by looping over it with `llm-wiki ingest pdf …`. Each PDF may take a long time if OCR runs on many pages.
+1. **Dependencies:** the default PDF adapter needs `pdf2image`, `anthropic`, poppler and `ANTHROPIC_API_KEY`; `pdf-marker` runs locally. See [`docs/ADAPTERS.md`](docs/ADAPTERS.md#pdf-adapters).
+2. **Ingest a folder** by looping over it with `llm-wiki ingest pdf …`. Each PDF may take a long time when it has many pages.
 3. **Prepare:** `llm-wiki raw validate … --autofix` / **`raw finish`** / **wiki-raw-prepare** (LLM) per file or in batches — see **`skills/wiki-raw-prepare/SKILL.md`**.
 4. **Merge into `wiki/`** with **wiki-ingest** (and cross-link topics with **`[[wikilinks]]`**). The **link graph** (`llm-wiki graph`) is built from **`wiki/`** only — more pages + more wikilinks ⇒ bigger graph. `raw/` alone does not add graph nodes.
 5. **`llm-wiki research-loop`** is **not** a PDF-folder batch; it runs tasks from **`research_loop.tasks_file`** (URLs, HN, etc.). Enable **`research_loop.enabled`** for that path.
@@ -106,3 +106,4 @@ Slash commands and skills document a per-surface **`## Smoke check`** (CLI + age
 
 - Slash commands (index + details): [`docs/SLASH-COMMANDS.md`](docs/SLASH-COMMANDS.md) — prompt files: [`commands/`](commands/)
 - CLI reference: [`docs/CLI.md`](docs/CLI.md)
+- Ingest adapters: [`docs/ADAPTERS.md`](docs/ADAPTERS.md)

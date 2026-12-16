@@ -55,7 +55,7 @@ Optional cross-session notes. Edit freely. This file is **not** evidence for cla
 
 ### Step 3 — Integration
 
-- **wiki-research** pre-flight: optionally **recall** Pitfalls + Preferences before classifying the request (see **wiki-research** — add one line “Read `.agent-memory.md` if present”).  
+- **wiki-research** pre-flight: optionally **recall** Pitfalls + Preferences before classifying the request.  
 - **wiki-retro:** may append **Recommendations** to **Next Steps** here.
 
 ## Done looks like

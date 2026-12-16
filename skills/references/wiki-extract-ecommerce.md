@@ -49,7 +49,7 @@ Adapter priority for ecommerce:
 
 ```bash
 ASIN="<B0XXXXXXXX>"
-SLUG="amazon-${ASIN,,}"   # lowercase
+SLUG="amazon-$(printf '%s' "$ASIN" | tr '[:upper:]' '[:lower:]')"
 RAW_REL="products/${SLUG}"   # relative to raw/ — pass to --out
 
 # Fetch with Firecrawl (handles JS, extracts structured product data)
@@ -102,7 +102,7 @@ llm-wiki ingest firecrawl "$SOLD_URL" \
 Parse sold prices from the output:
 
 ```python
-# scripts/.tmp/parse_ebay_sold.py
+# scripts/.tmp/parse_ebay_sold.py  (mkdir -p scripts/.tmp first)
 import re, sys, pathlib
 
 text = pathlib.Path(sys.argv[1]).read_text()
@@ -133,7 +133,7 @@ llm-wiki ingest firecrawl "https://www.etsy.com/listing/${LISTING_ID}" \
 # Shop page
 SHOP_NAME="<shop name>"
 llm-wiki ingest firecrawl "https://www.etsy.com/shop/${SHOP_NAME}" \
-  --out "products/etsy-shop-${SHOP_NAME,,}.md"
+  --out "products/etsy-shop-$(printf '%s' "$SHOP_NAME" | tr '[:upper:]' '[:lower:]').md"
 ```
 
 ---
@@ -155,13 +155,15 @@ llm-wiki ingest url "https://${STORE}/products.json?limit=250" \
   --out "products/shopify-${STORE//./-}-catalog.json"
 ```
 
-Parse the JSON into a readable product summary:
+`ingest url` puts its own frontmatter and a `# Source` header before the JSON, so the script skips them. Save it as `scripts/.tmp/parse_shopify.py` (`mkdir -p scripts/.tmp` first):
 
 ```python
 # scripts/.tmp/parse_shopify.py
 import html, json, sys, pathlib
 
-data = json.loads(pathlib.Path(sys.argv[1]).read_text())
+text = pathlib.Path(sys.argv[1]).read_text()
+body = text[text.index('\n---\n', text.index('# Source')) + 5:]
+data = json.loads(body)
 p = data.get('product', data)  # handle both single and catalog
 
 variants = p.get('variants', [])
@@ -197,7 +199,7 @@ Key fields to extract and record in frontmatter:
 
 ## Step 8 — Write to raw/ with frontmatter
 
-Output path: `raw/products/<platform>-<slug>/index.md`
+Add this frontmatter to the file the step above wrote (for example `raw/products/<platform>-<slug>/listing.md`):
 
 ```yaml
 ---
@@ -251,6 +253,6 @@ fetched_date: YYYY-MM-DD
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

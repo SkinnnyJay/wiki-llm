@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Root setup entry — vault (llm-wiki) and/or session memory. Full wizard body lives in skills/wiki-setup/SKILL.md.
+description: Root setup entry — vault (llm-wiki) and/or session memory. Wizard steps live in skills/wiki-setup.
 ---
 
 # Setup — vault and/or session memory
@@ -12,7 +12,7 @@ description: Root setup entry — vault (llm-wiki) and/or session memory. Full w
 - After changing the plugin: **`/reload-plugins`**. Re-add the marketplace if needed, or use **`claude plugin marketplace update wiki-llm`** when your CLI exposes the **`claude plugin`** subcommands.
 - **If every plugin skill is “unknown”:** Claude Code **skips `skills/`** when the plugin repo contains a **`.claude/`** directory (e.g. synced rules or **`settings.local.json`**). Remove or relocate that folder so the plugin root has no **`.claude/`** (use **`~/.claude/settings.json`** for personal env). See [anthropics/claude-code#44120](https://github.com/anthropics/claude-code/issues/44120).
 
-Full wizard steps, routing, and Section 8c (memory) are in **`skills/wiki-setup/SKILL.md`**.
+Routing is in **`skills/wiki-setup/SKILL.md`**; the questions are in **`skills/wiki-setup/references/setup-wizard.md`**.
 
 ---
 
@@ -33,9 +33,9 @@ Full wizard steps, routing, and Section 8c (memory) are in **`skills/wiki-setup/
 
 ## How the wizard behaves
 
-1. **Full run (default)** — Walk **vault** sections in order; at **Session memory** (skill **Section 8c — memory-setup**) either configure `memory.*` or skip and leave defaults. One **preview** of `config.json` before write (iron rule in **wiki-setup**).
-2. **Vault only** — Same sections but **skip Section 8c** (memory stays off or unchanged). User can run memory later via **`/llm-wiki:setup`** again and choose **memory-only**, or jump to Section 8c in **wiki-setup**.
-3. **Memory only** — **Requires** an existing vault and **`config.json`**. Only Section **8c**; merge `memory.*` into the current file (preview shows memory keys + any touched defaults).
+1. **Full run (default)** — Walk the runbook's question groups in order; at **session memory** either configure `memory.*` or leave the defaults. One **preview** of `config.json` before write (iron rule in **wiki-setup**).
+2. **Vault only** — Same questions without session memory (it stays off or unchanged). The user can run **`/llm-wiki:setup`** again and choose **memory-only**.
+3. **Memory only** — **Requires** an existing vault and **`config.json`**. Only the session-memory questions; merge `memory.*` into the current file (preview shows memory keys + any touched defaults).
 
 Tracks **2** and **3** are independent CLI/agent flows; **1** runs both when the user wants a single pass.
 
@@ -48,7 +48,7 @@ llm-wiki integrations validate
 # Optional: JS-heavy pages — pip install playwright && playwright install chromium  (then: llm-wiki ingest playwright …)
 ```
 
-Session memory is still toggled in **`llm-wiki/config.json`** until a dedicated **`memory setup`** CLI exists; use **wiki-setup** Section 8c in chat for guided **`memory.*`** keys and hooks pointers.
+Session memory is set in **`llm-wiki/config.json`** (`memory.*`); the memory-only track above guides it in chat.
 
 ## Arguments
 

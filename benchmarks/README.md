@@ -13,10 +13,6 @@ Measure retrieval quality (recall@K, NDCG@K) for vault search backends and optio
 - Python 3.10+ with `scripts/` dependencies (see project `README.md`).
 - Optional: `chromadb` for semantic / hybrid search — install from repo root with **`pip install -r requirements-optional.txt`** (version range pinned there; avoids surprise on-disk breaks across major Chroma releases).
 
-## Optional ingest adapters (copyleft)
-
-The **MinerU** PDF adapter ([`scripts/ingest/adapters/pdf_mineru.py`](../scripts/ingest/adapters/pdf_mineru.py)) bundles upstream **AGPL-3.0** tooling. If you ship combined workflows that include MinerU, understand **copyleft** obligations; the adapter docstring names the license.
-
 ## LME (LongMemEval-style)
 
 The **LME** runner (`benchmarks/lme_bench.py`) downloads the public Hugging Face cleaned JSON (cached under `benchmark.data_cache_dir`, default `~/.cache/llm-wiki-benchmarks/lme_s_cleaned.json`) and evaluates **one haystack per question** against wiki-llm indexing.
@@ -28,38 +24,21 @@ The **LME** runner (`benchmarks/lme_bench.py`) downloads the public Hugging Face
 3. **One token pass per question** — Each bench markdown file is read once into `docs_tokens` for PRF mining and haystack TF×IDF (fast path).
 4. **RRF fusion** — By default: duplicated OR BM25 list (`rrf_boost_or`, weights FTS), PRF-augmented search (16 terms from top-1 hit), haystack TF×IDF + question **bigram** bonus (weighted via `tfidf_rrf_weight`), optional **AND** query list (`and_rrf`), fused with reciprocal rank fusion. TF×IDF tokens use **head+tail** windows (`tfidf_head_tail`) so long sessions still contribute tail vocabulary. Optional **`or_late_rrf_weight`** re-fuses the merged list with a fresh OR BM25 ranking. Default in `config_loader` is **0.15** (helps late-BM25 recall without dropping TF×IDF entirely).
 5. **Heuristic limits** — Some misses are semantic or paraphrase gaps that lexical ranking does not fix; **`benchmark analyze`** lists them. **`rerank_enabled`**, **`lexical_rrf`** and **`refine_head_lexical`** can lower aggregate R@5, so measure on the full set before enabling them.
-6. **Optional LLM rerank** — Set `benchmark.search.rerank_llm.enabled` to true, **or** export `LLM_WIKI_BENCHMARK_LLM=1`. **`invoke`**: **`anthropic_api`** (default; `ANTHROPIC_API_KEY` / `api_key_env`), **`openai_api`** (`OPENAI_API_KEY`; set `model` to e.g. **`gpt-5.4`**), **`claude_cli`** / **`codex_cli`**, or **`custom_cli`**. Default **`model`** is **`claude-sonnet-4-6`**. Other API IDs (see provider docs): **`claude-opus-4-6`**, **`gpt-5.4`** or **`gpt-5.4-2026-03-05`**. Up to **80** documents per question, **head+tail** excerpts; up to **five** doc indices, best first. ~**500** LLM calls for a full 500-question run. **MCP:** `wiki_benchmark_run` runs the same suites from an editor session (`use_llm`: true toggles the env flag for that run).
+6. **Optional LLM rerank** — Set `benchmark.search.rerank_llm.enabled` to true, **or** export `LLM_WIKI_BENCHMARK_LLM=1`. **`invoke`**: **`auto`** (default; picks a backend from the API keys and CLIs available), **`anthropic_api`** (`ANTHROPIC_API_KEY` / `api_key_env`), **`openai_api`** (`OPENAI_API_KEY`; set `model` to an OpenAI model id), **`claude_cli`**, **`codex_cli`**, **`custom_cli`**, or **`cross_encoder`** (local model, `pip install sentence-transformers`, model set by `cross_encoder_model`; no API key). Default **`model`** is **`claude-sonnet-4-6`**. Up to **80** documents per question, **head+tail** excerpts; up to **five** doc indices, best first. ~**500** LLM calls for a full 500-question run. **MCP:** `wiki_benchmark_run` runs the same suites from an editor session (`use_llm`: true toggles the env flag for that run).
    - **Fusion (default on):** `fuse_original_rrf` (default **true**) blends the LLM’s ordering with the pre-LLM retrieval order via weighted RRF (`fuse_original_weight`, default **0.35**) so a bad rerank pass does not wipe out strong BM25/PRF hits. Set `fuse_original_rrf` to **false** to use the LLM order only.
    - **Adaptive LLM calls:** `invoke_when`: **always** (default) or **adaptive** — cheap lexical scores on the top `adaptive_head` paths vs a `adaptive_lookback` tail window; skips the LLM when the head looks strong and the tail is not competitive (fewer API calls; intended to avoid regressions on easy questions). Summary includes **`llm_adaptive_skips`** and **`llm_adaptive_confidence_mean`** (mean of `compute_rerank_confidence` scores on adaptive runs). **`adaptive_confidence_threshold`** (default **0.5**) — skip LLM when confidence ≥ threshold (higher = more skips). Tune `adaptive_tail_margin`, `adaptive_min_head_lex`, `adaptive_max_chars`.
    - **Parallel LLM rerank:** `parallel_workers` (default **1**) — when **> 1**, LME defers LLM rerank to a thread pool after retrieval (each question uses a separate vault under `.benchmark_run/q_<idx>/` so vaults stay concurrent-safe). Combine with **`rerank_llm.enabled`** / `LLM_WIKI_BENCHMARK_LLM=1`. Typical **4–8** workers for wall-clock speedup on CLI/API rerank.
    - **Persistent Claude CLI pool:** `persistent_cli_pool` (default **false**), **`persistent_pool_size`** (default **4**) — keep a long-lived **`claude`** stream-json session per pool worker (Unix/macOS); falls back to one-shot `claude --print` on Windows or when the stream fails. Only applies to **`claude_cli`** / **`invoke: auto`** when Claude is selected.
 
-### Forward-only micro-optimization (LME + LLM rerank)
+### Comparing rerank settings
 
-Tune **one knob per experiment** and **merge only if quality does not regress** (use data, not intuition):
-
-1. **Baseline** — Save summary JSON + miss `question_id`s (from `lme_failures.jsonl`). Use **`--limit 250`** for faster iteration; **confirm** headline numbers on full **500** (`--limit 0`).
-2. **Gate** — Keep the change if **`recall_at_5` ≥ baseline** and **`failures` ≤ baseline**. If optimizing wall time, also require **`elapsed_s`** (or measured wall) not worse unless quality improved. Otherwise **revert**.
-3. **Record** — Document the run (path, config hash, key knobs). With **`benchmark.append_repo_runs_jsonl`** enabled, use **`python3 scripts/llm_wiki.py benchmark compare`** for last-two snapshots.
-
-**Knobs worth trying next (usually one at a time):** `fuse_original_weight` (lower → trust LLM order more; raise if R@5 drops), `max_picks` / `max_candidates`, `max_chars` / `excerpt_mode`, `invoke_when: adaptive` + `adaptive_confidence_threshold` (fewer LLM calls; validate R@5 on 500), `parallel_workers` (throughput only; should not change R@5).
-
-### Batch iteration + chart (150 trials)
-
-[`benchmarks/iterate_lme_rerank.py`](iterate_lme_rerank.py) runs a **deterministic schedule** of `rerank_llm` micro-knobs (fuse weight, `max_picks`, `max_chars`, `always` vs `adaptive` + threshold), logs **JSONL + CSV**, writes **`iteration_lme_rerank_<timestamp>_best.json`**, and an **HTML** report with **Chart.js** (R@5 and failures vs iteration). Requires **`LLM_WIKI_BENCHMARK_LLM=1`** and a working CLI/API.
+[`benchmarks/iterate_lme_rerank.py`](iterate_lme_rerank.py) runs a fixed schedule of `rerank_llm` settings (fuse weight, `max_picks`, `max_chars`, adaptive threshold) and writes JSONL, CSV, a best-result JSON and an HTML chart. It needs `LLM_WIKI_BENCHMARK_LLM=1` and a working CLI or API key.
 
 ```bash
-# Preview schedule (no benchmark runs)
-python3 benchmarks/iterate_lme_rerank.py --dry-run --iterations 150
-
-# Example: 150 trials × 50 questions (faster); confirm on --limit 0 separately
-LLM_WIKI_BENCHMARK_LLM=1 python3 benchmarks/iterate_lme_rerank.py --iterations 150 --limit 50 \
-  --out-dir docs/memory/benchmarks/runs
+python3 benchmarks/iterate_lme_rerank.py --dry-run --iterations 150   # print the schedule
+LLM_WIKI_BENCHMARK_LLM=1 python3 benchmarks/iterate_lme_rerank.py --iterations 20 --limit 50 \
+  --out-dir .benchmarks/iterations
 ```
-
-Open the generated **`iteration_lme_rerank_*.html`** in a browser for charts. Rows with **`best_so_far: true`** in JSONL mark a new rolling best (higher R@5, then fewer failures).
-
-**See also:** failure analysis lives in generated **`lme_failures.jsonl`** (per run) and **`benchmark report`** output.
 
 ### Eval size (`--limit`)
 
@@ -150,7 +129,7 @@ See `benchmark` in `scripts/lib/config_loader.py` `DEFAULTS` and your vault `con
 - `benchmark.enabled` — gate the CLI.
 - `benchmark.search.backend` — default backend when `--backend` is omitted.
 - `benchmark.compress_method` — default compressor.
-- `benchmark.search.rerank_llm` — optional rerank (`invoke`: `anthropic_api` | `claude_cli` | …).
+- `benchmark.search.rerank_llm` — optional rerank (`invoke`: `auto` | `anthropic_api` | `claude_cli` | …).
 
 ### Optional rerank smoke tests
 
@@ -190,21 +169,6 @@ Shared math lives in `benchmarks/bench_harness.py`:
 
 Session order is derived from search result paths mapped back to `session_id` frontmatter.
 
-## Baseline run (matrix)
+## Tuning
 
-Record starting scores before tuning:
-
-```bash
-python3 scripts/llm_wiki.py benchmark run lme --backend all --compress raw --limit 500
-python3 scripts/llm_wiki.py benchmark run lme --limit 250
-```
-
-Use `--limit 0` for the full 500-question set. Compare `recall_at_5` in printed JSON and in `benchmark report`.
-
-## Iterative optimization loop
-
-1. Run LME (or a `--limit` subset) and open `lme_failures.jsonl`.
-2. Classify misses (vocabulary mismatch, dilution, chunking, ambiguity, etc.).
-3. Flip one `benchmark.search.*` or `benchmark.chunking.*` toggle in `config.json` (hybrid, query expansion, rerank, LLM rerank, etc.).
-4. Re-run the same command; compare `benchmark report` / `benchmark history`.
-5. Keep changes that improve recall@K; revert if scores regress.
+Record a baseline (`benchmark run lme --limit 0` for all 500 questions), change one `benchmark.search.*` or `benchmark.chunking.*` setting, run again, and compare with `benchmark report` or `benchmark compare`. Use `benchmark analyze` to read the misses. Keep a change only if recall@5 does not drop.

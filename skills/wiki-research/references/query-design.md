@@ -8,7 +8,7 @@ Use this reference when you need to turn a vague user request into a precise, ex
 
 1. **Be specific first** — narrow queries return cleaner results. You can always broaden.
 2. **Use modality-native syntax** — each system (arXiv, HN, Perplexity, etc.) has its own query language.
-3. **Record the query** — write it in the raw file's frontmatter under `search_query:` for reproducibility.
+3. **Record the query** — write it in the raw file's frontmatter under `query:` for reproducibility.
 4. **Limit scope** — cap results at a reasonable number (10–25) per run; more is not better.
 
 ---
@@ -18,7 +18,7 @@ Use this reference when you need to turn a vague user request into a precise, ex
 **Input form:** One or more URLs.
 
 - Prefer direct article URLs over search-result pages.
-- If you only have a topic, use Perplexity (`wiki-research-news`) or Brave Search, or an arXiv search (`wiki-research-academic`) to discover the canonical URL first.
+- If you only have a topic, use Perplexity (`wiki-research-news`) or Brave Search (both take queries), or an arXiv search (`wiki-research-academic`) to discover the canonical URL first.
 - For JS-rendered sites, Firecrawl is required — stdlib `url` adapter will return empty body.
 - Check `llm-wiki/config.json` integrations before picking an adapter — only use adapters with `enabled: true`.
 - Filename slug: lowercase, hyphens, no query params. E.g. `hn-43012345.md` or `blog-post-title.md`.
@@ -27,7 +27,7 @@ Use this reference when you need to turn a vague user request into a precise, ex
 # frontmatter to add
 source_url: https://...
 fetched_date: YYYY-MM-DD
-adapter: brave | firecrawl | firecrawl_rest | stdlib_url
+adapter: firecrawl | firecrawl_rest | playwright | stdlib_url
 ```
 
 ---
@@ -87,7 +87,7 @@ llm-wiki ingest twitter https://x.com/<user>/status/<id> --thread
 ```bash
 llm-wiki ingest twitter --search "<keywords>" --limit 20
 # Good search patterns:
-# "AI agents" lang:en -is:retweet since:2026-01-01
+# "AI agents" lang:en -is:retweet since:<YYYY-MM-DD>
 # from:karpathy deep learning
 ```
 
@@ -125,21 +125,11 @@ posted_date: YYYY-MM-DD
 
 **Input:** OPML file path or list of feed URLs.
 
-**Using the `feed` CLI (if installed):**
-```bash
-feed fetch <URL> --since 24h --format json
-```
-
-**Stdlib XML fallback:**
-```bash
-llm-wiki ingest url <FEED_URL> --out feeds/<source>/raw.xml
-# Then parse frontmatter manually or with:
-python3 -c "import xml.etree.ElementTree as ET; ..."
-```
+**Fetch and parse** with the `url` adapter and Python's XML parser; the script is in `skills/wiki-research-feeds/SKILL.md`, Step 2.
 
 **Filter strategy:**
 - Always apply a recency window: prefer last 24h–7d.
-- Skip items whose `<link>` is already in `raw/` (check `llm-wiki raw rebuild-index`).
+- Skip items whose link is already in `raw/` (`grep -r "<item URL>" raw/feeds/`).
 
 **Frontmatter to add:**
 ```yaml
@@ -156,18 +146,18 @@ item_published: YYYY-MM-DD
 **Perplexity (primary — requires `PERPLEXITY_API_KEY`):**
 ```bash
 llm-wiki ingest perplexity "<research question or news topic>"
-# Example: "AI regulation updates April 2026"
+# Example: "AI regulation updates <month> <year>"
 ```
 
 Good query patterns for Perplexity:
-- Append current year/month for recency: `"topic" April 2026`
+- Append current year/month for recency: `"topic" <month> <year>`
 - Ask for sources explicitly: `"Summarize recent papers on X. Include citations."`
 - Avoid open-ended questions; prefer declarative prompts.
 
 **Fallback — Firecrawl on news aggregators:**
 ```bash
 llm-wiki ingest firecrawl "https://news.google.com/search?q=<topic>&hl=en"
-llm-wiki ingest firecrawl "https://techcrunch.com/search/<topic>/"
+llm-wiki ingest firecrawl "https://techcrunch.com/?s=<topic>"
 ```
 
 **Frontmatter to add:**

@@ -2,7 +2,7 @@
 
 In **Claude Code**, each **`/llm-wiki:<name>`** slash command uses the **same prompt text** as the matching file **`commands/<name>.md`** in this repository. **Cursor / Codex:** open those files (or use [`AGENTS.md`](../AGENTS.md)) — there is no plugin install.
 
-**Order:** prefer slash commands + **skills** in chat; use the **`llm-wiki`** **CLI** for terminals and CI; **bash** recipes live in [`INSTALL.md`](./INSTALL.md) and [`QUICKSTART.md`](./QUICKSTART.md). CLI mapping: [`CLI.md`](./CLI.md).
+**Order:** prefer slash commands + **skills** in chat; use the **`llm-wiki`** **CLI** for terminals and CI; shell recipes are in [`INSTALL.md`](./INSTALL.md) and [`QUICKSTART.md`](./QUICKSTART.md). CLI commands: [`CLI.md`](./CLI.md).
 
 ---
 
@@ -40,6 +40,6 @@ In **Claude Code**, each **`/llm-wiki:<name>`** slash command uses the **same pr
 
 - **Full text** of each command is the body of the linked **`.md`** file after the YAML frontmatter (where present).
 - **Skills** (`skills/*/SKILL.md`) add orchestration and conventions; slash commands are the **prompt surface** in Claude Code.
-- **Adding a command:** add **`commands/<name>.md`**, wire the plugin manifest if required, and extend [`CLI.md`](./CLI.md) / this table if there is a CLI equivalent.
+- **Adding a command:** see [`CONTRIBUTING.md`](../CONTRIBUTING.md#adding-things).
 
 **See also:** [`WORKFLOWS.md`](../WORKFLOWS.md), [`CLI.md`](./CLI.md), [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md).

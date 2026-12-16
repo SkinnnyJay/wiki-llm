@@ -22,8 +22,8 @@ Before classifying the request, verify the vault is ready. If **`llm-wiki/.agent
 
 ```bash
 python3 -c "
-import json, pathlib, sys
-p = pathlib.Path('llm-wiki/config.json')
+import json, os, pathlib, sys
+p = pathlib.Path(os.environ.get('LLM_WIKI_VAULT') or 'llm-wiki') / 'config.json' 
 if not p.exists():
     print('PRE_FLIGHT: FAIL — config.json not found')
     sys.exit(1)
@@ -65,6 +65,7 @@ Read `$ARGUMENTS` (or the user's message) and assign a **primary modality**:
 | Broad topic needing multiple passes / "deep research" | deep | **wiki-research-deep** |
 | YouTube URL (`youtube.com`, `youtu.be`) | video | **wiki-extract-youtube** |
 | `.epub`, `.pdf`, `.mobi`, `.azw3`, local file path | ebook | **wiki-extract-ebook** |
+| GitHub, Wikipedia, newsletter, podcast, patent, shop, LinkedIn or Crunchbase URL | source-specific | the matching **wiki-extract-*** (table in **`skills/wiki-extract/SKILL.md`**) |
 
 When ambiguous, default to **wiki-research-web** for URLs and **wiki-research-deep** for open-ended topics.
 
@@ -88,7 +89,7 @@ Sub-skill reference files:
 
 Regardless of which sub-skill ran:
 
-1. **Validate raw files** — `llm-wiki raw validate` on any new files in `raw/`
+1. **Validate raw files** — `llm-wiki raw validate <path-under-raw>` for each new file
 2. **Merge into wiki** — invoke **wiki-ingest** and **wiki-maintainer**
 3. **Log** — append `wiki/log.md`:
    ```
@@ -139,6 +140,6 @@ Optional: `skills/references/context-persona.md` and `persona.name` in `llm-wiki
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

@@ -1,4 +1,4 @@
-"""Deterministic end-to-end CLI flow (QAPLAYBOOK section 23) — no LLM."""
+"""Deterministic end-to-end CLI flow — no LLM."""
 
 from __future__ import annotations
 

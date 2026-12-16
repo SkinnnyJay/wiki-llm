@@ -7,7 +7,7 @@ Extracts Wikipedia articles and Wikidata structured data into `raw/` for wiki in
 - Extracting structured infobox data (dates, classifications, identifiers) via Wikidata.
 - "Get the Wikipedia article on X", "add Wikipedia's page for Y to the vault", "extract infobox data for Z".
 
-Prefer this over `wiki-research-web` + plain fetch for Wikipedia: the MediaWiki API returns clean, structured markdown without sidebar noise, and Wikidata provides machine-readable infobox data.
+Prefer this over `wiki-research-web` + plain fetch for Wikipedia: the MediaWiki API returns plain article text without sidebar noise, and Wikidata provides machine-readable infobox data.
 
 ---
 
@@ -24,12 +24,12 @@ Prefer this over `wiki-research-web` + plain fetch for Wikipedia: the MediaWiki 
 
 ## Step 2 — Extract article via Wikipedia REST API
 
-The Wikipedia REST API returns clean HTML/Markdown without sidebar, navigation, or ad noise — much cleaner than Firecrawl on the article page.
+The summary endpoint of the Wikipedia REST API returns the introduction and the Wikidata id as JSON.
 
 ```bash
 TITLE="<Article_Title>"        # use underscores or URL-encoded spaces
 LANG="en"                      # language code
-SLUG="${TITLE,,}"               # lowercase slug
+SLUG="$(printf '%s' "$TITLE" | tr '[:upper:]' '[:lower:]')"   # lowercase slug
 SLUG="${SLUG// /-}"             # spaces to hyphens
 VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
 OUT_DIR="${VAULT}/raw/reference/wikipedia"   # absolute — these commands write directly, not via --out
@@ -58,45 +58,17 @@ PYEOF
 ## Step 3 — Extract full article text
 
 ```bash
-# Full article as plain text (Markdown-like, sections preserved)
-curl -s "https://en.wikipedia.org/api/rest_v1/page/mobile-sections/${TITLE}" \
-  -H "Accept: application/json" \
+# Full article as plain text; section headings appear as "== Title =="
+ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$TITLE")
+
+curl -s "https://en.wikipedia.org/w/api.php?action=query&titles=${ENCODED}&prop=extracts&explaintext=1&redirects=1&format=json" \
   -H "User-Agent: wiki-llm-research/1.0" \
-  > "/tmp/wp-full.json"
-
-python3 - > "${OUT_DIR}/${SLUG}.md" << 'PYEOF'
-import json, pathlib, re
-from html.parser import HTMLParser
-
-class StripTags(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self._parts = []
-    def handle_data(self, d):
-        self._parts.append(d)
-    def get_text(self):
-        return ''.join(self._parts)
-
-data    = json.loads(pathlib.Path('/tmp/wp-full.json').read_text())
-lead    = data.get('lead', {})
-sections= data.get('remaining', {}).get('sections', [])
-
-def strip_html(html):
-    p = StripTags()
-    p.feed(html or '')
-    return re.sub(r'\n{3,}', '\n\n', p.get_text()).strip()
-
-out = [f"# {lead.get('displaytitle', '?')}\n"]
-out.append(strip_html(lead.get('sections',[{}])[0].get('content','')))
-
-for sec in sections:
-    level = '#' * min(sec.get('toclevel', 2) + 1, 4)
-    title = sec.get('line', '')
-    out.append(f"\n{level} {title}\n")
-    out.append(strip_html(sec.get('content','')))
-
-print('\n'.join(out))
-PYEOF
+  | python3 -c "
+import json, sys
+for p in json.load(sys.stdin)['query']['pages'].values():
+    print('# ' + p.get('title', '?') + '\n')
+    print(p.get('extract', ''))
+" > "${OUT_DIR}/${SLUG}.md"
 ```
 
 Alternatively, use the Wikimedia action API for raw wikitext:
@@ -205,7 +177,7 @@ for b in data['results']['bindings']:
 QUERY="<search terms>"
 ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$QUERY")
 
-curl -s "https://en.wikipedia.org/api/rest_v1/page/search/title?q=${ENCODED}&limit=10" \
+curl -s "https://en.wikipedia.org/w/rest.php/v1/search/title?q=${ENCODED}&limit=10" \
   -H "User-Agent: wiki-llm-research/1.0" \
   | python3 -c "
 import json, sys
@@ -268,6 +240,6 @@ official_website: https://...
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

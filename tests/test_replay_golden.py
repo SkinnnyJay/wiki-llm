@@ -1,4 +1,4 @@
-"""Replay committed golden fixtures (CLI argv sequences) — see docs/QAPLAYBOOK.md §25."""
+"""Replay committed golden fixtures (CLI argv sequences) — see CONTRIBUTING.md."""
 
 from __future__ import annotations
 

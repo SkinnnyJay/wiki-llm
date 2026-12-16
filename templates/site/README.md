@@ -4,12 +4,12 @@ Three-column layout: page tree · D3 force graph · markdown reader.
 
 ## CDN dependencies (update intentionally)
 
-- **D3 v7:** `https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js`
-- **marked v17:** `https://cdn.jsdelivr.net/npm/marked@17/marked.min.js`
+- **D3 7.9.0:** `https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js`
+- **marked 12.0.2:** `https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js`
 - **DOMPurify 3.2.4:** `https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js` (sanitizes markdown HTML via `RETURN_DOM_FRAGMENT`)
 - **Google Fonts:** DM Sans (UI) + Source Serif 4 (reader body) — same stack as the GitHub Pages bundle in **`docs/css/style.css`**
 
-Tailwind CDN was removed in favor of custom CSS with design tokens from `docs/css/style.css`.
+The scripts in `index.html` carry Subresource Integrity hashes. When you change a version, update its `integrity` value too.
 
 ## Serving
 

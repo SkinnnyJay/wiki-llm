@@ -12,21 +12,21 @@ Follow **wiki-setup** for a full conversational wizard. For fetch adapter **prio
 llm-wiki integrations status
 ```
 
-This shows each adapter with `checks=ok` (ready) or `checks=Set <VAR>` (missing key).
+Each line shows the adapter id, `enabled=True|False`, then `ok` or what is missing.
 
 ## Full guided wizard
 
-Invoke the **wiki-setup** skill to walk through all integrations conversationally — including explanations, sign-up URLs, and persistence instructions. Setup wizard covers:
+Invoke the **wiki-setup** skill to configure, defer or disable each adapter in conversation. Where to get keys:
 
 | Integration | What it enables | Sign-up |
 |------------|----------------|---------|
-| **Firecrawl** | Best web fetching — cleanest markdown, JS-rendered pages | https://firecrawl.dev/app/api-keys |
+| **Firecrawl** | Web pages as Markdown, including JS-rendered ones | https://firecrawl.dev/app/api-keys |
 | **Playwright** | Headless Chromium via **`llm-wiki ingest playwright`** — same **`raw/`** markdown as **`url`**; no API key | `pip install playwright && playwright install chromium` (optional **Playwright MCP** in the editor is separate) |
 | **Brave Search** | Web + news search with LLM-ready output, free tier | https://api.search.brave.com |
 | **Perplexity** | AI research queries with source citations | https://www.perplexity.ai/settings/api |
 | **Twitter/X** | Full thread fetch and search (public tweets need no key) | Browser DevTools → Cookies → `auth_token` |
-| **Anthropic** | Claude Vision PDF extraction (~$0.02/page, best quality) | https://console.anthropic.com/settings/keys |
-| **NewsAPI** | Current events headlines | https://newsapi.org/register |
+| **Anthropic** | Claude Vision PDF extraction (~$0.02/page) | https://console.anthropic.com/settings/keys |
+| **NewsAPI** | Not an ingest adapter; `wiki-research-news` calls it with `curl` | https://newsapi.org/register |
 
 ## Manual configuration
 
@@ -53,13 +53,21 @@ echo 'export FIRECRAWL_API_KEY="fc-..."' >> ~/.zshrc && source ~/.zshrc
 
 For Claude Code: add to `~/.claude/settings.json` under the `"env"` key.
 
+## Store a key
+
+```bash
+llm-wiki integrations set-key <adapter> <key>
+```
+
+Saves the key to `~/.claude/settings.json` and enables the adapter.
+
 ## Validate all integrations
 
 ```bash
 llm-wiki integrations validate
 ```
 
-Runs a live check for every enabled adapter — verifies keys, dependencies, and reachability.
+Runs the local checks (environment variables, packages, binaries) for every adapter, enabled or not, and exits 1 if any reports a problem. It does not contact the services.
 
 ## Add a new integration manually
 
@@ -67,7 +75,7 @@ Runs a live check for every enabled adapter — verifies keys, dependencies, and
 llm-wiki integrations wizard
 ```
 
-Interactive terminal wizard for adding individual integrations without re-running full setup.
+Interactive terminal wizard: goes through every adapter and asks for missing keys.
 
 ## Arguments
 

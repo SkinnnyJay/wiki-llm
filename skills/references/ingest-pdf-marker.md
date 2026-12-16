@@ -1,6 +1,6 @@
 # Ingest reference: PDF (Marker/Surya — free, local)
 
-Use when you want free bulk PDF ingestion without an API key. Marker uses the Surya OCR engine, which significantly outperforms Tesseract on column layouts and mixed content. After ingest, run the standard prepare → validate → wiki-ingest flow.
+Use when you want free bulk PDF ingestion without an API key. Marker uses the Surya OCR engine. After ingest, run the standard prepare → validate → wiki-ingest flow.
 
 **Important:** Marker is run in an isolated `.venv-marker` virtual environment to prevent dependency conflicts with the main venv (marker-pdf pins older anthropic/Pillow versions that break Vision/Claude API use).
 
@@ -83,9 +83,9 @@ done
 
 ## After ingest: prepare → validate
 
-Output will be better than Tesseract but may still have OCR noise, especially on degraded pages. The prepare step (LLM formatting pass) is important:
+Output may have OCR noise, especially on degraded pages. The prepare step (LLM formatting pass) is important:
 
-1. **Prepare** — run `wiki-raw-prepare` skill or `llm-wiki raw prepare <path>`
+1. **Prepare** — run the `wiki-raw-prepare` skill
 2. **Validate** — `llm-wiki raw finish <path> -m "Marker OCR: heading structure, paragraph flow"`
 3. **Merge** — run `wiki-ingest` skill
 

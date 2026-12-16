@@ -20,8 +20,8 @@ description: Vault health — setup flag, integrations, tools, MCP search/KG; fo
 
 Status does **not** report a live OS process (e.g. “`mcp_server.py` PID 1234”). It reports:
 
-- **`mcp.enabled`** and search/KG settings from **`config.json`** (wiki-status Step 8).
-- Whether **`llm-wiki`** is **registered** in editor MCP JSON (optional block in the skill) — not whether a subprocess is up this second.
+- **`mcp.enabled`** and search/KG settings from **`config.json`**.
+- Whether **`llm-wiki`** is **registered** in editor MCP JSON (item 6 in **`skills/wiki-status/references/dashboard-checks.md`**) — not whether a subprocess is up this second.
 - **`wiki_status`**: if the tool returns data, the **current** client session has a working MCP connection. It does not probe other machines or a background **SSE** server.
 
 For **HTTP/SSE** (`llm-wiki mcp --transport sse`), use **`llm-wiki mcp start`** / host–port checks if you need “listening on port” (see **`scripts/cli/mcp_commands.py`**). **Stdio** MCP is spawned by the editor per session — there is usually nothing to poll.

@@ -4,7 +4,7 @@ Use this when a user wants to ingest a `.pdf` file into `raw/`.
 
 ## Approach
 
-Claude Vision — every page is converted to a high-DPI image and transcribed by the Anthropic API. No Tesseract. No MarkItDown. Works on scanned and text-layer PDFs equally.
+Claude Vision — every page is converted to a high-DPI image and transcribed by the Anthropic API. (`ingest pdf` follows `pdf.default_adapter`, and switches to `pdf-marker` when the estimated cost exceeds `pdf.max_cost_usd`, default 1.0.) No Tesseract. No MarkItDown. Works on scanned and text-layer PDFs equally.
 
 ## Dependencies
 
@@ -41,10 +41,7 @@ llm-wiki ingest pdf .tmp/PDFS/1880/issue.pdf --out pdfs/1880/issue.md
 ## After ingest: prepare → validate
 
 1. **Prepare** (heavy lifting — LLM formats transcript into clean markdown):
-   Run the `wiki-raw-prepare` skill, or:
-   ```bash
-   llm-wiki raw prepare <path-under-raw>
-   ```
+   Run the `wiki-raw-prepare` skill.
 
 2. **Validate** (structural compliance + autofix):
    ```bash

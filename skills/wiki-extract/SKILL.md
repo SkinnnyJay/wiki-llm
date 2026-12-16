@@ -28,7 +28,7 @@ argument-hint: "<source type or URL>"
 
 ## Environment variables
 
-API keys and optional tools: **`docs/ENV.md`**, **`.env.example`**, and **`skills/references/preflight.md`** (integration table).
+API keys and optional tools: **`docs/ENV.md`** and **`.env.example`**.
 
 ## Related
 

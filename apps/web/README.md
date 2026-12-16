@@ -10,7 +10,7 @@ Add more AI Elements components any time:
 
 ```bash
 cd apps/web
-npx shadcn@latest add @ai-elements/reasoning --yes
+npx shadcn@latest add @ai-elements/<component> --yes
 ```
 
 ## Prereqs
@@ -62,6 +62,4 @@ Session names map to acpx `-s` parallel sessions; the UI keeps a lightweight “
 
 ## Status and trust boundary
 
-This is an optional app, not part of the default plugin install. Its source is tracked; `node_modules/`, `.next/`, local env files, and generated TypeScript state remain ignored.
-
-The server route starts `acpx`/Claude with the configured `ACP_WORKSPACE`, which gives authenticated requests the effective authority of that local workspace. Run it only for trusted users on **localhost**, keep `ACP_WEB_TOKEN` in server-side env (and the matching `NEXT_PUBLIC_` value for the desk UI), and do not expose it publicly — this is not multi-tenant SaaS auth.
+This is an optional app, not part of the default plugin install. The server starts `acpx` and Claude with the configured `ACP_WORKSPACE`, so an authenticated request has the same authority as you have in that workspace. Run it only for yourself on localhost.

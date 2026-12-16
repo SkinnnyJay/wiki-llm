@@ -1,39 +1,81 @@
 # Contributing to wiki-llm
 
-## Pull requests and release scope
+Track bugs and follow-ups in GitHub issues. Keep a pull request to one change: a feature with its tests, or a docs fix. Split optional adapters or extract skills from core changes. Commit every file the change needs; the registry and contract tests only see committed files.
 
-- **Backlog:** Track follow-ups in GitHub issues.
-- **Keep PRs reviewable:** Prefer one cohesive change set (e.g. pipeline + tests, or docs-only) over mixing unrelated refactors with new adapters and dozens of new skills.
-- **Split large work:** If you have both “core plugin behavior” and “optional ingest adapters / extract skills,” consider **two PRs** so `ingest --list`, contract tests, and reviewers stay aligned.
-- **What to include before merge:** Anything that should ship together should be **committed**; untracked files are invisible to CI and to `tests/plugin_contracts.test.py` registry checks.
+## Set up
 
-See also [WORKFLOWS.md](WORKFLOWS.md) (plugin development / testing, including where CLI commands live under `scripts/cli/`).
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
 
-## Before merge or release (plugin repo)
+Use `bin/llm-wiki` or `python3 scripts/llm_wiki.py` to run the CLI. Both set up `sys.path`; do not rely on a relative `PYTHONPATH`. The CLI code layout is described in [WORKFLOWS.md](WORKFLOWS.md#plugin-development--testing).
 
-From the repository root:
+## Checks
 
-1. **`bin/llm-wiki sync-agent-docs --check`** — fails if `AGENTS.md`, `CLAUDE.md`, or `rules/llm-wiki.mdc` drift from [`docs/AGENTS.shared.md`](docs/AGENTS.shared.md). Fix with **`bin/llm-wiki sync-agent-docs`** and commit.
-2. **`bin/llm-wiki check --plugin-repo`** — runs the same agent-doc verification (quiet on success), **`compileall`** on `scripts/`, and is what CI runs before pytest.
-3. **`bin/llm-wiki smoke-test`** — full test suite (or **`--only-contracts`** for a faster gate).
+CI ([`tests.yml`](.github/workflows/tests.yml)) runs these on Python 3.12 and 3.14. Run them from the repository root:
 
-For the complete maintainer test matrix and manual release checks, see [`docs/QAPLAYBOOK.md`](docs/QAPLAYBOOK.md).
+```bash
+python3 scripts/llm_wiki.py check --plugin-repo   # agent docs in sync, scripts/ compiles
+ruff check scripts tests benchmarks
+basedpyright scripts benchmarks
+PYTHONPATH="$PWD/scripts" python3 -m pytest tests/
+```
 
-**Python versions:** CI runs pytest on **3.12** and **3.14** (see [`.github/workflows/tests.yml`](.github/workflows/tests.yml)). To match CI locally, create a venv (`python3.14 -m venv .venv`), install **`requirements-dev.txt`**, then from the repo root run **`bin/llm-wiki smoke-test`** or **`python3 -m pytest tests/`** with **`PYTHONPATH=scripts`** if you invoke pytest directly. Prefer **`python3 scripts/llm_wiki.py`** or **`bin/llm-wiki`** for CLI entry — they adjust **`sys.path`** without fragile relative **`PYTHONPATH`** (especially on Python 3.14+).
+`./bin/llm-wiki smoke-test` runs the pytest suite and sets the path for you. `--only-contracts` runs the contract tests only, and `--replay` runs the golden replay tests only.
 
-Run `basedpyright` from the repository root before submitting typing changes. Its baseline covers `scripts/`; existing dynamic-config uses are reported as warnings rather than requiring strict typing across the codebase.
+CI also compiles a temporary vault, runs a 10-question retrieval benchmark against a stored baseline, smoke-tests a wheel install and a Windows install, and checks `apps/web`. For `apps/web` changes:
 
-Version bumps in [CHANGELOG.md](CHANGELOG.md) should ship with a green CI run on `main` / your release branch.
+```bash
+cd apps/web
+npm ci
+npx tsc --noEmit && npm run lint && npm run test:unit && npm run build && npm run test:http
+```
 
-## Publishing (maintainers)
+The retrieval job exits green when the dataset download fails and says so in the job summary. That run proves nothing about retrieval.
 
-- **Docs site & marketplace checks:** [docs/PUBLISHING.md](docs/PUBLISHING.md) (GitHub Pages from `/docs`, public repo for marketplace installs, post-publish smoke).
-- **Tracked files:** Do not tag a release with changes that should be in git but are still untracked — CI and `tests/plugin_contracts.test.py` only see committed files.
+## Opt-in test tiers
 
-## OpenAI Codex marketplace
+Tiers that need the network, a paid CLI or a browser are off by default: `smoke-test --network`, `--claude`, `--codex`, `--browser` and `--rerank-smoke`. A tier that is on but missing its tool fails. Variables and requirements are in [docs/ENV.md](docs/ENV.md#pytest-and-smoke-test).
 
-Third-party **Codex** plugin submission may be limited while the ecosystem matures. This repo already ships [`.codex/config.toml`](.codex/config.toml) and root [`AGENTS.md`](AGENTS.md) for Codex CLI discovery. When submissions open, follow [OpenAI’s Codex plugin docs](https://developers.openai.com/codex/plugins/) and add a short note here.
+Claude skill evals strip `ANTHROPIC_*` from the subprocess environment and use project settings only. See [docs/ENV.md](docs/ENV.md) to change that.
+
+## Golden replay fixtures
+
+Fixtures in `tests/fixtures/golden/*.json` list CLI argument sequences (`steps`, with optional `file_checks` and `purge_vault_after`). To record a new one (needs `claude` on `PATH`):
+
+```bash
+python3 scripts/qa_record.py --scenario <name>
+python3 scripts/qa_extract_fixture.py tests/fixtures/recordings/<file>.jsonl -o tests/fixtures/golden/<name>.json
+```
+
+Review the JSON before you commit it. Recordings are gitignored.
+
+## Adding things
+
+| Adding | Also do |
+|--------|---------|
+| Slash command (`commands/<name>.md`) | `description` frontmatter; a `## Smoke check` section with a CLI line and a Prompt line; link it from [docs/SLASH-COMMANDS.md](docs/SLASH-COMMANDS.md) and `docs/index.html` |
+| Skill (`skills/<name>/SKILL.md`) | Start from [skills/SKILL-TEMPLATE.md](skills/SKILL-TEMPLATE.md); for a `wiki-*` skill, add it to `SKILL_EVALS` or `SKILL_EVAL_EXCLUDE` in [`tests/skill_eval_cases.py`](tests/skill_eval_cases.py) |
+| CLI subcommand | Register it in `scripts/cli/parser.py`; list it in `docs/index.html` and [docs/CLI.md](docs/CLI.md) |
+| Ingest adapter | Follow [scripts/ingest/README.md](scripts/ingest/README.md); document it in [docs/ADAPTERS.md](docs/ADAPTERS.md) |
+| Environment variable | Document it in [docs/ENV.md](docs/ENV.md) |
+
+Tests enforce most of these rows.
+
+## Agent instructions
+
+`AGENTS.md`, `CLAUDE.md` and `rules/llm-wiki.mdc` share one block. Edit [`docs/AGENTS.shared.md`](docs/AGENTS.shared.md), run `bin/llm-wiki sync-agent-docs`, and commit the result.
+
+## Releasing (maintainers)
+
+1. Set the version in `scripts/lib/version.py`, `pyproject.toml`, `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json`. A test checks that they match.
+2. Move the `Unreleased` entries in [CHANGELOG.md](CHANGELOG.md) under the new version.
+3. Run the checks above, then push a `v*` tag. [`release.yml`](.github/workflows/release.yml) runs the plugin checks and pytest on it.
+4. On a clean machine, install from the marketplace ([docs/INSTALL.md](docs/INSTALL.md)), run `/reload-plugins` and one `/llm-wiki:` command.
+
+The website is GitHub Pages from `/docs` on `main`; see [docs/README.md](docs/README.md).
 
 ## Telemetry
 
-The plugin **does not** include built-in analytics. Marketplace hosts (Anthropic, Cursor, etc.) may provide their own install or usage statistics according to their terms — that is outside this repository’s code.
+The plugin has no built-in analytics. Marketplace hosts may collect install statistics under their own terms.

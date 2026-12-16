@@ -21,10 +21,10 @@ For single-URL fetch without wiki merge, use **wiki-fetch** instead.
 llm-wiki integrations status
 ```
 
-Open `llm-wiki/config.json` → `integrations`. Only consider adapters where **`enabled: true`** AND their `api_key_env` is present in the environment. This is the authoritative source — skip any adapter the user has disabled, regardless of whether the key exists.
+Open `llm-wiki/config.json` → `integrations`. Only consider adapters where **`enabled: true`**. This is the authoritative source — skip any adapter the user has disabled, regardless of whether the key exists.
 
 ```jsonc
-// llm-wiki/config.json (reference — do not edit here)
+// llm-wiki/config.json with these three turned on (a new vault ships them disabled)
 "integrations": {
   "firecrawl": { "enabled": true,  "api_key_env": "FIRECRAWL_API_KEY" },
   "brave":     { "enabled": true,  "api_key_env": "BRAVE_SEARCH_API_KEY" },
@@ -37,12 +37,13 @@ Then use the **first** ready and enabled adapter from this order:
 | Priority | Adapter | Config key | Condition |
 |----------|---------|------------|-----------|
 | 0 | **config check** | — | Read `llm-wiki/config.json` integrations; build enabled list |
-| 1 | **Brave Search** | `integrations.brave` | `enabled: true` + `BRAVE_SEARCH_API_KEY` set — best for extractable web content |
-| 2 | **Firecrawl CLI** | `integrations.firecrawl` | `enabled: true` + `which firecrawl` succeeds — cleanest markdown, JS-rendered pages |
-| 3 | **Firecrawl REST** | `integrations.firecrawl` | `enabled: true` + `FIRECRAWL_API_KEY` set |
-| 4 | **stdlib url** | — | Always available (no JS rendering) |
+| 1 | **Firecrawl** (CLI or REST) | `integrations.firecrawl` | `enabled: true` + `firecrawl` on PATH or `FIRECRAWL_API_KEY` set |
+| 2 | **Playwright** | `integrations.playwright` | `enabled: true` + Playwright and Chromium installed |
+| 3 | **stdlib url** | — | Always available (no JS rendering) |
 
-If the page requires JavaScript rendering and only stdlib is available, tell the user and offer to configure Firecrawl or Brave (`llm-wiki integrations wizard`).
+`brave` searches by query and cannot fetch a URL; use it only to find URLs.
+
+If the page requires JavaScript rendering and only stdlib is available, tell the user and offer to configure Firecrawl or Playwright (`llm-wiki integrations wizard`).
 
 ---
 
@@ -62,11 +63,11 @@ If no topic context is available, use `raw/research/misc/<page-slug>.md`.
 ## Step 3 — Fetch each URL
 
 ```bash
-# Firecrawl CLI (preferred)
+# Firecrawl (uses the CLI if present, otherwise the REST API)
 llm-wiki ingest firecrawl <URL> --out research/<topic>/<slug>.md
 
-# Firecrawl REST
-llm-wiki ingest firecrawl <URL> --out research/<topic>/<slug>.md
+# Headless Chromium for JavaScript pages
+llm-wiki ingest playwright <URL> --out research/<topic>/<slug>.md
 
 # stdlib fallback
 llm-wiki ingest url <URL> --out research/<topic>/<slug>.md
@@ -80,7 +81,7 @@ For multiple URLs, fetch them one at a time. Do not batch in a single command if
 
 After each fetch:
 1. Check the file exists and has non-empty body (> 200 words of actual article text).
-2. If empty or < 200 words — page likely needs JS rendering: retry with Firecrawl.
+2. If empty or < 200 words — page likely needs JS rendering: retry with Firecrawl or Playwright.
 3. **If the URL is a product, listing, or auction page** — invoke **wiki-extract-ecommerce** instead:
    - Amazon (`amazon.com/dp/` or `/gp/product/`) → `wiki-extract-ecommerce`
    - eBay (`ebay.com/itm/` or sold search) → `wiki-extract-ecommerce`
@@ -99,7 +100,7 @@ Add or confirm these frontmatter fields:
 ```yaml
 source_url: https://...
 fetched_date: YYYY-MM-DD
-adapter: brave | firecrawl | firecrawl_rest | stdlib_url
+adapter: firecrawl | firecrawl_rest | playwright | stdlib_url
 source_type: web
 ```
 
@@ -127,7 +128,7 @@ Return to **wiki-research** Step 3 (post-process). Do not run `wiki-ingest` dire
 
 | Symptom | Fix |
 |---------|-----|
-| Empty body from stdlib | Page needs JS; configure Firecrawl |
+| Empty body from stdlib | Page needs JS; use Playwright or Firecrawl |
 | Body < 200 words / subscription prompt | Login or paywall; record as unavailable and tell the user |
 | `firecrawl: command not found` | `npm install -g firecrawl-cli` then `firecrawl login --browser` |
 | `Missing FIRECRAWL_API_KEY` | `export FIRECRAWL_API_KEY=fc-...` or run `llm-wiki integrations wizard` |
@@ -138,7 +139,7 @@ Return to **wiki-research** Step 3 (post-process). Do not run `wiki-ingest` dire
 | Wikipedia article URL | Use **wiki-extract-wikipedia** — MediaWiki API gives cleaner output |
 | Crunchbase / LinkedIn URL | Use **wiki-extract-crunchbase** or **wiki-extract-linkedin** respectively |
 | Patent URL (Google Patents, Espacenet) | Use **wiki-extract-patents** — structured patent extraction |
-| Firecrawl rate limit | Wait 30s; use `--delay 2` flag if supported |
+| Firecrawl rate limit | Wait 30s and retry |
 
 ---
 
@@ -160,6 +161,6 @@ Return to **wiki-research** Step 3 (post-process). Do not run `wiki-ingest` dire
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

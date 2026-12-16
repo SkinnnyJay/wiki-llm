@@ -1,19 +1,19 @@
 # llm-wiki Claude Code Hooks
 
-Hooks keep your vault’s Memory Stack and optional **session memory** current during Claude sessions. Definitions live in **`hooks/hooks.json`** (loaded when the plugin is installed).
+Hooks keep your vault’s Memory Stack and optional **session memory** current during Claude sessions. Definitions live in **`hooks/hooks.json`** (Claude Code) and **`hooks/cursor-hooks.json`** (Cursor), loaded when the plugin is installed. The scripts need Bash; `llm_wiki_memory.sh` also needs **`jq`** and exits silently without it.
 
 ## Behavior comparison
 
 | Hook | When it runs | `wake-up` | Vault `git snapshot` | Notes |
 |------|----------------|-----------|------------------------|-------|
-| **PreCompact** (`llm_wiki_precompact.sh`) | Before Claude compresses context | Yes | Yes — `pre-compact checkpoint` | Automatic commit before compaction. |
-| **Stop** (`llm_wiki_stop.sh`) | On each Claude stop | Yes (if `wiki/` changed or first run) | **No** | Debounced via `~/.llm-wiki/last-stop`. |
+| **PreCompact** (`llm_wiki_precompact.sh`) | Before Claude compresses context | Yes | Yes — `pre-compact checkpoint` | Also runs `build-site --if-stale`. |
+| **Stop** (`llm_wiki_stop.sh`) | On each Claude stop | Yes (if `wiki/` changed or first run) | **No** | Also `build-site --if-stale`. Skips when nothing changed since `~/.llm-wiki/last-stop`. |
 | **Stop** (`llm_wiki_memory.sh`) | On each Claude stop | No | No | Session memory: writes **`llm-wiki/.current-session`**, optional **`memory log`** (see below). |
 | **PostCompact** (`llm_wiki_memory.sh`) | After compaction | No | No | Session memory: saves **`compact_summary`** when **`memory.enabled`**. |
 | **SessionEnd** (`llm_wiki_memory.sh`) | End of session | No | No | Session memory: final tag save; keep work fast (default ~1.5s timeout). |
 | **SessionEnd** (`llm_wiki_session_cleanup.sh`) | End of session | No | No | Opt-in (`LLM_WIKI_CLEANUP_NPX=1`): SIGTERM stray `npx`/repo `node_modules` processes for this plugin path only. |
 
-**Session memory** is **opt-in** via **`memory.enabled`** in **`llm-wiki/config.json`**. If disabled, `llm_wiki_memory.sh` exits early after writing **`.current-session`** (harmless).
+**Session memory** is **opt-in** via **`memory.enabled`** in **`llm-wiki/config.json`**. If disabled, `llm_wiki_memory.sh` still writes **`.current-session`**, and the `memory` commands it calls do nothing.
 
 ### `llm_wiki_memory.sh`
 
@@ -27,7 +27,7 @@ See **wiki-session-memory** skill and **`commands/memory.md`**.
 
 ## `llm_wiki_precompact.sh`
 
-Fires before Claude compresses its context window. Runs `wake-up --update-claude` and a git snapshot so the next session starts with fresh L1 context.
+Fires before Claude compresses its context window. Runs `wake-up --update-claude`, `build-site --if-stale` and a git snapshot so the next session starts with fresh L1 context.
 
 ## `llm_wiki_stop.sh`
 
@@ -88,22 +88,14 @@ Implemented once in [`_common.sh`](_common.sh) as `llm_wiki_find_vault`, sourced
 `tests/test_hooks.py` checks that the three hooks discover the same layouts.
 
 
-## Permissions vs processes (`settings.local.json`)
+## Optional: clean up stray npx/node processes
 
-The **`permissions.allow`** entries in **`.claude/settings.local.json`** (e.g. `Bash(npx llm-wiki:*)`) are **approval patterns** for Claude Code — they do **not** spawn or own Node/npx processes. Orphan **`npx`** / **`node`** processes usually come from **commands Claude actually ran** (or MCP / other tools), not from those JSON lines sitting in the file.
-
-## Optional: cleanup stray npx/node on session end
-
-**`hooks/llm_wiki_session_cleanup.sh`** runs on **SessionEnd** (after **`llm_wiki_memory.sh`**). By default it **does nothing**.
-
-To opt in, set in **`~/.claude/settings.json`** or **`.claude/settings.local.json`** (gitignored) under **`env`**:
+**`hooks/llm_wiki_session_cleanup.sh`** runs on **SessionEnd** and does nothing unless you opt in, by setting this under **`env`** in **`~/.claude/settings.json`**:
 
 ```json
 "LLM_WIKI_CLEANUP_NPX": "1"
 ```
 
-When enabled, it sends **SIGTERM** to processes whose command line matches **`npx`** plus this plugin’s **`CLAUDE_PLUGIN_ROOT`** path, or **`node`** plus **`…/node_modules`** under that path. It does **not** kill arbitrary MCP servers or unrelated projects.
+It then sends **SIGTERM** to processes whose command line matches `npx` plus this plugin's root path, or `node` plus `node_modules` under that path. It leaves other projects' processes alone.
 
-If buildup continues, inspect manually: **`pgrep -fl npx`**, **`pgrep -fl node`**, then stop the editor session or kill specific PIDs — avoid broad **`pkill npx`** while other work runs.
-
-If no vault is found, hooks exit 0 silently. If a vault is found but `llm-wiki` is not on `PATH`, see the Setup section above.
+If no vault is found, hooks exit 0 silently. If a vault is found but `llm-wiki` is not on `PATH`, see Setup above.

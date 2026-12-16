@@ -60,21 +60,21 @@ Rough classification for operators — see `mcp.tools_mode` / `mcp.tools_allowli
 
 | Risk | Tools |
 |------|--------|
-| **Network / subprocess** (ingest adapters) | `wiki_ingest` — adapter + **`post_ingest`** (CLI parity: `force`, `force_security`, manual `tags`); gated by `integrations.<adapter>.enabled` and optional `mcp.ingest_enabled` |
+| **Network / subprocess** (ingest adapters) | `wiki_ingest` — adapter + **`post_ingest`** (CLI parity: `force`, `force_security`, manual `tags`); gated by `integrations.<adapter>.enabled` and `mcp.ingest_enabled` (default false) |
 | **Network / disk (benchmarks)** | `wiki_benchmark_run` (and dataset downloads) — hidden with `wiki_benchmark_suites` when `mcp.benchmark_tool_enabled` is false |
 | **Config write** | `wiki_configure` — optional `mcp.configure_allowlist` limits keys |
 | **Search index / site** | `wiki_reindex`, `wiki_build_site` (optional `if_stale`), `wiki_graph_build` (D3 bundle — writes under output dir) |
 | **Knowledge CI** | `wiki_lint`, `wiki_compile` — gated by **`mcp.compile_enabled`** (default false); site rebuild also needs **`mcp.compile_allow_site`** |
 | **KG writes** | `wiki_kg_add`, `wiki_kg_invalidate`, `wiki_kg_rebuild` |
-| **Session memory writes / deletes** | `memory_save`, `memory_log`, `memory_prune` |
+| **Session memory and diary writes / deletes** | `memory_save`, `memory_log`, `memory_prune`, `wiki_agent_diary_append` |
 | **Subprocess (git)** | `wiki_git_status` — read-only git; no arbitrary shell |
-| **Read-mostly** | `wiki_wake_up`, `wiki_status`, `wiki_list_topics`, `wiki_validate`, `wiki_knowledge_test`, `wiki_read_page`, `wiki_graph`, `wiki_search`, `wiki_find_related`, `wiki_search_index_status`, `wiki_kg_query`, `wiki_kg_timeline`, `wiki_kg_stats`, `wiki_raw_validate` (optional `autofix`), `wiki_metrics_stats`, `wiki_metrics_query`, `wiki_benchmark_suites`, `memory_list`, `memory_show`, `memory_recall` |
+| **Read-mostly** | `wiki_wake_up`, `wiki_status`, `wiki_doctor`, `wiki_check_duplicate`, `wiki_kg_traverse`, `wiki_find_connections`, `wiki_agent_diary_read`, `wiki_list_topics`, `wiki_validate`, `wiki_knowledge_test`, `wiki_read_page`, `wiki_graph`, `wiki_search`, `wiki_find_related`, `wiki_search_index_status`, `wiki_kg_query`, `wiki_kg_timeline`, `wiki_kg_stats`, `wiki_raw_validate` (optional `autofix`), `wiki_metrics_stats`, `wiki_metrics_query`, `wiki_benchmark_suites`, `memory_list`, `memory_show`, `memory_recall` |
 
 ---
 
 ## Config keys
 
-All settings live in `llm-wiki/config.json`:
+Settings live in `llm-wiki/config.json`. The keys below concern MCP, search and the graph; all keys are in [`docs/CONFIGURATION.md`](../../docs/CONFIGURATION.md).
 
 ```json
 {
@@ -93,14 +93,19 @@ All settings live in `llm-wiki/config.json`:
     "benchmark_tool_enabled": false,
     "ingest_enabled": false,
     "allow_local_file_ingest": false,
+    "allow_force_security": false,
+    "compile_enabled": false,
+    "compile_allow_site": false,
     "sse_require_loopback": true,
     "sse_token": "",
+    "sse_allow_empty_token": false,
     "status_file_count_ttl_seconds": 45
   },
   "knowledge_graph": {
     "enabled": true,
     "backend": "json",
     "auto_update_on_ingest": true,
+    "entity_detection": true,
     "aliases": {},
     "allowed_predicates": [],
     "ontology_strict": false,
@@ -172,6 +177,7 @@ llm-wiki kg query "Entity"       # Relationships for an entity
 llm-wiki kg add "Entity" "rel" "Target" --source "wiki/page.md"
 llm-wiki kg stats                # Entity/triple counts
 llm-wiki kg rebuild              # Rebuild from all wiki/ pages
+llm-wiki kg conflicts            # Same subject and predicate, different objects
 llm-wiki kg invalidate "Entity" "rel" "Target"
 llm-wiki kg timeline "Entity"    # Temporal history
 ```
@@ -181,13 +187,7 @@ MCP equivalents: `wiki_kg_query`, `wiki_kg_add` (use when agent has no shell).
 ### Search (CLI — preferred locally)
 
 ```bash
-# FTS5 ranked search via Python one-liner
-python3 -c "
-from scripts.lib.search import get_search_backend
-from pathlib import Path
-for r in get_search_backend(Path('llm-wiki')).search('query', limit=10):
-    print(f'{r[\"score\"]:.2f}  {r[\"path\"]}')
-"
+llm-wiki search "query" --limit 10 --scope wiki   # scope: all (default), wiki, raw, memory
 ```
 
 MCP equivalent: `wiki_search` tool. Use when agent has no shell access. Pass **`scope: "memory"`** to search only session memory files.
@@ -238,37 +238,6 @@ Report these in the health dashboard:
 4. **KG data** — entity/triple counts from `.kg.json` or `.kg.sqlite3`
 5. **Editor registration** — is `llm-wiki` in `~/.cursor/mcp.json` or `~/.claude/claude_desktop_config.json`?
 6. **Session memory** — `memory.enabled`; file count / size under `raw/memory/`; `memory.max_sessions`
-
----
-
-## Setup wizard sections (for wiki-setup)
-
-### MCP + search backend (Section 8)
-
-Ask the user:
-
-- **Defaults** — MCP on, FTS5 search *(recommended)*
-- **Step-by-step** — choose search backend individually
-- **Disabled** — skip MCP (agents use CLI commands instead)
-
-If step-by-step: offer FTS5 / Grep / ChromaDB / Hybrid with the table above as explanation.
-
-### Knowledge graph (Section 8b)
-
-Ask the user:
-
-- **JSON file** — zero-dep, `.kg.json` *(recommended)*
-- **SQLite** — temporal validity, indexed queries
-- **Disabled** — skip KG
-
-### Session memory (Section 8c)
-
-Ask the user:
-
-- **Enable** — per-chat files in `raw/memory/`, hooks write `.current-session`
-- **Disabled** — skip (default)
-
-Optional: set `memory.max_sessions` for auto-prune after saves.
 
 ---
 

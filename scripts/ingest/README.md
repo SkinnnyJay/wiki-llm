@@ -1,12 +1,14 @@
 # Ingest adapters
 
-Add a module under `adapters/` exporting:
+Add a module under `adapters/` with an `Adapter` subclass ([`base.py`](base.py)) that defines:
 
-- `id`, `label`, **`CONFIG_SCHEMA`** — document `api_key_env`, `requires`, or `notes` for the integrations wizard (`llm-wiki integrations wizard`).
-- `Adapter` subclass with `run(vault, cfg, argv)`
-- Optional `setup_checks(cls, cfg_slice) -> list[str]`
+- `id` and `label`
+- `run(vault, cfg, argv) -> IngestResult`, writing through `emit_raw` ([`emit.py`](emit.py))
+- `META = AdapterMeta(api_key_env=..., setup_hint=..., requires=..., notes=...)`, used by `integrations wizard` and `set-key`
+- `CONFIG_SCHEMA`, the default values for `integrations.<id>` in `config.json`
+- optionally `setup_checks(cls, cfg_slice) -> list[str]`, the warnings `integrations status` prints
 
-Register the class in `adapters/__init__.py` `ADAPTERS`.
+Register the class in `adapters/__init__.py` `ADAPTERS`. If it reads a local path, add its id to `LOCAL_PATH_ADAPTER_IDS` in [`registry.py`](registry.py) so MCP gates it. Document it in [`docs/ADAPTERS.md`](../../docs/ADAPTERS.md).
 
 Enable/disable in `llm-wiki/config.json` → `integrations.<id>.enabled`.
 

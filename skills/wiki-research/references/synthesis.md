@@ -31,7 +31,7 @@ Open each `raw/` file that passed source evaluation. Note:
 
 Use this structure for a new wiki page:
 
-```markdown
+````markdown
 ---
 title: <Topic>
 updated: YYYY-MM-DD
@@ -60,9 +60,6 @@ tags: [<relevant-tags>]
 ## Contradictions / Open Questions
 - <Description of conflicting claims and which sources disagree>
 - <Unresolved questions for future research>
-```
-
-When `compile.schema_required` is true, **`llm-wiki validate --schema`** / **`compile --schema`** require **`sources`** (or `llm_wiki_sources`). Prefer confidence + last_verified on every compiled page.
 
 ## Timeline (if applicable)
 | Date | Event | Source |
@@ -71,7 +68,9 @@ When `compile.schema_required` is true, **`llm-wiki validate --schema`** / **`co
 ## See Also
 - [[related-wiki-page]]
 - [[another-related-page]]
-```
+````
+
+**`llm-wiki validate --schema`** and **`compile --schema`** require **`sources`** (or `llm_wiki_sources`). Prefer `confidence` and `last_verified` on every compiled page. Fields: `docs/FILE-FORMATS.md`.
 
 ### 3. Resolve contradictions
 
@@ -85,7 +84,7 @@ When two sources contradict:
 Always cite `raw/` paths, not external URLs (the raw file is the stable local reference):
 
 ```markdown
-GPT-5 was reported to have 10T parameters (`raw/news/2026-04/openai-gpt5.md`).
+Version 2.0 of the library dropped Python 3.9 support (`raw/news/<date>/release-notes.md`).
 ```
 
 For academic sources, use author-year inline:
@@ -95,7 +94,7 @@ Chain-of-thought prompting significantly improves reasoning (Wei et al., 2022 â€
 
 ### 5. Hub-and-spoke for large topics
 
-If the synthesized page would exceed ~30s of reading, split it:
+If the synthesized page would exceed about 2000 words, split it:
 
 ```
 wiki/topics/llm-training.md       â† hub: overview + links
@@ -149,5 +148,5 @@ When a research session adds new information to an already-existing wiki page:
 [ ] wiki/index.md updated with new or changed pages
 [ ] wiki/log.md appended
 [ ] [[wikilinks]] added for any mentioned topics that have wiki pages
-[ ] Hub page created if page > 30s reading time
+[ ] Hub page created if the page exceeds about 2000 words
 ```

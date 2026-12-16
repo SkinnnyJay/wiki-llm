@@ -29,7 +29,7 @@ llm-wiki ingest twitter https://x.com/<user>/status/<id> \
   --out social/twitter/<YYYY-MM-DD>/<user>-<id>.md
 ```
 
-**Full thread (requires bird CLI):**
+**Full thread (requires bird CLI; without it only the single tweet is fetched):**
 ```bash
 llm-wiki ingest twitter https://x.com/<user>/status/<id> --thread \
   --out social/twitter/<YYYY-MM-DD>/<user>-thread-<id>.md
@@ -40,7 +40,7 @@ llm-wiki ingest twitter https://x.com/<user>/status/<id> --thread \
 llm-wiki ingest twitter --search "<query>" --limit 20 \
   --out social/twitter/<YYYY-MM-DD>/search-<slug>.md
 # Good query patterns:
-# "AI agents" lang:en -is:retweet since:2026-01-01
+# "AI agents" lang:en -is:retweet since:<YYYY-MM-DD>
 # from:<handle> filter:links
 ```
 
@@ -66,13 +66,13 @@ thread: true | false
 
 **Thread by URL:**
 ```bash
-llm-wiki ingest hackernews https://news.ycombinator.com/item?id=<ID> \
+llm-wiki ingest hackernews "https://news.ycombinator.com/item?id=<ID>" --depth comments \
   --out social/hn/<YYYY-MM-DD>/<id>-<slug>.md
 ```
 
 **Thread by item ID:**
 ```bash
-llm-wiki ingest hackernews <ID> \
+llm-wiki ingest hackernews <ID> --depth comments \
   --out social/hn/<YYYY-MM-DD>/<id>.md
 ```
 
@@ -162,7 +162,7 @@ Then return to **wiki-research** Step 3 (post-process).
 | Symptom | Fix |
 |---------|-----|
 | fxTwitter returns empty | Tweet may be deleted; try Wayback Machine |
-| bird CLI not found | `npm install -g bird-cli` or use `llm-wiki integrations wizard` |
+| bird CLI not found | `npm install -g @steipete/bird` or use `llm-wiki integrations wizard` |
 | `TWITTER_AUTH_TOKEN` missing | Sign in to X, copy auth token from browser devtools (Application → Cookies) |
 | HN item 404 | Check item ID; item may have been flagged/deleted |
 | Reddit 429 | Add `User-Agent` header; wait 10s between requests |
@@ -179,6 +179,6 @@ Then return to **wiki-research** Step 3 (post-process).
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

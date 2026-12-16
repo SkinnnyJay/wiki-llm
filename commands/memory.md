@@ -22,7 +22,7 @@ $ARGUMENTS
 
 ## Smoke check
 
-- **CLI:** From the vault root: `llm-wiki memory list` (empty ok if memory disabled).
+- **CLI:** From the project root: `llm-wiki memory list` (empty ok if memory disabled).
 - **Prompt:** Invoke **wiki-session-memory**; confirm `memory.enabled` in `llm-wiki/config.json` when using writes.
 
 ## See also

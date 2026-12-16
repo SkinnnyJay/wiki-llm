@@ -20,7 +20,7 @@ def test_verify_agent_docs_matches_shared():
 
 
 def test_check_plugin_repo_cli_matches_qa_gate() -> None:
-    """QAPLAYBOOK §0.3 — ``llm-wiki check --plugin-repo`` (agent docs + compileall)."""
+    """``llm-wiki check --plugin-repo`` (agent docs + compileall)."""
     env = os.environ.copy()
     p = str(SCRIPTS)
     env["PYTHONPATH"] = p + os.pathsep + env.get("PYTHONPATH", "") if env.get("PYTHONPATH") else p

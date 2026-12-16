@@ -13,7 +13,7 @@ llm-wiki compile --no-site
 llm-wiki compile --schema --no-site
 llm-wiki compile --raw raw/foo.md --no-site
 llm-wiki compile --stubs --no-site   # drafts under outputs/stubs/ only
-llm-wiki knowledge-test --file examples/knowledge-tests.json
+llm-wiki knowledge-test   # or --file PATH; format in docs/FILE-FORMATS.md
 ```
 
 MCP: set **`mcp.compile_enabled=true`** then **`wiki_compile`** (site rebuild also needs **`mcp.compile_allow_site`**).

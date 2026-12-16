@@ -35,10 +35,10 @@ Is it a plain question or topic?
 | **web** | Any http/https URL; "fetch this page"; "read this article" | wiki-research-web | `raw/research/<topic>/<slug>.md` |
 | **academic** | arXiv ID (e.g. `2301.12345`); DOI (`10.xxx`); "paper", "preprint", "study", "literature review", `.edu` domain | wiki-research-academic | `raw/academic/<year>/<arxiv-id-or-slug>.md` |
 | **social** | `x.com`, `twitter.com`, `news.ycombinator.com`, `reddit.com`; "tweet", "thread", "HN thread", "subreddit" | wiki-research-social | `raw/social/<platform>/<date>/<slug>.md` |
-| **feeds** | `.xml` URL, `feed://`, OPML file, "RSS", "Atom", "newsletter", "subscribe" | wiki-research-feeds | `raw/feeds/<source>/<YYYY-MM-DD>.md` |
+| **feeds** | `.xml` URL, `feed://`, OPML file, "RSS", "Atom", "newsletter", "subscribe" | wiki-research-feeds | `raw/feeds/<source>/<YYYY-MM-DD>/<item-slug>.md` |
 | **news** | "what's new", "latest", "current events", "today in", "this week", Perplexity query | wiki-research-news | `raw/news/<YYYY-MM-DD>/<topic>.md` |
 | **deep** | "deep research", "comprehensive overview", "multi-source", broad open-ended topics, needs synthesis across 3+ sources | wiki-research-deep | `outputs/research-<topic>.md` → promote to `wiki/` |
-| **video** | `youtube.com/watch`, `youtu.be`; "YouTube link"; "this lecture"; "watch this talk" | wiki-extract-youtube | `raw/videos/<channel>/<slug>.md` |
+| **video** | `youtube.com/watch`, `youtu.be`; "YouTube link"; "this lecture"; "watch this talk" | wiki-extract-youtube | `raw/videos/<slug>.md` |
 | **ebook** | Local `.epub`, `.pdf`, `.mobi`, `.azw3`, `.djvu` path; "extract this PDF"; "convert this ebook" | wiki-extract-ebook | `raw/books/<title-slug>/` |
 
 ---
@@ -57,10 +57,10 @@ Do not run more than three sub-skills in a single session without checking in wi
 
 ## Quick-reference: What Each Sub-skill Does
 
-- **wiki-research-web** — Firecrawl CLI/REST or stdlib fallback; one file per URL; minimal processing.
+- **wiki-research-web** — Firecrawl, Playwright or stdlib fallback; one file per URL; minimal processing.
 - **wiki-research-academic** — arXiv API search/fetch, DOI resolver, Semantic Scholar; adds academic frontmatter.
 - **wiki-research-social** — fxTwitter (zero-config), bird CLI (threads/search), HN API, old.reddit plain-text; dedup by URL/post ID.
-- **wiki-research-feeds** — OPML or URL list; `feed` CLI or stdlib XML; recency filter; batch output.
+- **wiki-research-feeds** — OPML or URL list; stdlib XML; recency filter; batch output.
 - **wiki-research-news** — Perplexity primary, Brave Search fallback, NewsAPI/Firecrawl last resort; adds `published_date` frontmatter.
 - **wiki-research-deep** — runs 2–3 sub-skills in sequence; intermediate draft in `outputs/`; review gate before `wiki/` merge.
 - **wiki-extract-youtube** — yt-dlp transcript/caption extraction; falls back to Whisper audio transcription; no video download by default.

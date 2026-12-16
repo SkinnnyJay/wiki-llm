@@ -32,7 +32,7 @@ curl "https://export.arxiv.org/api/query?id_list=<ARXIV_ID>&max_results=1" > /tm
 
 Parse from XML: `<title>`, `<author>`, `<published>`, `<summary>` (abstract), `<id>` (canonical URL), `<link>` (PDF).
 
-**Fetch full paper (HTML version, preferred over PDF):**
+**Fetch full paper (HTML version, preferred over PDF).** Use `firecrawl` if `llm-wiki integrations status` shows it enabled and ready; otherwise `ingest url` with the same arguments.
 ```bash
 llm-wiki ingest firecrawl "https://arxiv.org/html/<ARXIV_ID>" \
   --out academic/<year>/<arxiv-id>.md
@@ -144,6 +144,6 @@ Chain-of-thought prompting improves multi-step reasoning (Wei et al., 2022 — `
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

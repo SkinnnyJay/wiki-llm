@@ -4,16 +4,15 @@ description: Generate an on-demand D3 link graph of llm-wiki/wiki into .tmp/llm-
 
 # Link graph
 
-Follow **wiki-pipeline** (validate stage) indirectly — graphs are built from **`wiki/`** wikilinks. Run the CLI from the project root (vault discoverable via `./llm-wiki` or `LLM_WIKI_VAULT`).
+Graphs are built from **`wiki/`** wikilinks. Run the CLI from the project root (vault discoverable via `./llm-wiki` or `LLM_WIKI_VAULT`).
 
 ## Quick usage
 
 ```bash
-llm-wiki graph
-./scripts/serve-graph.sh
+llm-wiki graph   # prints the python3 -m http.server command that serves the result
 ```
 
-Open `http://127.0.0.1:$PORT/` — **links** mode: node size ∝ degree, color ∝ connectivity. Optional: `--out /other/dir`.
+Run the printed command and open `http://127.0.0.1:<graph.port>/` (default `8890`). **Links** mode: node size ∝ degree, color ∝ connectivity. Optional: `--out /other/dir`.
 
 ## Arguments
 

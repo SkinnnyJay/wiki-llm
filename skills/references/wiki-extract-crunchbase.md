@@ -23,7 +23,7 @@ Extracts structured startup and investor data from Crunchbase into `raw/` for wi
 
 ## Step 2 — Check credentials
 
-Crunchbase has two tiers: public web pages (no key needed, JS-heavy) and the Crunchbase Basic API (free with key, 200 req/day).
+Crunchbase has two tiers: public web pages (no key needed, JS-heavy) and the Crunchbase API (key required; the endpoints, fields and rate limits you get depend on your plan).
 
 ```bash
 # Check for API key
@@ -32,11 +32,11 @@ Crunchbase has two tiers: public web pages (no key needed, JS-heavy) and the Cru
 # If set, use API (Step 3). Otherwise use Firecrawl on web pages (Step 4).
 ```
 
-Register for a free Basic API key at: https://www.crunchbase.com/account/user_key
+API access and keys: https://data.crunchbase.com/docs
 
 ---
 
-## Step 3 — Crunchbase Basic API (preferred if key available)
+## Step 3 — Crunchbase API (preferred if key available)
 
 ```bash
 ORG_SLUG="<company-name>"   # e.g. "stripe", "openai"
@@ -53,7 +53,7 @@ curl -s "https://api.crunchbase.com/api/v4/entities/organizations/${ORG_SLUG}/fu
   > "${OUT_DIR}/funding.json"
 ```
 
-Parse to markdown:
+Parse to markdown (save the script as `scripts/.tmp/parse_crunchbase.py`; `mkdir -p scripts/.tmp` first):
 
 ```python
 # scripts/.tmp/parse_crunchbase.py
@@ -168,7 +168,7 @@ fetched_date: YYYY-MM-DD
 | Symptom | Fix |
 |---------|-----|
 | API returns 401 | `CRUNCHBASE_API_KEY` is invalid or expired; regenerate at crunchbase.com |
-| API returns 429 | Free tier limit (200/day) hit; wait 24h or switch to Firecrawl scrape |
+| API returns 429 | Rate limit for your plan hit; wait or switch to Firecrawl scrape |
 | Firecrawl returns login page | Crunchbase has blocked the crawler IP; use the company website or news coverage instead |
 | Funding total is `null` | Company has undisclosed funding; note `funding_total_usd: undisclosed` |
 | Profile shows "0 employees" | Crunchbase may not have employee data; supplement from LinkedIn |
@@ -188,6 +188,6 @@ fetched_date: YYYY-MM-DD
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

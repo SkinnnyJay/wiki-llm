@@ -20,7 +20,7 @@ Compile source documents into a cited, linked Markdown wiki that coding agents c
 
 ## Setup
 
-You need Git and Python 3.10 or newer. The core CLI has no other Python dependencies.
+You need Git and Python 3.10 or newer. The core CLI has no other Python dependencies. Optional tools are listed in [docs/INSTALL.md](docs/INSTALL.md#prerequisites).
 
 In Claude Code:
 
@@ -84,6 +84,8 @@ Opt-in tiers: `--network`, `--claude`, `--codex`, `--browser`, `--rerank-smoke`.
 |-------|-------|
 | How it fits together | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [ETHOS.md](ETHOS.md) |
 | Day-to-day workflows | [WORKFLOWS.md](WORKFLOWS.md) |
+| Ingest adapters | [docs/ADAPTERS.md](docs/ADAPTERS.md) |
+| Page frontmatter and task files | [docs/FILE-FORMATS.md](docs/FILE-FORMATS.md) |
 | Configuration and environment | [docs/CONFIGURATION.md](docs/CONFIGURATION.md), [docs/ENV.md](docs/ENV.md) |
 | MCP, search backends, knowledge graph | [skills/references/mcp-and-kg.md](skills/references/mcp-and-kg.md) |
 | Benchmarks | [benchmarks/README.md](benchmarks/README.md) |

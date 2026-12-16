@@ -26,12 +26,14 @@ flowchart TB
     wiki[wiki/ compiled]
     mem[raw/memory/ optional]
   end
+  src[sources: files, URLs, APIs]
   CLI[bin/llm-wiki ingest]
   COMP[compile / wiki-ingest]
   GATES[validate lint schema]
   SEARCH[search + MCP]
-  raw --> CLI
-  CLI --> COMP
+  src --> CLI
+  CLI --> raw
+  raw --> COMP
   COMP --> wiki
   wiki --> GATES
   GATES --> SEARCH
@@ -49,6 +51,7 @@ flowchart TB
 ## Further reading
 
 - [`docs/QUICKSTART.md`](./QUICKSTART.md) — tiers and first commands.
+- [`docs/ADAPTERS.md`](./ADAPTERS.md), [`docs/FILE-FORMATS.md`](./FILE-FORMATS.md) — adapters and file formats.
 - [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md) — MCP, search, KG, session memory tools.
 - [`docs/THREAT-MODEL.md`](./THREAT-MODEL.md) — trust boundaries and hardening.
 - [`ETHOS.md`](../ETHOS.md) — evidence layers.

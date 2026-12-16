@@ -1,5 +1,5 @@
 ---
-description: Run recurring research tasks from research-tasks.json / research-tasks.json (wiki-research-loop skill).
+description: Run recurring research tasks from research-tasks.json / research-tasks.yaml (wiki-research-loop skill).
 ---
 
 # Research loop (batch)

@@ -176,7 +176,7 @@ After the review gate passes:
 
 1. Copy or move the draft: `outputs/research-<slug>.md` → `wiki/topics/<slug>.md`
 2. Apply wiki formatting: add `[[wikilinks]]`, update `wiki/index.md`
-3. Follow hub-and-spoke split if page > 30s reading time (see `synthesis.md`)
+3. Split into hub and spoke pages if it exceeds about 2000 words (see `synthesis.md`)
 4. Append `wiki/log.md`:
    ```
    ## [YYYY-MM-DD] deep-research | <topic>
@@ -221,6 +221,6 @@ Deep research can expand indefinitely. Enforce these limits:
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

@@ -2,7 +2,7 @@
 
 **Copy [`../.env.example`](../.env.example)** to **`.env`** and/or **`.env.local`** in the **plugin repo root** (both are gitignored). The CLI loads **`.env`** then **`.env.local`** on startup (later file wins per key); values already set in your shell are **not** overwritten unless the key is empty — see [`scripts/lib/env_loader.py`](../scripts/lib/env_loader.py).
 
-| Disable auto-load | Set `LLM_WIKI_SKIP_DOTENV=1` (or `true` / `yes`). |
+To disable this auto-load, set `LLM_WIKI_SKIP_DOTENV=1` (or `true` / `yes`).
 
 **Claude Code:** you can mirror the same keys under **`env`** in **`~/.claude/settings.json`** (or your own project's `.claude/settings.local.json`, never inside the plugin repo) so tools and the IDE share credentials — see comments in `.env.example`.
 
@@ -38,6 +38,15 @@ Defaults use the names below; each integration in **`llm-wiki/config.json`** can
 
 ---
 
+## Network
+
+| Variable | Purpose |
+|----------|---------|
+| **`LLM_WIKI_ALLOW_AMBIENT_PROXY`** | Set to `1` to let outbound fetches honour `HTTP(S)_PROXY`. Off by default: a proxy takes over URL routing and defeats the peer-address check that guards against DNS rebinding. Enable only when egress requires a corporate proxy. |
+| **`LLM_WIKI_SAFE_FETCH_ALLOW_MISSING_PEER`** | Set to `1` to allow a fetch when the peer address cannot be read after connecting. Off by default, so the fetch fails. |
+
+---
+
 ## PDF marker subprocess
 
 | Variable | Purpose |
@@ -53,7 +62,7 @@ Defaults use the names below; each integration in **`llm-wiki/config.json`** can
 | **`LLM_WIKI_BENCHMARK_LLM`** | Set to `1` / `true` / `yes` to enable LLM-based reranking during benchmark runs (also toggled via config and MCP in some paths). |
 | **`LLM_WIKI_BENCHMARK_DEBUG_RERANK`** | Debug logging for LME rerank (see [`benchmarks/lme_bench.py`](../benchmarks/lme_bench.py)). |
 
-`research_loop` / **`benchmark.search.rerank_llm.invoke`** may use **`api_key_env`** in config (often `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`). See [`benchmarks/README.md`](../benchmarks/README.md) and [`commands/benchmark.md`](../commands/benchmark.md).
+**`benchmark.search.rerank_llm`** reads the key named by its **`api_key_env`** (often `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`). Peer benchmarks take a bridge command in **`MEMPALACE_BENCH_CMD`**, **`CLAUDE_MEM_BENCH_CMD`** or **`SUPERMEMORY_BENCH_CMD`**. See [`benchmarks/README.md`](../benchmarks/README.md) and [`commands/benchmark.md`](../commands/benchmark.md).
 
 ---
 
@@ -67,7 +76,6 @@ Opt-in suites (set to `1`, `true`, or `yes`):
 | **`RUN_CLAUDE_TESTS`** | **`--claude`** | `@pytest.mark.claude` (Claude CLI + skill evals) |
 | **`RUN_CODEX_SKILL_EVALS`** | **`--codex`** | `@pytest.mark.codex_skill_eval` |
 | **`RUN_BROWSER_TESTS`** | **`--browser`** | `@pytest.mark.browser` (Playwright) |
-| **`LLM_WIKI_ALLOW_AMBIENT_PROXY`** | — | Set to `1` to let outbound fetches honour `HTTP(S)_PROXY`. Off by default: proxying hands URL routing to another process and defeats the post-connect peer check that guards against DNS rebinding. Enable only when egress requires a corporate proxy. |
 | **`PLAYWRIGHT_CHROMIUM_EXECUTABLE`** | — | Optional executable path for the viewer browser smoke when Playwright's managed Chromium is unavailable |
 | **`RUN_MINIMAL_SKILL_EVALS`** | — | Shrinks skill evals to three core cases only |
 | **`RUN_RERANK_SMOKE`** | **`--rerank-smoke`** | Optional rerank smoke tests (`tests/test_rerank_llm_smoke.py`) |
@@ -110,8 +118,9 @@ Network-heavy or niche keys are documented on each skill. Examples (not an exhau
 | **`GITHUB_TOKEN`** | wiki-extract-github |
 | **`PODCAST_INDEX_KEY`**, **`PODCAST_INDEX_SECRET`** | wiki-extract-podcast |
 | **`ASSEMBLYAI_API_KEY`** | wiki-extract-podcast (transcription) |
-| **`NEWS_API_KEY`** | wiki-setup wizard / NewsAPI (optional) |
+| **`NEWS_API_KEY`** | wiki-research-news (NewsAPI fallback) |
 | **`AMAZON_PA_API_KEY`** | wiki-extract-ecommerce (optional PA API) |
+| **`GHOST_URL`**, **`GHOST_CONTENT_API_KEY`** | wiki-extract-newsletter (Ghost Content API) |
 | **`ASIN`** | Example shell variable in ecommerce skill (product id), not always required |
 
 ---

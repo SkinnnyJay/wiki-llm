@@ -1,6 +1,6 @@
 ---
 name: wiki-extract-newsletter
-description: Extract Substack, Beehiiv, Ghost, Buttondown newsletter issues into raw/. Handles subscriber-only content via archives, RSS, and email.
+description: Extract Substack, Beehiiv, Ghost, Buttondown newsletter issues into raw/. Public posts; subscriber posts only from the user's own email copy.
 disable-model-invocation: true
 argument-hint: "<newsletter URL or publication name>"
 ---

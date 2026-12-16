@@ -1,12 +1,11 @@
 # Threat model — llm-wiki
 
 **Audience:** maintainers and operators hardening a local vault + MCP/CLI surface.  
-**Scope:** application and project trust (path escape, SSRF, HTTP MCP auth, configure gates, index integrity). Not a CI scanner checklist.
+**Scope:** path escape, SSRF, HTTP MCP auth, configure gates and index integrity.
 
-## Concept (locked)
+## Deployment model
 
 - **Local-first** wiki plugin: one operator, one machine (or trusted LAN with explicit HTTP MCP hardening).
-- **English-only** product copy and docs (explicit non-goal: i18n).
 - **Not** multi-tenant SaaS: no shared tenancy, no remote untrusted clients by default.
 - **Shipped UI:** static vault viewer. `apps/web` is optional.
 
@@ -49,14 +48,14 @@ flowchart LR
 3. After connect, `safe_fetch` **re-validates the peer IP** and **fails closed** if the peer cannot be read (override only with `LLM_WIKI_SAFE_FETCH_ALLOW_MISSING_PEER=1`).
 4. Playwright ingest re-validates the **final page URL** after Chromium navigation (not only the request URL).
 5. `tools_mode=read_only` never applies deterministic autofix or other writers.
-6. Empty `mcp.configure_allowlist` denies prefixes `mcp.` / `security.` / `ingestion_security.` / `storage.` and exact path-bearing keys (`memory.dir`, `benchmark.data_cache_dir`, `benchmark.results_dir`, and the bare namespace keys). Non-empty allowlist is an explicit allow-only list.
+6. Empty `mcp.configure_allowlist` denies prefixes `mcp.` / `security.` / `ingestion_security.` / `storage.` / `hooks.` and exact path-bearing keys (`memory.dir`, `benchmark.data_cache_dir`, `benchmark.results_dir`, and the bare namespace keys). Non-empty allowlist is an explicit allow-only list.
 7. Stdio and SSE MCP both bind `LLM_WIKI_VAULT` to the CLI-resolved vault before tool handlers run.
 8. Vault markdown is **untrusted input** when shown to agents (document; optional warn in status/doctor).
 
 ## Out of scope
 
 - Multi-user auth, RBAC, or cloud tenancy
-- Hardening CI into a scanner zoo (CodeQL / Dependabot / pip-audit as gates)
+- CodeQL, Dependabot or pip-audit as required CI gates
 - Perfect DNS-rebinding elimination on every OS (mitigate via re-resolve after connect where practical; document residual risk)
 - Rewriting the static viewer in TypeScript
 - Controlling Firecrawl’s own redirect / fetch policy after our preflight passes

@@ -51,6 +51,8 @@ which ddjvu 2>/dev/null || brew install djvulibre
 
 ## Step 2 — Extract content
 
+The helper scripts below go in `scripts/.tmp/` (`mkdir -p scripts/.tmp` first).
+
 ### EPUB (ebooklib)
 
 ```python
@@ -199,7 +201,7 @@ Then return to **wiki-research** Step 3 (post-process) or the invoking skill.
 
 | Symptom | Fix |
 |---------|-----|
-| ebooklib `DRMException` | File has DRM; use Calibre DeDRM plugin first |
+| File is DRM-protected (extraction fails or yields encrypted text) | Stop and tell the user. Do not remove DRM |
 | PyMuPDF returns empty pages | Scanned PDF (image-only); switch to marker or Tesseract |
 | Calibre not found | `brew install calibre` (macOS) or download from calibre-ebook.com |
 | Marker produces garbled math | Expected for complex equations; note `[OCR_QUALITY: medium]` in frontmatter |
@@ -220,6 +222,6 @@ Then return to **wiki-research** Step 3 (post-process) or the invoking skill.
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

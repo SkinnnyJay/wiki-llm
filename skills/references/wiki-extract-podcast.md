@@ -122,7 +122,7 @@ AUDIO_URL="<from feed.json enclosure url>"
 SLUG="<episode-slug>"
 OUT_DIR="${VAULT}/raw/podcasts/<podcast-slug>"
 
-# Prefer yt-dlp for broad compatibility (handles Spotify embeds, SoundCloud, etc.)
+# yt-dlp handles many hosts (SoundCloud and others); it cannot download DRM-protected audio
 yt-dlp --extract-audio --audio-format mp3 \
   --output "${OUT_DIR}/${SLUG}.%(ext)s" \
   "$AUDIO_URL"
@@ -166,7 +166,7 @@ Model selection guide:
 # Requires: pip install assemblyai
 # Requires: ASSEMBLYAI_API_KEY env var
 
-python3 - "${OUT_DIR}/${SLUG}.mp3" > "${OUT_DIR}/transcript.txt" << 'PYEOF'
+python3 - "${OUT_DIR}/${SLUG}.mp3" > "${OUT_DIR}/${SLUG}.txt" << 'PYEOF'
 import assemblyai as aai, os, sys
 
 aai.settings.api_key = os.environ['ASSEMBLYAI_API_KEY']
@@ -226,11 +226,11 @@ cat "${OUT_DIR}/${SLUG}.txt" >> "${OUT_DIR}/<YYYY-MM-DD>-${SLUG}.md"
 
 | Symptom | Fix |
 |---------|-----|
-| `whisper: command not found` | `pip install openai-whisper` (also installs `ffmpeg` dependency) |
+| `whisper: command not found` | `pip install openai-whisper` |
 | `ffmpeg: command not found` | `brew install ffmpeg` (required by Whisper) |
 | Whisper runs out of memory | Use `--model tiny` or `--model base` |
 | Audio URL returns 403 | Some hosts expire URLs; re-fetch the RSS feed for a fresh URL |
-| yt-dlp can't download Spotify | Spotify embeds require cookies; use `--cookies-from-browser chrome` |
+| Episode is only on Spotify | Spotify audio is DRM-protected. Look for the publisher's RSS feed; otherwise stop and tell the user |
 | Transcript is low quality | Episode has music/crosstalk; try `--model small` or `--model medium` |
 | `PODCAST_INDEX_KEY` not set | Register free at https://podcastindex.org/developer |
 | `ASSEMBLYAI_API_KEY` not set | Register at https://assemblyai.com (free tier available) |
@@ -251,6 +251,6 @@ cat "${OUT_DIR}/${SLUG}.txt" >> "${OUT_DIR}/<YYYY-MM-DD>-${SLUG}.md"
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

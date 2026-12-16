@@ -14,7 +14,7 @@ Used by **wiki-research-loop** batch tasks. For a **one-off research topic** (no
 
 ## “Scheduled” runs (plugin has no built-in cron)
 
-Claude Code does not ship a scheduler. For recurring passes:
+The plugin does not schedule anything itself. For recurring passes:
 
 1. **Manual / slash:** `/llm-wiki:research-loop` or `llm-wiki research-loop`.
 2. **External cron / Launchd / CI:** invoke the CLI on a timer, e.g. `llm-wiki research-loop` from a checkout that has `research_loop.enabled` and tasks with `run: true`, or run `claude` with a one-line prompt that triggers **wiki-research-loop** / ingest flows.

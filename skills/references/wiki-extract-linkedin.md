@@ -64,7 +64,7 @@ If the page is not public and the content matters:
 2. Ask them to copy the full page text (Ctrl+A, Ctrl+C) and paste it into a file:
    ```bash
    # User pastes content into:
-   nano raw/companies/${COMPANY_SLUG}/linkedin/company-manual.txt
+   nano "${OUT_DIR}/company-manual.txt"
    ```
 3. Then run **wiki-raw-prepare** to clean and structure the pasted text.
 
@@ -150,6 +150,6 @@ fetched_date: YYYY-MM-DD
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

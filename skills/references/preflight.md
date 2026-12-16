@@ -8,7 +8,7 @@ Include this check at the top of any skill that requires a configured vault. It 
 
 Add a **Pre-flight** section before Step 1:
 
-```markdown
+````markdown
 ## Pre-flight check
 
 Before starting, verify the vault is set up and ready:
@@ -18,9 +18,9 @@ python3 << 'PYEOF'
 import json, pathlib, os, sys
 
 # ── 1. Config exists? ──────────────────────────────────────────
-cfg_path = pathlib.Path('llm-wiki/config.json')
+cfg_path = pathlib.Path(os.environ.get('LLM_WIKI_VAULT') or 'llm-wiki') / 'config.json'
 if not cfg_path.exists():
-    print("PRE_FLIGHT: FAIL — llm-wiki/config.json not found")
+    print(f"PRE_FLIGHT: FAIL — {cfg_path} not found")
     print("ACTION: Run wiki-setup to initialize the vault.")
     sys.exit(1)
 
@@ -59,7 +59,7 @@ PYEOF
   - `[2]` Run wiki-setup / integrations wizard first
   - `[3]` Cancel
 **On `PRE_FLIGHT: OK`** — proceed normally.
-```
+````
 
 ---
 
@@ -69,8 +69,8 @@ For skills that just need to check the setup flag without adapter checks:
 
 ```bash
 python3 -c "
-import json, pathlib, sys
-p = pathlib.Path('llm-wiki/config.json')
+import json, os, pathlib, sys
+p = pathlib.Path(os.environ.get('LLM_WIKI_VAULT') or 'llm-wiki') / 'config.json' 
 if not p.exists() or not json.loads(p.read_text()).get('_meta',{}).get('setup_completed'):
     print('⚠  wiki-llm setup not completed — run wiki-setup')
     sys.exit(1)
@@ -94,7 +94,7 @@ These flags live in `llm-wiki/config.json` under `_meta`:
 
 Read them with:
 ```python
-cfg = json.loads(pathlib.Path('llm-wiki/config.json').read_text())
+cfg = json.loads(cfg_path.read_text())  # cfg_path as resolved above
 meta = cfg.get('_meta', {})
 setup_ok = meta.get('setup_completed', False)
 ```
@@ -111,7 +111,7 @@ Each skill knows which integrations it needs. Use this table to build the `requi
 | wiki-research-news | `perplexity` (or `brave`) |
 | wiki-research-social | `twitter` (for threads/search; zero-config for public tweets) |
 | wiki-research-academic | none (arXiv is public) |
-| wiki-research-feeds | none (feed CLI or stdlib) |
+| wiki-research-feeds | none (stdlib) |
 | wiki-extract-youtube | none (`yt-dlp` is a CLI tool, not an API key integration) |
 | wiki-extract-ebook | none (Python packages, not API keys) |
 
@@ -126,7 +126,7 @@ Each skill knows which integrations it needs. Use this table to build the `requi
 
 ---
 
-## EVal Checkpoints (for long-running skills)
+## Eval checkpoints (for long-running skills)
 
 For multi-step skills (e.g. wiki-research-deep), add intermediate EVAL checkpoints:
 
@@ -135,7 +135,7 @@ For multi-step skills (e.g. wiki-research-deep), add intermediate EVAL checkpoin
 
 Before proceeding to the next step, verify:
 - [ ] Expected files exist in raw/ (check with `ls raw/<expected-path>/`)
-- [ ] No prompt-injection flags in new files (`llm-wiki raw validate`)
+- [ ] No prompt-injection hits in new files (`llm-wiki security scan <file>`)
 - [ ] File size is reasonable (> 200 words, < 50,000 words)
 - [ ] No errors in the previous step's output
 

@@ -21,7 +21,7 @@ This skill handles newsletter-specific patterns: archive pages, RSS feeds, and e
 | `<domain>.ghost.io/...` or self-hosted Ghost | Ghost | Direct fetch or Ghost Content API |
 | `buttondown.email/<name>/archive/<slug>` | Buttondown | Direct fetch (all public) |
 | `<pub>.mailchimp.com/...` | Mailchimp | Archive page fetch |
-| Raw email HTML file (`.eml` or `.html`) | Any | Parse locally (Step 5) |
+| Raw email HTML file (`.eml` or `.html`) | Any | Parse locally (Step 6) |
 
 ---
 
@@ -81,11 +81,7 @@ RAW_REL="newsletters/${PUB}"        # relative to raw/ — pass to --out
 OUT_DIR="${VAULT}/raw/${RAW_REL}"   # absolute — for direct shell writes
 mkdir -p "$OUT_DIR"
 
-# Single post
-llm-wiki ingest firecrawl "https://www.beehiiv.com/p/${SLUG}" \
-  --out "${RAW_REL}/${SLUG}.md"
-
-# Or via custom domain
+# Single post (use the publication's own domain if it has one)
 llm-wiki ingest firecrawl "https://${PUB}.beehiiv.com/p/${SLUG}" \
   --out "${RAW_REL}/${SLUG}.md"
 ```
@@ -103,21 +99,21 @@ llm-wiki ingest url "https://${PUB}.beehiiv.com/feed.xml" \
 ### Via Ghost Content API (preferred for self-hosted or Ghost Pro)
 
 ```bash
-# Requires: GHOST_CONTENT_API_KEY and GHOST_URL from vault config or user
+# Requires GHOST_URL and GHOST_CONTENT_API_KEY in your shell (ask the user)
 GHOST_URL="https://<domain>"
 GHOST_KEY="${GHOST_CONTENT_API_KEY}"
 
 # Fetch single post by slug
-curl -s "${GHOST_URL}/ghost/api/content/posts/slug/<slug>/?key=${GHOST_KEY}&formats=markdown" \
+curl -s "${GHOST_URL}/ghost/api/content/posts/slug/<slug>/?key=${GHOST_KEY}&formats=plaintext" \
   | python3 -c "
 import json, sys
 data = json.load(sys.stdin)
 post = data['posts'][0]
-print(f\"# {post['title']}\n\n{post.get('markdown', post.get('html',''))}\")
+print(f\"# {post['title']}\n\n{post.get('plaintext', '')}\")
 " > "${OUT_DIR}/post.md"
 
-# Fetch all posts
-curl -s "${GHOST_URL}/ghost/api/content/posts/?key=${GHOST_KEY}&limit=all&formats=markdown" \
+# List up to 100 posts (follow meta.pagination for more)
+curl -s "${GHOST_URL}/ghost/api/content/posts/?key=${GHOST_KEY}&limit=100" \
   | python3 -c "
 import json, sys
 data = json.load(sys.stdin)
@@ -212,7 +208,7 @@ fetched_date: YYYY-MM-DD
 | Symptom | Fix |
 |---------|-----|
 | Substack post returns preview only | Paid post; ask the user to forward the email, or keep the preview |
-| Beehiiv post is empty | Check the correct subdomain; try `beehiiv.com/p/<slug>` vs `<pub>.beehiiv.com/p/<slug>` |
+| Beehiiv post is empty | Check the subdomain, or use the publication's custom domain |
 | Ghost Content API returns 401 | Key is wrong or expired; regenerate at `<domain>/ghost/#/settings/integrations` |
 | Email HTML produces garbled text | Run through **wiki-raw-prepare** to clean markdown |
 | RSS feed only shows excerpts | Platform restricts full content in feed; use direct fetch or email forward |
@@ -231,6 +227,6 @@ fetched_date: YYYY-MM-DD
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

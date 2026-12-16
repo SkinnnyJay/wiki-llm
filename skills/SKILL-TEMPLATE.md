@@ -44,7 +44,14 @@ Never assume the vault is `Path("llm-wiki/")`. Prefer the `llm-wiki` CLI, which 
 
 - **wiki-…** — …
 
+## Smoke check
+
+- **CLI:** `llm-wiki doctor` (or another command that shows the skill's prerequisites work)
+- **Prompt:** Invoke this skill; <what the agent should do>
+
 ```
+
+Tests require the `## Smoke check` section with a CLI and a Prompt line. A new `wiki-*` skill must also be added to `SKILL_EVALS` or `SKILL_EVAL_EXCLUDE` in `tests/skill_eval_cases.py`.
 
 ## Invocation matrix
 

@@ -62,8 +62,6 @@ Downstream: **wiki-lint**, **wiki-pipeline** (validate stage). See **`skills/ref
 - **wiki-query** — read-only Q&A from wiki.
 - **wiki-session-memory** — per-chat notes in **`raw/memory/`**
 
-See `references/workflows.md` for ingest/query/lint outlines.
-
 ## Smoke check
 
 - **CLI:** From the vault root: `llm-wiki validate` and, if vault git is enabled, `llm-wiki git status`.

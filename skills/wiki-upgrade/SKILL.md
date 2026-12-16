@@ -10,7 +10,8 @@ Update the **wiki-llm** plugin checkout (this repository), re-run **`./setup`** 
 
 ## Pre-flight
 
-1. Confirm the user is at the **plugin repo root** (contains **`bin/llm-wiki`**, **`scripts/llm_wiki.py`**, **`.claude-plugin/plugin.json`**). If they only have a vault, tell them to `git pull` in the plugin clone they use for development.
+0. Marketplace install (no git checkout): tell the user to run **`/plugin marketplace update wiki-llm`** and **`/reload-plugins`**, then skip to Step 4.
+1. Otherwise confirm the user is at the **plugin repo root** (contains **`bin/llm-wiki`**, **`scripts/llm_wiki.py`**, **`.claude-plugin/plugin.json`**). If they only have a vault, tell them to `git pull` in the plugin clone they use for development.
 
 ## Steps
 
@@ -32,7 +33,7 @@ chmod +x ./setup
 ./setup
 ```
 
-This refreshes agent-specific hints (Cursor rules, etc.) per the repo root **`setup`** script.
+It makes **`bin/llm-wiki`** executable, checks the CLI and prints next steps.
 
 ### Step 3 — Changelog
 
@@ -45,8 +46,8 @@ git log -1 --oneline
 
 ### Step 4 — Vault compatibility
 
-- Run **`python3 scripts/llm_wiki.py --help`** or **`bin/llm-wiki validate`** from repo root with **`--vault /path/to/llm-wiki`** if the user has a vault nearby.
-- If **`templates/llm-wiki/config.json`** gained new keys, suggest merging defaults into the user vault’s **`config.json`** (do not overwrite without confirmation).
+- Run **`bin/llm-wiki --vault /path/to/llm-wiki doctor`** (`--vault` goes before the subcommand).
+- To add new config keys without changing the user's values, run the same command with **`doctor --fix`** after they confirm.
 
 ## Done looks like
 

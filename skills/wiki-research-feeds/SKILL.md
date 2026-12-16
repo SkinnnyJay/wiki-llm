@@ -21,24 +21,15 @@ Fetches items from RSS/Atom feeds or OPML lists into `raw/feeds/`. Use this sub-
 
 ---
 
-## Step 2 — Check adapter availability
+## Step 2 — Fetch and parse the feed
 
-**Preferred: `feed` CLI**
-```bash
-which feed && feed --version
-```
+Fetch with the `url` adapter and parse with the Python standard library:
 
-If available:
-```bash
-feed fetch <FEED_URL> --since 24h --format json > /tmp/feed-items.json
-```
-
-**Fallback: stdlib XML parsing**
 ```bash
 llm-wiki ingest url <FEED_URL> --out feeds/<source-slug>.xml
-# Then parse with Python:
 python3 << 'EOF'
-import json, pathlib, re, xml.etree.ElementTree as ET
+import json, re, xml.etree.ElementTree as ET
+import pathlib
 # The url adapter adds a markdown header, so cut out the XML document first
 text = pathlib.Path('<vault>/raw/feeds/<source-slug>.xml').read_text()
 root = ET.fromstring(re.search(r'<(rss|feed|rdf:RDF)\b.*</\1>', text, re.S).group(0))
@@ -47,7 +38,11 @@ ns = {'atom': 'http://www.w3.org/2005/Atom'}
 items = root.findall('.//item') or root.findall('.//atom:entry', ns)
 for item in items:
     title = item.findtext('title') or item.findtext('atom:title', namespaces=ns)
-    link = item.findtext('link') or item.findtext('atom:link', namespaces=ns)
+    link = item.findtext('link')
+    if not link:  # Atom keeps the URL in the href attribute
+        links = item.findall('atom:link', ns)
+        alt = [e for e in links if e.get('rel', 'alternate') == 'alternate']
+        link = (alt or links)[0].get('href') if links else None
     pubdate = item.findtext('pubDate') or item.findtext('atom:updated', namespaces=ns)
     print(json.dumps({'title': title, 'link': link, 'date': pubdate}))
 EOF
@@ -61,14 +56,11 @@ Only process items published within the recency window. Default: **last 7 days**
 
 For monitoring / daily digests: use **last 24 hours**.
 
-```bash
-# With feed CLI
-feed fetch <URL> --since 24h
-
-# Manual date check (Python)
+```python
 from datetime import datetime, timedelta, timezone
 cutoff = datetime.now(timezone.utc) - timedelta(days=7)
-# Skip items where parsed_date < cutoff
+# RSS dates: email.utils.parsedate_to_datetime; Atom dates: datetime.fromisoformat
+# Skip items where the parsed date is older than cutoff
 ```
 
 ---
@@ -95,7 +87,7 @@ llm-wiki ingest firecrawl "<ITEM_URL>" \
   --out feeds/<source-slug>/<YYYY-MM-DD>/<item-slug>.md
 ```
 
-If Firecrawl is unavailable, use stdlib:
+If Firecrawl is disabled (the default) or unavailable, use stdlib:
 ```bash
 llm-wiki ingest url "<ITEM_URL>" \
   --out feeds/<source-slug>/<YYYY-MM-DD>/<item-slug>.md
@@ -159,7 +151,6 @@ Then return to **wiki-research** Step 3 (post-process).
 | Symptom | Fix |
 |---------|-----|
 | Feed URL returns HTML not XML | Site requires JS; try `<URL>/feed.xml` or check site for feed link in `<head>` |
-| feed CLI not found | `pip install feed-cli` or use Python stdlib XML fallback |
 | 429 from feed server | Wait 60s; some servers throttle XML requests |
 | OPML has outdated/dead feed URLs | Skip 404s; note `[DEAD]` in OPML review |
 | Items have no full content (abstract only) | Fetch linked article URL via wiki-research-web |
@@ -175,6 +166,6 @@ Then return to **wiki-research** Step 3 (post-process).
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

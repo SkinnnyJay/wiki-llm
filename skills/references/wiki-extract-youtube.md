@@ -42,6 +42,15 @@ yt-dlp is strongly preferred over pytube — YouTube's internal API changes freq
 
 This is the preferred path — no large file download required.
 
+### Built-in adapter (try first)
+
+```bash
+pip install youtube-transcript-api
+llm-wiki ingest youtube "https://youtu.be/<ID>" --out videos/<video-slug>.md
+```
+
+It writes the transcript only. Add the metadata from Step 3 as frontmatter. Use yt-dlp when you need other languages or playlists.
+
 ### yt-dlp transcript extraction
 
 ```bash
@@ -85,7 +94,7 @@ PYEOF
 ### pytube transcript extraction (fallback)
 
 ```python
-# scripts/.tmp/yt_transcript.py
+# scripts/.tmp/yt_transcript.py  (mkdir -p scripts/.tmp first)
 from pytube import YouTube
 import sys
 
@@ -131,7 +140,7 @@ PYEOF
 
 ## Step 4 — Write to raw/ with frontmatter
 
-Output path: `raw/videos/<channel-slug>/<video-slug>.md`
+Output path: `raw/videos/<video-slug>.md`
 
 ```bash
 VIDEO_URL="https://www.youtube.com/watch?v=<ID>"
@@ -185,8 +194,6 @@ yt-dlp --extract-audio --audio-format mp3 \
 whisper /tmp/<title>.mp3 --model base --language en --output_format txt \
   --output_dir "${LLM_WIKI_VAULT:-$PWD/llm-wiki}/raw/videos/<slug>/"
 
-# Option B: Use llm-wiki integrations if a speech-to-text adapter is configured
-llm-wiki integrations status | grep -i whisper
 ```
 
 Audio download + Whisper transcription is slower and larger — ask the user before doing this for videos longer than 30 minutes.
@@ -249,6 +256,6 @@ for line in sys.stdin:
 
 ## Smoke check
 
-- **CLI:** Run `llm-wiki integrations status` and any `llm-wiki` line from Step 1 of this skill (from the vault root).
+- **CLI:** Run `llm-wiki integrations status` from the project root.
 - **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 
