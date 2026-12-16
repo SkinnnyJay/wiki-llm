@@ -16,9 +16,11 @@ from lib.url_safety import (
 
 from ingest.adapters.url import _strip_html
 from ingest.base import Adapter, AdapterMeta, IngestResult
+from ingest.constants import OUT_FLAG
 from ingest.emit import RawEmission, emit_raw
 
 DEFAULT_TIMEOUT_SECONDS = 90
+_NAME = "playwright"
 
 
 def _playwright_import_ok() -> bool:
@@ -150,7 +152,7 @@ class _RequestGuard:
 
 
 class PlaywrightAdapter(Adapter):
-    id: ClassVar[str] = "playwright"
+    id: ClassVar[str] = _NAME
     label: ClassVar[str] = (
         "Fetch URL with headless Chromium (Playwright) — JS-heavy pages; "
         "requires: pip install playwright && playwright install chromium"
@@ -162,7 +164,7 @@ class PlaywrightAdapter(Adapter):
             "Optional: Playwright MCP in Cursor/Claude for interactive browsing "
             "(separate from vault MCP)"
         ),
-        requires=("playwright", "chromium"),
+        requires=(_NAME, "chromium"),
         notes="Same raw/ markdown shape as url and firecrawl.",
     )
 
@@ -178,7 +180,7 @@ class PlaywrightAdapter(Adapter):
     def run(self, vault: Path, cfg: dict[str, Any], argv: list[str]) -> IngestResult:
         p = ArgumentParser(prog="llm-wiki ingest playwright")
         p.add_argument("url")
-        p.add_argument("--out", type=Path)
+        p.add_argument(OUT_FLAG, type=Path)
         p.add_argument(
             "--timeout",
             type=int,
@@ -224,10 +226,10 @@ class PlaywrightAdapter(Adapter):
             dest = raw_destination(vault, ns.out)
         else:
             slug = urlparse(ns.url).netloc.replace(":", "_") + ".md"
-            dest = raw_destination(vault, Path("playwright") / slug)
+            dest = raw_destination(vault, Path(_NAME) / slug)
 
         return emit_raw(
             vault,
             dest.relative_to(vault / "raw"),
-            RawEmission(body=md, source=str(ns.url), backend="playwright"),
+            RawEmission(body=md, source=str(ns.url), backend=_NAME),
         )

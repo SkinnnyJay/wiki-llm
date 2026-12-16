@@ -48,7 +48,6 @@ MARKDOWN_FORMAT = "markdown"
 LLM_SERVICE_KEY = "llm_service"
 
 
-
 def _build_config(args: argparse.Namespace) -> dict:
     cfg: dict = {
         "output_format": MARKDOWN_FORMAT,
