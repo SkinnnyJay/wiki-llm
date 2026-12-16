@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 
+from cli import keys, words
 from cli.ops_commands import cmd_kg
+from cli.parsers.options import add_json_output_switch, add_json_switch
 
 
 def add_kg(sub: argparse._SubParsersAction) -> None:
@@ -14,33 +16,33 @@ def add_kg(sub: argparse._SubParsersAction) -> None:
     )
     pkg_sub = pkg.add_subparsers(dest="kg_sub", required=True)
 
-    pkg_add = pkg_sub.add_parser("add", help="Add a fact triple")
-    pkg_add.add_argument("subject")
-    pkg_add.add_argument("predicate")
-    pkg_add.add_argument("object")
-    pkg_add.add_argument("--from", dest="valid_from", help="When this became true (YYYY-MM-DD)")
+    pkg_add = pkg_sub.add_parser(words.ADD, help="Add a fact triple")
+    pkg_add.add_argument(keys.SUBJECT)
+    pkg_add.add_argument(keys.PREDICATE)
+    pkg_add.add_argument(keys.OBJECT)
+    pkg_add.add_argument("--from", dest=keys.VALID_FROM, help="When this became true (YYYY-MM-DD)")
     pkg_add.add_argument("--source", help="Source file path")
 
-    pkg_query = pkg_sub.add_parser("query", help="Look up an entity")
-    pkg_query.add_argument("entity")
+    pkg_query = pkg_sub.add_parser(words.QUERY, help="Look up an entity")
+    pkg_query.add_argument(keys.ENTITY)
     pkg_query.add_argument("--as-of", dest="as_of", help="Point-in-time filter (YYYY-MM-DD)")
-    pkg_query.add_argument("--json", dest="json_out", action="store_true", help="Output as JSON")
+    add_json_output_switch(pkg_query)
 
-    pkg_inv = pkg_sub.add_parser("invalidate", help="Mark a fact as ended")
-    pkg_inv.add_argument("subject")
-    pkg_inv.add_argument("predicate")
-    pkg_inv.add_argument("object")
+    pkg_inv = pkg_sub.add_parser(words.INVALIDATE, help="Mark a fact as ended")
+    pkg_inv.add_argument(keys.SUBJECT)
+    pkg_inv.add_argument(keys.PREDICATE)
+    pkg_inv.add_argument(keys.OBJECT)
     pkg_inv.add_argument("--ended", help="When it stopped being true (YYYY-MM-DD, default: today)")
 
-    pkg_tl = pkg_sub.add_parser("timeline", help="Chronological entity history")
-    pkg_tl.add_argument("entity", nargs="?", default=None)
+    pkg_tl = pkg_sub.add_parser(words.TIMELINE, help="Chronological entity history")
+    pkg_tl.add_argument(keys.ENTITY, nargs="?", default=None)
 
-    pkg_stats = pkg_sub.add_parser("stats", help="Knowledge graph overview")
-    pkg_stats.add_argument("--json", dest="json_out", action="store_true", help="Output as JSON")
-    pkg_sub.add_parser("rebuild", help="Rebuild KG from vault wikilinks + tags")
+    pkg_stats = pkg_sub.add_parser(words.STATS, help="Knowledge graph overview")
+    add_json_output_switch(pkg_stats)
+    pkg_sub.add_parser(words.REBUILD, help="Rebuild KG from vault wikilinks + tags")
     pkg_conf = pkg_sub.add_parser(
-        "conflicts",
+        words.CONFLICTS,
         help="List active (subject,predicate) pairs with multiple objects",
     )
-    pkg_conf.add_argument("--json", dest="json_out", action="store_true")
+    add_json_switch(pkg_conf)
     pkg.set_defaults(func=cmd_kg)

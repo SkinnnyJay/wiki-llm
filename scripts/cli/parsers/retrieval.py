@@ -5,7 +5,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from cli.arguments import positive_int
+from cli import flags, keys, words
+from cli.arguments import GRAPH_MODES, SEARCH_SCOPES, positive_int
 from cli.core_commands import (
     cmd_graph,
     cmd_graph_knowledge,
@@ -14,22 +15,23 @@ from cli.core_commands import (
     cmd_search,
     cmd_wakeup,
 )
+from cli.parsers.options import add_switch
 
 
 def add_search(sub: argparse._SubParsersAction) -> None:
-    psearch = sub.add_parser("search", help="Search vault content")
-    psearch.add_argument("query")
+    psearch = sub.add_parser(keys.SEARCH, help="Search vault content")
+    psearch.add_argument(words.QUERY)
     psearch.add_argument(
-        "--limit",
+        flags.LIMIT,
         type=positive_int,
         default=5,
         help="Maximum results (default: 5; must be positive)",
     )
-    psearch.add_argument("--tag", default="", help="Filter by tag")
+    psearch.add_argument(flags.TAG, default="", help="Filter by tag")
     psearch.add_argument(
         "--scope",
         default="all",
-        choices=["all", "wiki", "raw", "memory"],
+        choices=list(SEARCH_SCOPES),
         help="Content scope (default: all)",
     )
     psearch.set_defaults(func=cmd_search)
@@ -40,25 +42,25 @@ def add_research_loop(sub: argparse._SubParsersAction) -> None:
         "research-loop",
         help="Run research tasks file (JSON default; YAML needs PyYAML; research_loop.enabled)",
     )
-    prl.add_argument("--dry-run", action="store_true", help="List runnable tasks only")
+    add_switch(prl, flags.DRY_RUN, help="List runnable tasks only")
     prl.add_argument("--task", metavar="ID", help="Run a single task by id")
-    prl.add_argument("--force", action="store_true", help="Ignore integrations.<adapter>.enabled")
+    add_switch(prl, flags.FORCE, help="Ignore integrations.<adapter>.enabled")
     prl.set_defaults(func=cmd_research_loop_cli)
 
 
 def add_graph(sub: argparse._SubParsersAction) -> None:
     pgr = sub.add_parser(
-        "graph",
+        keys.GRAPH,
         help="Generate D3 wiki link graph into .tmp/llm-wiki-graph (serve with http.server)",
     )
     pgr.add_argument(
         "--mode",
-        choices=["links", "knowledge"],
-        default="links",
+        choices=list(GRAPH_MODES),
+        default=words.LINKS,
         help="links: degree-colored; knowledge: connected-component clusters",
     )
     pgr.add_argument(
-        "--out",
+        flags.OUT,
         type=Path,
         help="Output directory (default: <vault>/.tmp/llm-wiki-graph)",
     )
@@ -71,7 +73,7 @@ def add_graph_knowledge(sub: argparse._SubParsersAction) -> None:
         help="Alias for graph --mode knowledge (cluster pages that link into the same component)",
     )
     pgk.add_argument(
-        "--out",
+        flags.OUT,
         type=Path,
         help="Output directory (default: <vault>/.tmp/llm-wiki-graph)",
     )
@@ -80,11 +82,7 @@ def add_graph_knowledge(sub: argparse._SubParsersAction) -> None:
 
 def add_wake_up(sub: argparse._SubParsersAction) -> None:
     pwakeup = sub.add_parser("wake-up", help="Print L0+L1 context blob")
-    pwakeup.add_argument(
-        "--update-claude",
-        action="store_true",
-        help="Refresh ## Memory Stack in llm-wiki/CLAUDE.md",
-    )
+    add_switch(pwakeup, "--update-claude", help="Refresh ## Memory Stack in llm-wiki/CLAUDE.md")
     pwakeup.set_defaults(func=cmd_wakeup)
 
 

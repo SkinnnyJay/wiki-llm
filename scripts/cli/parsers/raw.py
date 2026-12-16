@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import argparse
 
+from cli import keys, words
+from cli.arguments import RAW_ACTIONS
 from cli.core_commands import (
     cmd_raw_finish,
     cmd_raw_rebuild_index,
     cmd_raw_record,
     cmd_raw_validate,
 )
+from cli.parsers.options import add_switch
+
+RAW_PATH_HELP = "Path relative to raw/, e.g. pdfs/issue.md"
 
 
 def add_raw(sub: argparse._SubParsersAction) -> None:
@@ -26,16 +31,16 @@ def add_raw(sub: argparse._SubParsersAction) -> None:
 
 def _add_validate(praw_sub: argparse._SubParsersAction) -> None:
     praw_val = praw_sub.add_parser(
-        "validate",
+        words.VALIDATE,
         help="Check structural markdown issues for a file under raw/ (exit 1 if problems)",
     )
     praw_val.add_argument(
-        "path",
-        help="Path relative to raw/, e.g. pdfs/issue.md",
+        keys.PATH,
+        help=RAW_PATH_HELP,
     )
-    praw_val.add_argument(
+    add_switch(
+        praw_val,
         "--autofix",
-        action="store_true",
         help="Apply safe deterministic fixes (line endings, trailing whitespace, final newline)",
     )
     praw_val.set_defaults(func=cmd_raw_validate)
@@ -43,15 +48,15 @@ def _add_validate(praw_sub: argparse._SubParsersAction) -> None:
 
 def _add_record(praw_sub: argparse._SubParsersAction) -> None:
     praw_rec = praw_sub.add_parser(
-        "record",
+        words.RECORD,
         help="Append one JSON line to raw/.preparation-log.jsonl (audit trail after LLM cleanup)",
     )
-    praw_rec.add_argument("path", help="Path relative to raw/, e.g. pdfs/issue.md")
+    praw_rec.add_argument(keys.PATH, help=RAW_PATH_HELP)
     praw_rec.add_argument("--goal", required=True, help="What this preparation achieved")
     praw_rec.add_argument(
         "--action",
-        default="noted",
-        choices=["validated", "autofixed", "llm_cleaned", "noted"],
+        default=words.NOTED,
+        choices=list(RAW_ACTIONS),
         help="Kind of preparation step",
     )
     praw_rec.add_argument("--notes", default="", help="Optional extra context")
@@ -66,7 +71,7 @@ def _add_finish(praw_sub: argparse._SubParsersAction) -> None:
             "git.enabled)"
         ),
     )
-    praw_fin.add_argument("path", help="Path relative to raw/, e.g. pdfs/issue.md")
+    praw_fin.add_argument(keys.PATH, help=RAW_PATH_HELP)
     praw_fin.add_argument(
         "-m",
         "--message",
@@ -81,21 +86,17 @@ def _add_finish(praw_sub: argparse._SubParsersAction) -> None:
         "--record-action",
         dest="record_action",
         default=None,
-        choices=["validated", "autofixed", "llm_cleaned", "noted"],
+        choices=list(RAW_ACTIONS),
         help="Log action (default: autofixed if autofix changed file, else validated)",
     )
     praw_fin.add_argument("--notes", default="", help="Optional notes in preparation log")
     praw_fin.add_argument(
         "--no-autofix",
-        dest="autofix",
+        dest=keys.AUTOFIX,
         action="store_false",
         help="Validate only (no deterministic autofix)",
     )
-    praw_fin.add_argument(
-        "--skip-git",
-        action="store_true",
-        help="Append preparation log only; do not commit",
-    )
+    add_switch(praw_fin, "--skip-git", help="Append preparation log only; do not commit")
     praw_fin.set_defaults(func=cmd_raw_finish, autofix=True)
 
 

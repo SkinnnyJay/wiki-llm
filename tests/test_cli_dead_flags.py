@@ -6,7 +6,7 @@ it is listed explicitly.
 
 from __future__ import annotations
 
-import ast
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -14,8 +14,16 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
+from cli.parser import build_parser
+
 CLI_DIR = REPO / "scripts" / "cli"
-PARSER_SOURCES = (CLI_DIR / "parser.py", *sorted((CLI_DIR / "parsers").glob("*.py")))
+#: Modules that only declare flags or name them; a mention there is not a read.
+DECLARATION_SOURCES = (
+    CLI_DIR / "parser.py",
+    *sorted((CLI_DIR / "parsers").glob("*.py")),
+    CLI_DIR / "flags.py",
+    CLI_DIR / "keys.py",
+)
 
 INTENTIONALLY_INERT = {
     "benchmark_compare_json": "documented no-op, kept for CLI compatibility",
@@ -24,31 +32,15 @@ INTENTIONALLY_INERT = {
 
 
 def _declared_dests() -> dict[str, list[str]]:
-    trees = [ast.parse(path.read_text(encoding="utf-8")) for path in PARSER_SOURCES]
+    """Walk the built parser, so flags declared through helpers are seen too."""
     dests: dict[str, list[str]] = {}
-    for node in (node for tree in trees for node in ast.walk(tree)):
-        if not (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "add_argument"
-        ):
-            continue
-        flags = [
-            a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)
-        ]
-        dest = None
-        for kw in node.keywords:
-            if kw.arg == "dest" and isinstance(kw.value, ast.Constant):
-                dest = kw.value.value
-        if dest is None:
-            opts = [f for f in flags if f.startswith("--")]
-            dest = (
-                opts[0][2:].replace("-", "_")
-                if opts
-                else (flags[0].replace("-", "_") if flags else None)
-            )
-        if dest and dest != "help":
-            dests.setdefault(dest, flags or [dest])
+    pending = [build_parser()]
+    while pending:
+        for action in pending.pop()._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                pending.extend(action.choices.values())
+            elif action.dest != "help":
+                dests.setdefault(action.dest, list(action.option_strings) or [action.dest])
     return dests
 
 
@@ -56,7 +48,7 @@ def _consumer_blob() -> str:
     parts = []
     for root in ("scripts", "tests"):
         for p in (REPO / root).rglob("*.py"):
-            if p in PARSER_SOURCES or ".tmp" in p.parts or "egg-info" in str(p):
+            if p in DECLARATION_SOURCES or ".tmp" in p.parts or "egg-info" in str(p):
                 continue
             parts.append(p.read_text(encoding="utf-8", errors="replace"))
     return "\n".join(parts)
