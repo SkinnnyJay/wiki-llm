@@ -70,7 +70,7 @@ For skills that just need to check the setup flag without adapter checks:
 ```bash
 python3 -c "
 import json, os, pathlib, sys
-p = pathlib.Path(os.environ.get('LLM_WIKI_VAULT') or 'llm-wiki') / 'config.json' 
+p = pathlib.Path(os.environ.get('LLM_WIKI_VAULT') or 'llm-wiki') / 'config.json'
 if not p.exists() or not json.loads(p.read_text()).get('_meta',{}).get('setup_completed'):
     print('⚠  wiki-llm setup not completed — run wiki-setup')
     sys.exit(1)

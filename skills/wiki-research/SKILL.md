@@ -23,7 +23,7 @@ Before classifying the request, verify the vault is ready. If **`llm-wiki/.agent
 ```bash
 python3 -c "
 import json, os, pathlib, sys
-p = pathlib.Path(os.environ.get('LLM_WIKI_VAULT') or 'llm-wiki') / 'config.json' 
+p = pathlib.Path(os.environ.get('LLM_WIKI_VAULT') or 'llm-wiki') / 'config.json'
 if not p.exists():
     print('PRE_FLIGHT: FAIL — config.json not found')
     sys.exit(1)
