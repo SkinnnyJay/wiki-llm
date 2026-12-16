@@ -25,11 +25,12 @@ def test_raw_symlink_leaving_the_vault_is_refused_before_writing(tmp_path: Path)
 
 class _Route:
     def __init__(self, url: str, redirects: dict[str, str], *, navigation: bool) -> None:
+        self.main_frame = object()
         self.request = SimpleNamespace(
             url=url,
             method="GET",
             is_navigation_request=lambda: navigation,
-            frame=SimpleNamespace(parent_frame=None),
+            frame=self.main_frame,
         )
         self.redirects = redirects
         self.sent: list[str] = []
@@ -66,3 +67,22 @@ def test_playwright_request_to_a_private_address_is_never_sent() -> None:
 
     assert route.sent == []
     assert route.outcome == "aborted"
+
+
+@pytest.mark.parametrize(
+    ("target", "sent", "outcome"),
+    [
+        ("http://8.8.8.8/next", ["http://8.8.8.8/", "http://8.8.8.8/next"], "fulfilled"),
+        ("http://1.1.1.1/next", ["http://8.8.8.8/"], "aborted"),
+    ],
+)
+def test_playwright_subresources_only_follow_same_origin_redirects(
+    target: str, sent: list[str], outcome: str
+) -> None:
+    start = "http://8.8.8.8/"
+    route = _Route(start, {start: target}, navigation=False)
+
+    web_playwright._RequestGuard().handle(route)
+
+    assert route.sent == sent
+    assert route.outcome == outcome

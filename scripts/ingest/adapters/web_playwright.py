@@ -35,16 +35,34 @@ def _is_allowed(url: str) -> bool:
     return True
 
 
+def _origin(url: str) -> tuple[str, str | None, int | None]:
+    parsed = urlparse(url)
+    default_port = {"http": 80, "https": 443}.get(parsed.scheme)
+    return (parsed.scheme, parsed.hostname, parsed.port or default_port)
+
+
 class _RequestGuard:
     """Check every HTTP request, including each redirect hop, before it is sent.
 
     Chromium does not hand redirected requests back to route handlers, so each
     response is fetched with redirects off and every Location is checked here.
+    The main page follows redirects by navigating again. Anything else follows
+    only same-origin redirects: following one across origins from here would
+    forward credentials and file the answer under the wrong origin.
     WebSocket traffic is not covered.
     """
 
     def __init__(self) -> None:
         self._redirect: str | None = None
+        self._main_frame: Any = None
+
+    def _is_main_navigation(self, request: Any) -> bool:
+        if not request.is_navigation_request():
+            return False
+        try:
+            return request.frame is self._main_frame
+        except Exception:  # a popup's first request has no frame yet
+            return False
 
     def handle(self, route: Any) -> None:
         request = route.request
@@ -55,7 +73,7 @@ class _RequestGuard:
             try:
                 response = route.fetch(url=url, max_redirects=0)
             except Exception as exc:  # playwright is optional, so its Error type is too
-                print(f"playwright: request failed: {url!r}: {exc}", file=sys.stderr)
+                print(f"playwright: request failed: {url!r}: {str(exc).splitlines()[:1]}", file=sys.stderr)
                 break
             location = response.headers.get("location")
             if response.status not in REDIRECT_STATUS_CODES or not location:
@@ -63,18 +81,22 @@ class _RequestGuard:
                 return
             if request.method not in ("GET", "HEAD"):
                 break
-            url = urljoin(url, location)
-            if request.is_navigation_request() and request.frame.parent_frame is None:
+            previous, url = url, urljoin(url, location)
+            if self._is_main_navigation(request):
                 # Navigate again from outside so the page gets the right base URL.
                 if not _is_allowed(url):
                     break
                 self._redirect = url
                 route.fulfill(status=200, content_type="text/html", body="")
                 return
+            if _origin(url) != _origin(previous):
+                print(f"playwright: not following cross-origin redirect to {url!r}", file=sys.stderr)
+                break
         route.abort()
 
     def navigate(self, page: Any, url: str) -> str:
         """Load ``url`` and return the address the page ended on."""
+        self._main_frame = page.main_frame
         for _ in range(DEFAULT_MAX_REDIRECTS + 1):
             self._redirect = None
             try:
