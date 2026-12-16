@@ -1,6 +1,6 @@
 ---
 name: wiki-extract-linkedin
-description: Extract LinkedIn profiles, jobs, and posts into raw/. Uses Firecrawl, archive.ph, Google cache, or manual export bypass hierarchy.
+description: Extract LinkedIn profiles, jobs, and posts into raw/. Public pages or the user's own export only.
 disable-model-invocation: true
 argument-hint: "<LinkedIn URL>"
 ---

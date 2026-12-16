@@ -6,7 +6,7 @@
   <title>llm-wiki - Claude Code plugin for knowledge vaults</title>
   <meta
     name="description"
-    content="llm-wiki: scattered sources → a maintained wiki your agent can improve — slash-first (/llm-wiki:setup, ingest, build-og), not flag hell. Claude Code plugin + CLI; inspired by Karpathy’s LLM Wiki gist and MemPalace."
+    content="llm-wiki: compile source documents into a cited, linked Markdown wiki that coding agents can search."
   />
   <!-- Social / SMS link previews (Open Graph + Twitter; iMessage uses og:*) -->
   <link rel="canonical" href="https://skinnnyjay.github.io/wiki-llm/" />
@@ -15,7 +15,7 @@
   <meta property="og:title" content="llm-wiki — Claude Code plugin for knowledge vaults" />
   <meta
     property="og:description"
-    content="Scattered sources → a maintained wiki your agent can improve. Slash-first setup, ingest, build-og. Claude Code plugin + CLI; inspired by Karpathy’s LLM Wiki gist and MemPalace."
+    content="llm-wiki: compile source documents into a cited, linked Markdown wiki that coding agents can search."
   />
   <meta property="og:url" content="https://skinnnyjay.github.io/wiki-llm/" />
   <meta property="og:image" content="https://skinnnyjay.github.io/wiki-llm/assets/readme-banner.png" />
@@ -27,7 +27,7 @@
   <meta name="twitter:title" content="llm-wiki — Claude Code plugin for knowledge vaults" />
   <meta
     name="twitter:description"
-    content="Scattered sources → a maintained wiki your agent can improve. Slash-first setup, ingest, build-og. Claude Code plugin + CLI."
+    content="llm-wiki: compile source documents into a cited, linked Markdown wiki that coding agents can search."
   />
   <meta name="twitter:image" content="https://skinnnyjay.github.io/wiki-llm/assets/readme-banner.png" />
   <meta name="twitter:image:alt" content="llm-wiki — knowledge vault workflow for Claude Code" />
@@ -44,25 +44,17 @@
   <header class="site-header">
     <div class="wrap wrap-header">
       <div class="site-header-bar">
-        <a class="brand-lockup" href="#setup" aria-label="llm-wiki home">
+        <a class="brand-lockup" href="#what" aria-label="llm-wiki home">
           <span class="brand-mark" aria-hidden="true">
-            <img
-              class="brand-mark-img"
-              src="assets/logo-mark.svg"
-              alt=""
-              width="62"
-              height="62"
-              decoding="async"
-            />
+            <img class="brand-mark-img" src="assets/logo-mark.svg" alt="" width="62" height="62" decoding="async" />
           </span>
         </a>
         <nav class="site-nav" aria-label="Primary">
+          <a href="#what">What</a>
           <a href="#setup">Setup</a>
-          <a href="#slash-commands">Slash commands</a>
-          <a href="#what-you-get">What you get</a>
-          <a href="#details">Details</a>
-          <a href="memory/index.html#metrics-dashboard">Memory</a>
-          <a href="#commands">CLI reference</a>
+          <a href="#commands">Commands</a>
+          <a href="#example">Example</a>
+          <a href="#links">Links</a>
           <a href="https://github.com/SkinnnyJay/wiki-llm">GitHub</a>
         </nav>
       </div>
@@ -70,778 +62,322 @@
   </header>
 
   <main id="main-content">
-    <section class="hero-section" id="setup" aria-labelledby="hero-title">
+    <section class="hero-section" id="what" aria-labelledby="hero-title">
       <div class="wrap">
         <div class="hero-stack">
-          <p class="eyebrow">Claude Code Plugin</p>
+          <p class="eyebrow">Claude Code plugin and Python CLI</p>
           <h1 id="hero-title">llm-wiki</h1>
-          <p class="hero-outcome" id="hero-outcome">
-            <strong>In short:</strong> install the plugin → type <code class="inline-code">/llm-wiki:setup</code> in chat → capture in
-            <code class="inline-code">raw/</code> → curate <code class="inline-code">wiki/</code> →
-            <code class="inline-code">/llm-wiki:build-og</code> when you want a static viewer. From a shell, <code class="inline-code">llm-wiki build-site</code> and <code class="inline-code">llm-wiki build-og</code> are the same build (alias names).
-          </p>
-          <p class="hero-lead">
-            Turn scattered source material into a maintained wiki your agent can keep improving over time — <strong>slash-command first</strong> (<code class="inline-code">/llm-wiki:setup</code>, <code class="inline-code">/llm-wiki:ingest</code>, <code class="inline-code">/llm-wiki:build-og</code>), not flag hell.
-          </p>
-          <p class="hero-body">
-            Every slash command is a curated prompt under <code class="inline-code">commands/</code>: setup, ingest, query, memory, MCP, and more. You stay in Claude Code; the repo still gives you <code class="inline-code">raw/</code>, <code class="inline-code">wiki/</code>, and schema-backed workflows when you need depth.
-          </p>
-
-          <div class="lineage-note">
-            <blockquote class="lineage-quote">
-              If I have seen further it is by standing on the shoulders of Giants.
-            </blockquote>
-            <p class="lineage-attrib">
-              — <cite>Isaac Newton</cite>, letter to Robert Hooke, 1675
-              <br />
-              <span class="lineage-sub">(echoing Bernard of Chartres, <i>nanos gigantum humeris insidentes</i>)</span>
-            </p>
-            <p class="lineage-thanks">
-              Pattern credit and thanks to
-              <a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">Karpathy · LLM Wiki gist</a>
-              · <a href="https://x.com/karpathy/status/2039805659525644595">Karpathy on X</a>.
-              Also inspired by
-              <a href="https://github.com/milla-jovovich/mempalace">MemPalace</a>
-              · <a href="https://github.com/milla-jovovich/mempalace/issues/27">MemPalace issue #27</a>
-              (<a href="https://x.com/bensig/status/2041229266432733356">more context</a>).
-              This repo is a concrete plugin implementation for Claude Code and adjacent agent tooling.
-            </p>
-          </div>
-
-          <div class="install-shell" aria-label="Install plugin commands">
-            <div class="install-shell-top">
-              <span>Install once</span>
-            </div>
-            <pre data-code="claude"><code>/plugin marketplace add https://github.com/SkinnnyJay/wiki-llm
-/plugin install llm-wiki@llm-wiki-local</code></pre>
-          </div>
-
-          <div class="slash-commands-hero" id="slash-commands" aria-labelledby="slash-commands-heading">
-            <p class="hero-story-label" id="slash-commands-heading">Why slash commands</p>
-            <p class="hero-body">
-              Type <code class="inline-code">/</code> in chat — each <code class="inline-code">commands/&lt;name&gt;.md</code> file is
-              <code class="inline-code">/llm-wiki:&lt;name&gt;</code>. No need to hunt for <code class="inline-code">bin/llm-wiki</code> for daily work: use
-              <code class="inline-code">/llm-wiki:ingest</code>,
-              <code class="inline-code">/llm-wiki:query</code>,
-              <code class="inline-code">/llm-wiki:memory</code>,
-              <code class="inline-code">/llm-wiki:status</code>,
-              <code class="inline-code">/llm-wiki:build-og</code>, and
-              <code class="inline-code">/llm-wiki:mcp</code>
-              as often as <code class="inline-code">/llm-wiki:setup</code> or <code class="inline-code">/llm-wiki:configure</code>. Full catalog is under
-              <a href="#slash-command-catalog">Skills &amp; commands</a>.
-            </p>
-          </div>
-
-          <aside class="terminal-card" aria-label="Example slash in Claude Code">
-            <div class="terminal-top">
-              <span class="terminal-dot terminal-dot-red"></span>
-              <span class="terminal-dot terminal-dot-amber"></span>
-              <span class="terminal-dot terminal-dot-green"></span>
-            </div>
-            <pre class="terminal-body" data-code="claude"><code># Claude Code (chat)
-/llm-wiki:setup
-
-✓ Walks vault setup — same outcome as llm-wiki setup --root .
-✓ raw/, wiki/, outputs/, config in one guided flow</code></pre>
-          </aside>
-
-          <div class="hero-story" aria-labelledby="hero-story-title">
-            <p class="hero-story-label" id="hero-story-title">First workflow (slash — easiest)</p>
-            <div class="hero-story-grid">
-              <div class="story-step">
-                <span class="story-step-title">1. Setup the vault</span>
-                <pre data-code="claude"><code>/llm-wiki:setup</code></pre>
-              </div>
-              <div class="story-step">
-                <span class="story-step-title">2. Ingest one source</span>
-                <pre data-code="claude"><code>/llm-wiki:ingest</code></pre>
-              </div>
-              <div class="story-step">
-                <span class="story-step-title">3. Build the viewer</span>
-                <pre data-code="claude"><code>/llm-wiki:build-og</code></pre>
-              </div>
-            </div>
-            <p class="hero-story-note">The prompts carry the flags and adapters for you. Prefer a terminal? Same steps map to <code class="inline-code">llm-wiki setup</code>, <code class="inline-code">ingest …</code>, and <code class="inline-code">llm-wiki build-site</code> (alias <code class="inline-code">build-og</code>, same build) — see <a href="#commands">CLI reference</a>.</p>
-          </div>
-
+          <p class="hero-lead">Compile source documents into a cited, linked Markdown wiki that coding agents can search.</p>
+          <ul class="hero-body">
+            <li><code class="inline-code">raw/</code> holds captured sources. <code class="inline-code">wiki/</code> holds the pages your agent writes from them.</li>
+            <li><code class="inline-code">search</code>, <code class="inline-code">lint</code>, <code class="inline-code">validate</code> and an MCP server read the vault on your machine.</li>
+            <li>The same checkout works from Claude Code, Cursor and Codex.</li>
+            <li>No built-in telemetry. Optional services use your own keys.</li>
+          </ul>
           <div class="hero-actions">
-            <a class="button button-primary" href="#details">See the workflow details</a>
+            <a class="button button-primary" href="#setup">Set it up</a>
             <a class="button button-secondary" href="https://github.com/SkinnnyJay/wiki-llm">View on GitHub</a>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="feature-section" id="what-you-get" aria-labelledby="feature-title">
+    <section class="feature-section" id="setup" aria-labelledby="setup-title">
       <div class="wrap wrap-content">
-        <span class="section-label">What you get</span>
-        <h2 id="feature-title">The pieces that make the plugin useful</h2>
-        <p class="section-intro">
-          Each card links to the detailed section below, so you can jump straight to the part you care about.
-        </p>
-
-        <div class="feature-grid">
-          <a class="feature-card" href="#vault-structure">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3.75 6.75h6l2 2h8.5v8.5a2 2 0 0 1-2 2H5.75a2 2 0 0 1-2-2z"/>
-                <path d="M3.75 8.75v-2a2 2 0 0 1 2-2h4.5"/>
-              </svg>
-            </span>
-            <h3>Vault Structure</h3>
-            <p>Immutable inputs, curated markdown, and schema files that keep the vault legible over time.</p>
-            <span class="feature-link">Jump to structure</span>
-          </a>
-
-          <a class="feature-card" href="#ingest-pipeline">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 12h11"/>
-                <path d="m11 5 7 7-7 7"/>
-                <path d="M4 6.5h4"/>
-                <path d="M4 17.5h4"/>
-              </svg>
-            </span>
-            <h3>Ingest Pipeline</h3>
-            <p>Bring in files, URLs, Hacker News, and optional connectors without losing the original source layer.</p>
-            <span class="feature-link">Jump to ingest</span>
-          </a>
-
-          <a class="feature-card" href="#static-viewer">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="6.5" cy="12" r="2"/>
-                <circle cx="17.5" cy="6.5" r="2"/>
-                <circle cx="17.5" cy="17.5" r="2"/>
-                <path d="M8.25 11.25 15.75 7.25"/>
-                <path d="M8.25 12.75 15.75 16.75"/>
-              </svg>
-            </span>
-            <h3>Static Viewer</h3>
-            <p>Generate a graph-backed reader so the wiki becomes browseable, linkable, and easy to inspect locally.</p>
-            <span class="feature-link">Jump to viewer</span>
-          </a>
-
-          <a class="feature-card" href="#skills-commands">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 4.5v15"/>
-                <path d="M5.5 8.25 18.5 15.75"/>
-                <path d="M5.5 15.75 18.5 8.25"/>
-                <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
-              </svg>
-            </span>
-            <h3>Skills &amp; Commands</h3>
-            <p>Slash commands and skills first — optional <code class="inline-code">llm-wiki</code> CLI when you want scripts or CI.</p>
-            <span class="feature-link">Jump to workflows</span>
-          </a>
-
-          <a class="feature-card" href="#slash-commands">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 7h6"/>
-                <path d="M4 12h4"/>
-                <path d="M4 17h6"/>
-                <path d="M14 7h6"/>
-                <path d="M14 12h6"/>
-                <path d="M14 17h6"/>
-              </svg>
-            </span>
-            <h3>Slash commands</h3>
-            <p><code class="inline-code">/llm-wiki:…</code> is the easy path: one prompt per file in <code class="inline-code">commands/</code>, no terminal required.</p>
-            <span class="feature-link">See slash catalog</span>
-          </a>
-
-          <a class="feature-card" href="memory/index.html#metrics-dashboard">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 4 2 9l10 5 10-5-10-5Z"/>
-                <path d="M2 12 12 17 22 12"/>
-                <path d="M2 17 12 22 22 17"/>
-              </svg>
-            </span>
-            <h3>Memory &amp; retrieval</h3>
-            <p>Opt-in session notes, MCP search (FTS, semantic, hybrid fusion), and retrieval benchmarks.</p>
-            <span class="feature-link">Open memory hub</span>
-          </a>
-        </div>
+        <span class="section-label">Setup</span>
+        <h2 id="setup-title">Install</h2>
+        <p class="section-intro">You need Git and Python 3.10 or newer.</p>
+        <article class="detail-card">
+          <h3>In Claude Code</h3>
+          <pre data-code="claude"><code>/plugin marketplace add https://github.com/SkinnnyJay/wiki-llm
+/plugin install llm-wiki@wiki-llm
+/reload-plugins
+/llm-wiki:setup</code></pre>
+          <h3>From a clone</h3>
+          <pre data-code="bash"><code>git clone https://github.com/SkinnnyJay/wiki-llm.git
+cd wiki-llm
+./bin/llm-wiki setup --root . --defaults</code></pre>
+        </article>
       </div>
     </section>
 
-    <section class="detail-section" id="details" aria-labelledby="details-title">
+    <section class="detail-section" id="commands" aria-labelledby="commands-title">
       <div class="wrap wrap-content">
-        <span class="section-label">Details</span>
-        <h2 id="details-title">How the landing pieces map to the actual repo</h2>
-
-        <div class="detail-grid">
-          <article class="detail-card" id="vault-structure" aria-labelledby="vault-structure-title">
-            <div class="detail-heading">
-              <span class="detail-kicker">01</span>
-              <h3 id="vault-structure-title">Vault Structure</h3>
-            </div>
-            <p>
-              The vault keeps raw inputs separate from curated knowledge. That lets you preserve the source of truth, revise derived notes safely, and keep schema-driven rules nearby.
-            </p>
-            <pre data-code="bash"><code>llm-wiki/
-  raw/        # captured sources
-  wiki/       # curated markdown pages
-  config.json # vault settings and schema rules
-  outputs/    # optional reports and generated artifacts</code></pre>
-            <ul>
-              <li><code class="inline-code">raw/</code> protects the original material.</li>
-              <li><code class="inline-code">wiki/</code> holds maintained markdown the agent can improve over time.</li>
-              <li><code class="inline-code">config.json</code> and the vault <code class="inline-code">CLAUDE.md</code> keep ingest, query, and lint behavior disciplined.</li>
-              <li>Generated viewer artifacts can live alongside the vault without replacing the markdown source.</li>
-            </ul>
-          </article>
-
-          <article class="detail-card" id="ingest-pipeline" aria-labelledby="ingest-pipeline-title">
-            <div class="detail-heading">
-              <span class="detail-kicker">02</span>
-              <h3 id="ingest-pipeline-title">Ingest Pipeline</h3>
-            </div>
-            <p>
-              The pipeline is designed so new sources enter as recorded inputs first, then move through review and curation into the wiki layer.
-            </p>
-            <div class="flow-list flow-list--ingest" aria-label="Ingest flow">
-              <div class="flow-step">
-                <span class="flow-step-title">Source</span>
-                <span class="flow-step-desc">file, URL, HN, optional connectors</span>
-              </div>
-              <div class="flow-arrow" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 12h13"/>
-                  <path d="m12 5 7 7-7 7"/>
-                </svg>
-              </div>
-              <div class="flow-step">
-                <span class="flow-step-title">raw/</span>
-                <span class="flow-step-desc">captured sources, kept apart from the wiki</span>
-              </div>
-              <div class="flow-arrow" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 12h13"/>
-                  <path d="m12 5 7 7-7 7"/>
-                </svg>
-              </div>
-              <div class="flow-step">
-                <span class="flow-step-title">wiki/</span>
-                <span class="flow-step-desc">curated markdown and linked notes</span>
-              </div>
-            </div>
-            <pre data-code="claude"><code># In chat
-/llm-wiki:ingest</code></pre>
-            <pre data-code="bash"><code># CLI equivalent (when you want exact flags)
-llm-wiki ingest file ./notes.md --out clips/notes.md
-llm-wiki ingest url https://example.com --out clips/example.md</code></pre>
-            <ul>
-              <li>Files, URLs, and Hacker News threads can all enter the same workflow.</li>
-              <li>Optional connectors can extend capture without changing the vault model.</li>
-              <li>The review path helps keep prompt-injected or low-trust material from silently becoming wiki truth.</li>
-            </ul>
-          </article>
-
-          <article class="detail-card" id="static-viewer" aria-labelledby="static-viewer-title">
-            <div class="detail-heading">
-              <span class="detail-kicker">03</span>
-              <h3 id="static-viewer-title">Static Viewer</h3>
-            </div>
-            <p>
-              After ingest and curation, run the build so <code class="inline-code">wiki/.og/</code> gets <code class="inline-code">wiki-data.json</code> plus the static viewer (graph UI, search, page reader). In chat that is <code class="inline-code">/llm-wiki:build-og</code>. In the shell, <code class="inline-code">llm-wiki build-site</code> and <code class="inline-code">llm-wiki build-og</code> are the <strong>same subcommand</strong> — two names, one pipeline: <code class="inline-code">build-site</code> is the canonical spelling; <code class="inline-code">build-og</code> is an alias that matches the <code class="inline-code">.og</code> output folder and the slash command name.
-            </p>
-            <div class="viewer-preview" aria-hidden="true">
-              <div class="viewer-preview-chrome">
-                <div class="viewer-preview-header">
-                  <span class="viewer-ph-logo"></span>
-                  <span class="viewer-ph-brand">LLM Wiki</span>
-                  <span class="viewer-ph-search">Search wiki…</span>
-                  <span class="viewer-ph-kbd">⌘K</span>
-                  <span class="viewer-ph-badge">Gennie</span>
-                </div>
-                <div class="viewer-preview-main">
-                  <aside class="viewer-sidebar">
-                    <div class="viewer-sidebar-label">Folders</div>
-                    <ul class="viewer-tree">
-                      <li><span class="tree-folder">wiki/</span></li>
-                      <li class="tree-nested"><span class="tree-file">index.md</span></li>
-                      <li class="tree-nested"><span class="tree-file tree-file-accent">concepts/graphs.md</span></li>
-                      <li><span class="tree-folder">raw/</span></li>
-                      <li class="tree-nested"><span class="tree-file">clips/example.md</span></li>
-                    </ul>
-                  </aside>
-                  <div class="viewer-graph">
-                    <svg class="viewer-graph-svg" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" focusable="false">
-                      <!-- edges -->
-                      <line class="viewer-edge" x1="60" y1="24" x2="32" y2="52" />
-                      <line class="viewer-edge" x1="60" y1="24" x2="88" y2="52" />
-                      <line class="viewer-edge" x1="32" y1="52" x2="24" y2="78" />
-                      <line class="viewer-edge" x1="32" y1="52" x2="48" y2="82" />
-                      <line class="viewer-edge" x1="88" y1="52" x2="76" y2="80" />
-                      <line class="viewer-edge" x1="88" y1="52" x2="98" y2="78" />
-                      <!-- nodes -->
-                      <circle class="viewer-node viewer-node-root" cx="60" cy="24" r="7" />
-                      <circle class="viewer-node" cx="32" cy="52" r="6" />
-                      <circle class="viewer-node viewer-node-alt" cx="88" cy="52" r="6" />
-                      <circle class="viewer-node" cx="24" cy="78" r="5" />
-                      <circle class="viewer-node" cx="48" cy="82" r="5" />
-                      <circle class="viewer-node viewer-node-alt" cx="76" cy="80" r="5" />
-                      <circle class="viewer-node" cx="98" cy="78" r="5" />
-                    </svg>
-                    <span class="viewer-graph-stats">12 nodes · 18 links</span>
-                  </div>
-                  <div class="viewer-reader">
-                    <div class="viewer-reader-kicker">Selected</div>
-                    <div class="viewer-reader-title">concepts/graphs.md</div>
-                    <div class="viewer-reader-body">
-                      <span class="viewer-line viewer-line-lg"></span>
-                      <span class="viewer-line"></span>
-                      <span class="viewer-line viewer-line-sm"></span>
-                    </div>
-                    <div class="viewer-reader-linked">Linked pages</div>
-                    <div class="viewer-reader-tags">
-                      <span class="viewer-tag">[[index]]</span>
-                      <span class="viewer-tag viewer-tag-alt">[[raw/clips/example]]</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <pre data-code="claude"><code># Build (slash — runs the same pipeline as build-site / build-og)
-/llm-wiki:build-og</code></pre>
-            <pre data-code="bash"><code># Either name emits wiki/.og/ + wiki-data.json — pick one:
-llm-wiki build-site
-# llm-wiki build-og
-
-# Optional: build + local HTTP (port from viewer.port, default 8765)
-llm-wiki build-og --serve-background
-llm-wiki build-og --stop-serving
-# Identical flags on build-site, e.g. llm-wiki build-site --serve-background
-
-# Foreground (Ctrl+C stops): llm-wiki build-site --serve</code></pre>
-            <p class="detail-note">Static files must be served over HTTP, not <code class="inline-code">file://</code>, so graph assets and wiki data load predictably. The slash command runs the build only. From a shell, <code class="inline-code">--serve</code> / <code class="inline-code">--serve-background</code> work on <strong>both</strong> <code class="inline-code">build-site</code> and <code class="inline-code">build-og</code> (same flags); <code class="inline-code">--stop-serving</code> stops the background server (pid in <code class="inline-code">.tmp/viewer.json</code>). Docs often show <code class="inline-code">build-og</code> next to <code class="inline-code">--serve*</code> because the name matches <code class="inline-code">wiki/.og/</code>. You can use <code class="inline-code">./scripts/serve-viewer.sh</code> after a build if you prefer.</p>
-          </article>
-
-          <article class="detail-card" id="skills-commands" aria-labelledby="skills-commands-title">
-            <div class="detail-heading">
-              <span class="detail-kicker">04</span>
-              <h3 id="skills-commands-title">Skills &amp; Commands</h3>
-            </div>
-            <p>
-              The main surface is <strong>slash commands</strong> in Claude Code — each one is a prompt backed by the same skills as the CLI. Use <code class="inline-code">/</code> for day-to-day vault work; reach for <code class="inline-code">bin/llm-wiki</code> when you want automation, scripts, or exact flags. For the full terminal reference, see <a href="#commands">CLI reference</a> below.
-            </p>
-
-            <h4 id="slash-command-catalog">Claude Code slash commands</h4>
-            <p class="detail-note">
-              This is the path we optimize for: prompt bodies live in <a href="https://github.com/SkinnnyJay/wiki-llm/tree/main/commands"><code class="inline-code">commands/</code></a>; invoke as <code class="inline-code">/llm-wiki:&lt;name&gt;</code> (hyphenated filenames stay hyphenated, e.g. <code class="inline-code">graph-knowledge</code>). After plugin changes, <code class="inline-code">/reload-plugins</code> in Claude Code. Each name below links to the markdown source on GitHub.
-            </p>
-
-            <h5 class="slash-group-title">Vault setup &amp; health</h5>
-            <p class="slash-group-note">First run, re-wizard, or when you need to tune config or sanity-check the vault — not the same rhythm as capture and read below.</p>
+        <span class="section-label">Commands</span>
+        <h2 id="commands-title">The ones you use most</h2>
+        <p class="section-intro">From a clone, run <code class="inline-code">./bin/llm-wiki &lt;command&gt;</code>. In Claude Code, the same work is available as <code class="inline-code">/llm-wiki:&lt;name&gt;</code>.</p>
+        <article class="detail-card">
+          <pre data-code="bash"><code>llm-wiki setup                 # create a vault
+llm-wiki ingest file &lt;path&gt;    # capture a source into raw/
+llm-wiki lint                  # orphans, broken links
+llm-wiki search &lt;query&gt;        # search the vault
+llm-wiki build-site --serve    # static viewer (alias: build-og)
+llm-wiki mcp                   # MCP server (stdio)
+llm-wiki doctor                # diagnose vault health</code></pre>
+          <details>
+            <summary>All slash commands</summary>
             <dl class="commands-dl slash-commands-dl">
               <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/setup.md"><code>/llm-wiki:setup</code></a></dt>
-                <dd>New vault, re-wizard, vault-only, or memory-only — <strong>wiki-setup</strong>.</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/onboard.md"><code>/llm-wiki:onboard</code></a></dt>
-                <dd>First-run router — sends you to setup, configure, or <code class="inline-code">llm-wiki doctor</code>.</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/configure.md"><code>/llm-wiki:configure</code></a></dt>
-                <dd>Quick tweaks to <code class="inline-code">config.json</code> — same flow as MCP <code class="inline-code">wiki_configure</code> or <code class="inline-code">llm-wiki configure -i</code> when you use the CLI.</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/status.md"><code>/llm-wiki:status</code></a></dt>
-                <dd>Vault health — integrations, search backend, KG; MCP <code class="inline-code">wiki_status</code>.</dd>
-              </div>
-            </dl>
-
-            <h5 class="slash-group-title">Core workflow</h5>
-            <p class="slash-group-note">What you reach for most often once the vault exists: add sources, ask questions, ship the viewer, keep quality in check.</p>
-            <dl class="commands-dl slash-commands-dl">
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/ingest.md"><code>/llm-wiki:ingest</code></a></dt>
-                <dd>Land sources in <code class="inline-code">raw/</code>, then merge to <code class="inline-code">wiki/</code> — adapters, limits, provenance.</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/query.md"><code>/llm-wiki:query</code></a></dt>
-                <dd>Answer from the wiki with citations; optional save back to <code class="inline-code">wiki/</code> — <strong>wiki-query</strong>.</dd>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/benchmark.md"><code>/llm-wiki:benchmark</code></a></dt>
+                <dd>Run retrieval benchmarks (LME / LoCoMo / ConvoMem) from the vault; optional LLM rerank via API or local CLI.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/build-og.md"><code>/llm-wiki:build-og</code></a></dt>
-                <dd>Emit <code class="inline-code">wiki/.og/</code> + <code class="inline-code">wiki-data.json</code>. CLI: <code class="inline-code">llm-wiki build-site</code> (canonical name) and <code class="inline-code">llm-wiki build-og</code> (alias, same flags — use either).</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/lint.md"><code>/llm-wiki:lint</code></a></dt>
-                <dd>Wiki health — orphans, broken wikilinks, contradictions — <strong>wiki-lint</strong>.</dd>
+                <dd>Build static graph viewer + wiki-data.json into llm-wiki/wiki/.og/</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/compile.md"><code>/llm-wiki:compile</code></a></dt>
-                <dd>Knowledge CI gates after a wiki merge — lint, uncited claims, KG conflicts.</dd>
-              </div>
-            </dl>
-
-            <h5 class="slash-group-title">Memory &amp; MCP</h5>
-            <dl class="commands-dl slash-commands-dl">
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/memory.md"><code>/llm-wiki:memory</code></a></dt>
-                <dd>Session memory under <code class="inline-code">raw/memory/</code> — save, list, recall, prune — <strong>wiki-session-memory</strong>.</dd>
+                <dd>Run knowledge CI gates after wiki merge (lint, claims, KG conflicts).</dd>
               </div>
               <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/mcp.md"><code>/llm-wiki:mcp</code></a></dt>
-                <dd>MCP server (stdio or SSE), editor install, search/KG backends — same as <code class="inline-code">llm-wiki mcp …</code> when you need the terminal.</dd>
-              </div>
-            </dl>
-
-            <h5 class="slash-group-title">Graphs &amp; integrations</h5>
-            <dl class="commands-dl slash-commands-dl">
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/graph.md"><code>/llm-wiki:graph</code></a></dt>
-                <dd>Link graph / D3 views — <code class="inline-code">graph --mode links|knowledge</code>.</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/graph-knowledge.md"><code>/llm-wiki:graph-knowledge</code></a></dt>
-                <dd>Knowledge-style cluster view (shortcut for <code class="inline-code">graph --mode knowledge</code>).</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/integrations.md"><code>/llm-wiki:integrations</code></a></dt>
-                <dd>Adapter readiness, keys, Firecrawl-style tooling — <code class="inline-code">integrations status|validate|wizard|set-key</code>.</dd>
-              </div>
-            </dl>
-
-            <h5 class="slash-group-title">Raw layer</h5>
-            <dl class="commands-dl slash-commands-dl">
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/raw-prepare.md"><code>/llm-wiki:raw-prepare</code></a></dt>
-                <dd>Validate/clean <code class="inline-code">raw/</code>, <code class="inline-code">raw finish</code>, prep for wiki-ingest — <strong>wiki-raw-prepare</strong>.</dd>
-              </div>
-            </dl>
-
-            <h5 class="slash-group-title">Research &amp; benchmarks</h5>
-            <dl class="commands-dl slash-commands-dl">
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/research.md"><code>/llm-wiki:research</code></a></dt>
-                <dd>Ad-hoc topic research (not the same as <strong>query</strong>, which reads existing <code class="inline-code">wiki/</code>).</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/research-loop.md"><code>/llm-wiki:research-loop</code></a></dt>
-                <dd>Batch tasks from <code class="inline-code">research-tasks.json</code> / YAML.</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/benchmark.md"><code>/llm-wiki:benchmark</code></a></dt>
-                <dd>Retrieval benchmarks (LME / LoCoMo / ConvoMem) — ties to <a href="memory/index.html#metrics-dashboard">memory hub</a> charts.</dd>
-              </div>
-            </dl>
-
-            <h5 class="slash-group-title">Vault git</h5>
-            <dl class="commands-dl slash-commands-dl">
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-status.md"><code>/llm-wiki:git-status</code></a></dt>
-                <dd>Short status inside the vault repo.</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-log.md"><code>/llm-wiki:git-log</code></a></dt>
-                <dd>History / log views scoped to the vault.</dd>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/configure.md"><code>/llm-wiki:configure</code></a></dt>
+                <dd>Change vault settings after setup — MCP wiki_configure, CLI configure -i, or wiki-setup sections.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-diff.md"><code>/llm-wiki:git-diff</code></a></dt>
-                <dd>Diffs for vault changes.</dd>
-              </div>
-              <div>
-                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-snapshot.md"><code>/llm-wiki:git-snapshot</code></a></dt>
-                <dd>Snapshot workflow helpers.</dd>
+                <dd>Show vault git diff (working tree or staged).</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-lifecycle.md"><code>/llm-wiki:git-lifecycle</code></a></dt>
-                <dd>Lifecycle views across vault git history.</dd>
+                <dd>Audit vault git history by lifecycle phase (ingest, wiki, build, …) for flow progression.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-log.md"><code>/llm-wiki:git-log</code></a></dt>
+                <dd>Vault git log — history for the llm-wiki vault only.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-snapshot.md"><code>/llm-wiki:git-snapshot</code></a></dt>
+                <dd>Commit current vault state with a message (vault-scoped git).</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-status.md"><code>/llm-wiki:git-status</code></a></dt>
+                <dd>Vault-scoped git status (requires git.enabled in llm-wiki/config.json).</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/graph-knowledge.md"><code>/llm-wiki:graph-knowledge</code></a></dt>
+                <dd>Generate a knowledge/cluster graph — pages colored by undirected link component (relational clusters).</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/graph.md"><code>/llm-wiki:graph</code></a></dt>
+                <dd>Generate an on-demand D3 link graph of llm-wiki/wiki into .tmp/llm-wiki-graph (GitHub-dark styled).</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/ingest.md"><code>/llm-wiki:ingest</code></a></dt>
+                <dd>Land sources in raw/ via llm-wiki ingest (any adapter), then merge via wiki-ingest.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/integrations.md"><code>/llm-wiki:integrations</code></a></dt>
+                <dd>Configure optional ingest integrations — Firecrawl, Playwright (headless browser), Brave Search, Perplexity, Twitter, PDF adapters, and more.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/lint.md"><code>/llm-wiki:lint</code></a></dt>
+                <dd>Health-check the wiki — orphans, links, claims, compile gates.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/mcp.md"><code>/llm-wiki:mcp</code></a></dt>
+                <dd>MCP server + editor config — stdio JSON-RPC (default) or HTTP transport; search/KG backends per llm-wiki/config.json.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/memory.md"><code>/llm-wiki:memory</code></a></dt>
+                <dd>List, search, save, or prune per-chat session memory under raw/memory/ (see wiki-session-memory).</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/onboard.md"><code>/llm-wiki:onboard</code></a></dt>
+                <dd>First-run guide — choose setup, configuration, or vault diagnostics.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/query.md"><code>/llm-wiki:query</code></a></dt>
+                <dd>Answer from the wiki with citations; optionally file the answer back into wiki/.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/raw-prepare.md"><code>/llm-wiki:raw-prepare</code></a></dt>
+                <dd>Validate and clean raw/ markdown; log preparation; optional vault git [prepare] commit.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/research-loop.md"><code>/llm-wiki:research-loop</code></a></dt>
+                <dd>Run recurring research tasks from research-tasks.json / research-tasks.json (wiki-research-loop skill).</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/research.md"><code>/llm-wiki:research</code></a></dt>
+                <dd>Ad-hoc research on a topic — discover sources, ingest into raw/, merge into wiki/, with stepped progress and logging (wiki-research skill).</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/setup.md"><code>/llm-wiki:setup</code></a></dt>
+                <dd>Root setup entry — vault (llm-wiki) and/or session memory.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/status.md"><code>/llm-wiki:status</code></a></dt>
+                <dd>Vault health — setup flag, integrations, tools, MCP search/KG; follow wiki-status skill.</dd>
               </div>
             </dl>
-
-            <div class="command-story">
-              <div class="command-story-header">
-                <h4>Try this first</h4>
-                <p>Install the plugin once, then stay in the slash menu for the loop.</p>
+          </details>
+          <details>
+            <summary>All CLI subcommands</summary>
+            <dl class="commands-dl">
+              <div>
+                <dt><code>llm-wiki configure</code></dt>
+                <dd>Write config.json</dd>
               </div>
-              <div class="command-example">
-                <div class="command-example-step">
-                  <span class="command-example-label">Install</span>
-                  <code data-code="claude">/plugin install llm-wiki@llm-wiki-local</code>
-                </div>
-                <div class="command-example-step">
-                  <span class="command-example-label">Setup</span>
-                  <code data-code="claude">/llm-wiki:setup</code>
-                </div>
-                <div class="command-example-step">
-                  <span class="command-example-label">Ingest</span>
-                  <code data-code="claude">/llm-wiki:ingest</code>
-                </div>
-                <div class="command-example-step">
-                  <span class="command-example-label">Build</span>
-                  <code data-code="claude">/llm-wiki:build-og</code>
-                </div>
+              <div>
+                <dt><code>llm-wiki setup</code></dt>
+                <dd>Scaffold vault from templates</dd>
               </div>
-            </div>
-
-            <div class="command-list">
-              <div class="command-group">
-                <h4>Core (slash first)</h4>
-                <ul>
-                  <li><code class="inline-code">/llm-wiki:setup</code> scaffolds the vault — same as <code class="inline-code">llm-wiki setup</code>.</li>
-                  <li><code class="inline-code">/llm-wiki:ingest</code> drives sources into <code class="inline-code">raw/</code> — adapters and flags live in the prompt.</li>
-                  <li><code class="inline-code">/llm-wiki:build-og</code> emits the static reader into <code class="inline-code">wiki/.og/</code> — same pipeline as <code class="inline-code">llm-wiki build-site</code> or <code class="inline-code">llm-wiki build-og</code> (alias).</li>
-                </ul>
+              <div>
+                <dt><code>llm-wiki teardown</code></dt>
+                <dd>Remove generated artifacts (or --purge vault)</dd>
               </div>
-              <div class="command-group">
-                <h4>Keep it healthy</h4>
-                <ul>
-                  <li><code class="inline-code">/llm-wiki:configure</code> or <code class="inline-code">/llm-wiki:status</code> for config and health checks.</li>
-                  <li><code class="inline-code">/llm-wiki:raw-prepare</code> and <code class="inline-code">/llm-wiki:lint</code> for raw cleanup and wiki quality.</li>
-                  <li>Skills like <strong>wiki-ingest</strong> and <strong>wiki-query</strong> align with the slash flows — use CLI only when you need non-interactive scripts.</li>
-                </ul>
+              <div>
+                <dt><code>llm-wiki build-site</code></dt>
+                <dd>Emit wiki-data.json + static viewer</dd>
               </div>
-            </div>
+              <div>
+                <dt><code>llm-wiki build-og</code></dt>
+                <dd>Alias for build-site</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki validate</code></dt>
+                <dd>Check vault layout</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki lint</code></dt>
+                <dd>Deterministic wiki health (orphans, links, schema, stale)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki diff</code></dt>
+                <dd>Knowledge diff: wiki/.kg changes since a git ref</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki compile</code></dt>
+                <dd>Run knowledge CI gates (validate+lint+KG conflicts+optional site)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki knowledge-test</code></dt>
+                <dd>Run knowledge regression tests (wiki claim contains/absent)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki doctor</code></dt>
+                <dd>Diagnose vault health; --fix applies safe repairs only</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki search</code></dt>
+                <dd>Search vault content</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki ingest</code></dt>
+                <dd>Ingest via adapter</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki deps</code></dt>
+                <dd>Check optional pip deps (e.g. PDF ingest)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki integrations</code></dt>
+                <dd>integrations status|validate|wizard|set-key</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki git</code></dt>
+                <dd>Vault-scoped git</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki research-loop</code></dt>
+                <dd>Run research tasks file (JSON default; YAML needs PyYAML; research_loop.enabled)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki graph</code></dt>
+                <dd>Generate D3 wiki link graph into .tmp/llm-wiki-graph (serve with http.server)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki graph-knowledge</code></dt>
+                <dd>Alias for graph --mode knowledge (cluster pages that link into the same component)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki wake-up</code></dt>
+                <dd>Print L0+L1 context blob</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki list-topics</code></dt>
+                <dd>Show tag index with wiki coverage</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki security</code></dt>
+                <dd>Security scan</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki raw</code></dt>
+                <dd>Validate markdown under raw/ (deterministic) + append preparation audit log</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki check</code></dt>
+                <dd>Fast vault/plugin sanity checks (config, optional compileall); hints for smoke-test</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki sync-agent-docs</code></dt>
+                <dd>Regenerate AGENTS.md, CLAUDE.md, rules from docs/AGENTS.shared.md (plugin repo)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki smoke-test</code></dt>
+                <dd>Run full pytest suite (contracts, CLI help, vault flow, E2E, hooks, MCP stdio, golden replay, adapters) from plugin root</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki test-report</code></dt>
+                <dd>Run executable CLI/doc checks and print a PASS/FAIL table (skills: frontmatter only; no LLM)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki mcp</code></dt>
+                <dd>Start the MCP server (stdio JSON-RPC by default, or HTTP with --transport sse)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki kg</code></dt>
+                <dd>Knowledge graph: add/query/invalidate/timeline/stats/rebuild/conflicts</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki metrics</code></dt>
+                <dd>Operational metrics: record/query/stats/clear/report/summary (.metrics.jsonl)</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki benchmark</code></dt>
+                <dd>Retrieval benchmarks (LME / LoCoMo / ConvoMem) and recorded metrics</dd>
+              </div>
+              <div>
+                <dt><code>llm-wiki memory</code></dt>
+                <dd>Session memory files under raw/memory/</dd>
+              </div>
+            </dl>
+          </details>
+        </article>
+      </div>
+    </section>
 
-            <div class="support-note-list">
-              <p><strong>Also works with:</strong> <code class="inline-code">bin/llm-wiki</code> or <code class="inline-code">python3 scripts/llm_wiki.py</code> for CI and power users; Cursor and Codex via <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/AGENTS.md">AGENTS.md</a>; manual clone for plugin development; Obsidian as an optional reader for <code class="inline-code">llm-wiki/wiki/</code>.</p>
-            </div>
-            <p class="detail-note">
-              Commands, workflows, and ethos live in
-              <a href="https://github.com/SkinnnyJay/wiki-llm#readme">README</a>,
-              <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/WORKFLOWS.md">WORKFLOWS.md</a>,
-              <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/ETHOS.md">ETHOS.md</a>, and the repo skills.
-            </p>
-          </article>
+    <section class="detail-section" id="example" aria-labelledby="example-title">
+      <div class="wrap wrap-content">
+        <span class="section-label">Example</span>
+        <h2 id="example-title">Capture a note and find it</h2>
+        <article class="detail-card">
+          <pre data-code="bash"><code>printf '# Auth notes\n\nThe API uses OAuth 2.0 with PKCE.\n' &gt; notes.md
+./bin/llm-wiki ingest file ./notes.md --out notes/auth-notes.md
+./bin/llm-wiki search OAuth</code></pre>
+          <p><code class="inline-code">search</code> returns JSON that includes <code class="inline-code">raw/notes/auth-notes.md</code>. To turn the note into wiki pages, run <code class="inline-code">/llm-wiki:ingest</code> in Claude Code.</p>
+        </article>
+      </div>
+    </section>
 
-          <article class="detail-card" id="memory-retrieval" aria-labelledby="memory-retrieval-title">
-            <div class="detail-heading">
-              <span class="detail-kicker">05</span>
-              <h3 id="memory-retrieval-title">Memory &amp; retrieval</h3>
-            </div>
-            <p class="memory-hub-cta">
-              <a class="button button-primary" href="memory/index.html#metrics-dashboard">Open memory hub — charts &amp; doc links</a>
-            </p>
-            <p>
-              Three ideas share the word <em>memory</em> here: <strong>session memory</strong> (per-chat notes under <code class="inline-code">raw/memory/</code> when enabled), <strong>search backends</strong> for MCP and the wiki (lexical, semantic, or hybrid with reciprocal-rank fusion), and <strong>benchmark docs</strong> for long-context retrieval evaluation (LME, LoCoMo, ConvoMem)—separate from vault content.
-            </p>
-            <pre data-code="claude"><code># In chat — session notes &amp; MCP search context
-/llm-wiki:memory
-/llm-wiki:mcp
-
-# Retrieval benchmarks (plugin repo)
-/llm-wiki:benchmark</code></pre>
-            <pre data-code="bash"><code># After memory.enabled — CLI one-liners
-llm-wiki memory save --current --summary "Pinned fact for this chat"
-llm-wiki memory list
-
-# Same benchmarks from the terminal (plugin repo)
-llm-wiki benchmark suites</code></pre>
-            <ul>
-              <li><strong>Session memory:</strong> opt-in via <code class="inline-code">memory.enabled</code>; start from <code class="inline-code">/llm-wiki:memory</code> — CLI <code class="inline-code">memory {save|log|list|show|recall|prune}</code> matches the same feature; hooks can write <code class="inline-code">.current-session</code> for <code class="inline-code">--current</code>.</li>
-              <li><strong>MCP search:</strong> <code class="inline-code">mcp.search_backend</code> — <code class="inline-code">fts5</code> (BM25), <code class="inline-code">grep</code>, <code class="inline-code">chromadb</code> (embeddings), or <code class="inline-code">hybrid</code> (FTS5 + Chroma + RRF; <code class="inline-code">mcp.hybrid_rrf_k</code> defaults to 60).</li>
-              <li><strong>Benchmarks:</strong> CLI and methodology in <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/benchmarks/README.md">benchmarks/README.md</a>; charts and links on the <a href="memory/index.html#metrics-dashboard">Memory docs hub</a> (this site).</li>
-            </ul>
-            <p class="detail-note">“Memory” in <code class="inline-code">docs/memory/benchmarks/</code> means long-context retrieval evaluation, not the session-memory feature under <code class="inline-code">raw/memory/</code>.</p>
-          </article>
-        </div>
-
-        <section class="commands-section" id="commands" aria-labelledby="commands-title">
-          <span class="section-label">CLI</span>
-          <h2 id="commands-title">Terminal &amp; automation (CLI)</h2>
-          <p class="section-intro">
-            Slash commands above are the friendly path. When you need scripts, CI, or exact flags, run <code class="inline-code">bin/llm-wiki</code> or <code class="inline-code">python3 scripts/llm_wiki.py</code> from the repo root or vault. Use <code class="inline-code">--help</code> on any subcommand.
-          </p>
-
-          <div class="commands-stack">
-            <div class="commands-group">
-              <h3 class="commands-group-title">Vault &amp; config</h3>
-              <dl class="commands-dl">
-                <div>
-                  <dt><code>llm-wiki configure</code> · <code>-i</code> interactive</dt>
-                  <dd>Write or edit <code class="inline-code">config.json</code> (paths, viewer, integrations, persona).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki setup --root .</code></dt>
-                  <dd>Scaffold <code class="inline-code">llm-wiki/</code> from templates (raw, wiki, schema, CLAUDE.md).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki teardown</code></dt>
-                  <dd>Remove generated artifacts; optional <code class="inline-code">--purge</code> to remove the vault tree.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki validate</code> · <code>--wikilinks</code></dt>
-                  <dd>Check vault layout; optionally fail if <code class="inline-code">[[wikilinks]]</code> point to missing pages.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki check</code> · <code>--plugin-repo</code></dt>
-                  <dd>Fast sanity checks (config, optional compileall); plugin repo: agent docs + scripts.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki doctor</code></dt>
-                  <dd>Diagnose an existing vault — config, paths, integrations — and suggest fixes.</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div class="commands-group">
-              <h3 class="commands-group-title">Knowledge compiler</h3>
-              <dl class="commands-dl">
-                <div>
-                  <dt><code>llm-wiki lint</code></dt>
-                  <dd>Wiki health report — orphans, broken wikilinks, contradictions (<code class="inline-code">/llm-wiki:lint</code>).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki diff</code></dt>
-                  <dd>Show what changed in <code class="inline-code">wiki/</code> and the knowledge graph since a git ref (<code class="inline-code">--since</code>, default <code class="inline-code">HEAD~1</code>).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki compile</code> · <code>--raw &lt;path&gt;</code></dt>
-                  <dd>Run the knowledge CI gates after a wiki merge; <code class="inline-code">--raw</code> scopes it to one source.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki knowledge-test</code></dt>
-                  <dd>Question/answer checks over the wiki (claims are cited and still hold).</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div class="commands-group">
-              <h3 class="commands-group-title">Ingest &amp; integrations</h3>
-              <dl class="commands-dl">
-                <div>
-                  <dt><code>llm-wiki ingest …</code></dt>
-                  <dd>Bring sources into <code class="inline-code">raw/</code> via adapters (file, url, HN, etc.); see <code class="inline-code">ingest --list</code>.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki deps check</code></dt>
-                  <dd>Verify optional Python deps (e.g. PDF ingest helpers).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki integrations</code> (status · validate · wizard · set-key)</dt>
-                  <dd>See which adapters are ready, validate config, interactive setup, or store API keys for tools like Firecrawl.</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div class="commands-group">
-              <h3 class="commands-group-title">Build, graphs &amp; context</h3>
-              <dl class="commands-dl">
-                <div>
-                  <dt><code>llm-wiki build-site</code></dt>
-                  <dd>Canonical subcommand: write <code class="inline-code">wiki-data.json</code> and the static viewer into <code class="inline-code">wiki/.og/</code>. Respects <code class="inline-code">viewer.enabled</code>.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki build-og</code></dt>
-                  <dd>Alias for <code class="inline-code">build-site</code> — identical behavior and flags (<code class="inline-code">--serve</code>, <code class="inline-code">--serve-background</code>, <code class="inline-code">--stop-serving</code>, <code class="inline-code">--if-stale</code>, <code class="inline-code">--port</code>). The name matches the <code class="inline-code">.og</code> folder and <code class="inline-code">/llm-wiki:build-og</code>.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki graph</code> · <code>--mode links|knowledge</code></dt>
-                  <dd>Generate a D3 graph in <code class="inline-code">.tmp/llm-wiki-graph/</code> (link view or cluster view).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki graph-knowledge</code></dt>
-                  <dd>Shortcut for <code class="inline-code">graph --mode knowledge</code> (connected-component clusters).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki kg</code> (add · query · invalidate · timeline · stats · rebuild · conflicts)</dt>
-                  <dd>Knowledge-graph triples in <code class="inline-code">llm-wiki/.kg.json</code> (or SQLite via <code class="inline-code">knowledge_graph.backend</code>).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki list-topics</code></dt>
-                  <dd>Show tag index with wiki coverage.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki wake-up</code> · <code>--update-claude</code></dt>
-                  <dd>Print L0+L1 context blob; optionally refresh memory stack in vault CLAUDE.md.</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div class="commands-group">
-              <h3 class="commands-group-title">Raw layer</h3>
-              <dl class="commands-dl">
-                <div>
-                  <dt><code>llm-wiki raw validate &lt;path&gt;</code> · <code>--autofix</code></dt>
-                  <dd>Deterministic checks on a file under <code class="inline-code">raw/</code>; safe autofixes optional.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki raw record &lt;path&gt;</code></dt>
-                  <dd>Append one JSON line to the preparation audit log after a cleanup step.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki raw finish &lt;path&gt;</code></dt>
-                  <dd>Validate, log, and optional <code class="inline-code">[prepare]</code> git commit when git is enabled.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki raw rebuild-index</code></dt>
-                  <dd>Rebuild hashes/tags indexes from <code class="inline-code">raw/</code> frontmatter.</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div class="commands-group">
-              <h3 class="commands-group-title">Ops &amp; automation</h3>
-              <dl class="commands-dl">
-                <div>
-                  <dt><code>llm-wiki git</code> (init · status · log · diff · snapshot · query · lifecycle)</dt>
-                  <dd>Vault-scoped git helpers for snapshots, history, and lifecycle views.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki research-loop</code></dt>
-                  <dd>Run batch research tasks from <code class="inline-code">research-tasks.json</code> (or YAML with PyYAML).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki security scan &lt;file&gt;</code></dt>
-                  <dd>Heuristic security scan on one file (e.g. prompt-injection patterns).</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div class="commands-group">
-              <h3 class="commands-group-title">Memory, search &amp; benchmarks</h3>
-              <dl class="commands-dl">
-                <div>
-                  <dt><code>llm-wiki memory</code> (save · log · list · show · recall · prune)</dt>
-                  <dd>Per-chat session notes under <code class="inline-code">raw/memory/</code> when <code class="inline-code">memory.enabled</code>; <code class="inline-code">--current</code> uses <code class="inline-code">.current-session</code>.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki search &lt;query&gt;</code></dt>
-                  <dd>Search the vault from the terminal using the configured <code class="inline-code">mcp.search_backend</code>.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki mcp</code> · <code>--transport sse</code> · <code>mcp install</code></dt>
-                  <dd>stdio JSON-RPC server (default) or HTTP SSE; vault tools including search (see <code class="inline-code">mcp.search_backend</code>).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki metrics</code> (record · query · stats · clear · report · summary)</dt>
-                  <dd>Local retrieval/usage metrics behind the benchmark reports and the memory hub charts.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki benchmark</code> (run · suites · report · history · compare · analyze)</dt>
-                  <dd>Retrieval benchmarks (LME / LoCoMo / ConvoMem); see <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/benchmarks/README.md">benchmarks/README.md</a> and <a href="memory/index.html#metrics-dashboard">Memory docs hub</a>.</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div class="commands-group">
-              <h3 class="commands-group-title">Plugin repo &amp; CI</h3>
-              <dl class="commands-dl">
-                <div>
-                  <dt><code>llm-wiki sync-agent-docs</code> · <code>--check</code></dt>
-                  <dd>Regenerate AGENTS.md / rules from <code class="inline-code">docs/AGENTS.shared.md</code>; <code class="inline-code">--check</code> fails if drift.</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki smoke-test</code></dt>
-                  <dd>Run the pytest suite from the plugin root (contracts, CLI, vault flow).</dd>
-                </div>
-                <div>
-                  <dt><code>llm-wiki test-report</code></dt>
-                  <dd>Executable CLI/doc checks; optional <code class="inline-code">--json</code> for machine-readable output.</dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-        </section>
-
+    <section class="detail-section" id="links" aria-labelledby="links-title">
+      <div class="wrap wrap-content">
+        <span class="section-label">Links</span>
+        <h2 id="links-title">Read more</h2>
+        <article class="detail-card">
+          <ul>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/docs/QUICKSTART.md">Quickstart</a></li>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/docs/INSTALL.md">Install options</a></li>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/docs/ARCHITECTURE.md">Architecture</a></li>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/docs/CONFIGURATION.md">Configuration</a></li>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/benchmarks/README.md">Benchmarks</a></li>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/CONTRIBUTING.md">Contributing</a></li>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/SECURITY.md">Security</a></li>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/docs/INSPIRATION.md">Background and credits</a></li>
+            <li><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/LICENSE">MIT license</a></li>
+          </ul>
+        </article>
       </div>
     </section>
   </main>
@@ -852,16 +388,6 @@ llm-wiki benchmark suites</code></pre>
         <a href="https://github.com/SkinnnyJay/wiki-llm">GitHub</a>
         <span aria-hidden="true">·</span>
         MIT License
-        <span aria-hidden="true">·</span>
-        Pattern credit:
-        <a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">Karpathy · LLM Wiki gist</a>
-        <span aria-hidden="true">·</span>
-        <a href="https://x.com/karpathy/status/2039805659525644595">Karpathy on X</a>
-        <span aria-hidden="true">·</span>
-        <a href="https://github.com/milla-jovovich/mempalace">MemPalace</a>
-        <span aria-hidden="true">·</span>
-        <a href="https://github.com/milla-jovovich/mempalace/issues/27">MemPalace issue #27</a>
-        (<a href="https://x.com/bensig/status/2041229266432733356">more context</a>)
       </p>
     </div>
   </footer>
@@ -972,11 +498,11 @@ llm-wiki benchmark suites</code></pre>
       return null;
     }
 
-    function wrapBlock(el, isCode) {
+    function wrapBlock(el) {
       if (el.closest('.code-copy-wrap')) return;
       var label = getCodeLabel(el);
       var wrap = document.createElement('div');
-      wrap.className = 'code-copy-wrap' + (isCode ? ' code-copy-wrap--code' : '');
+      wrap.className = 'code-copy-wrap';
       if (label === 'claude' || label === 'bash') {
         wrap.classList.add('code-copy-wrap--labeled');
       }
@@ -1006,10 +532,7 @@ llm-wiki benchmark suites</code></pre>
     }
 
     document.querySelectorAll('main pre').forEach(function (pre) {
-      wrapBlock(pre, false);
-    });
-    document.querySelectorAll('main .command-example-step code').forEach(function (code) {
-      wrapBlock(code, true);
+      wrapBlock(pre);
     });
   })();
   </script>

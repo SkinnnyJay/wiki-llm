@@ -40,7 +40,7 @@ def get_peer_adapter(peer_id: str, *, cfg: dict[str, Any]) -> PeerAdapter:
             return ExternalCmdPeerAdapter("mempalace", env_var="MEMPALACE_BENCH_CMD")
         return UnavailablePeerAdapter(
             "mempalace",
-            "set MEMPALACE_BENCH_CMD to a JSON stdin/stdout script or use editorial rubric only",
+            "set MEMPALACE_BENCH_CMD to a JSON stdin/stdout script",
         )
 
     if pid in ("claude-mem", "claude_mem"):
@@ -48,7 +48,7 @@ def get_peer_adapter(peer_id: str, *, cfg: dict[str, Any]) -> PeerAdapter:
             return ExternalCmdPeerAdapter("claude-mem", env_var="CLAUDE_MEM_BENCH_CMD")
         return UnavailablePeerAdapter(
             "claude-mem",
-            "set CLAUDE_MEM_BENCH_CMD to run headless retrieval, or use editorial rubric only",
+            "set CLAUDE_MEM_BENCH_CMD to run headless retrieval",
         )
 
     if pid == "supermemory":

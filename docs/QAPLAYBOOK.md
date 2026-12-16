@@ -1,16 +1,3 @@
-<p align="center">
-  <img src="assets/readme-banner.png" alt="llm-wiki" width="100%" />
-</p>
-
-<p align="center">
-  <a href="https://github.com/SkinnnyJay/wiki-llm" title="Repository on GitHub"><img src="https://img.shields.io/badge/GitHub-repo-181717?logo=github&logoColor=white" alt="GitHub repo"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm#install-claude-code" title="Install the plugin in Claude Code"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D4A574?logo=anthropic&logoColor=white" alt="Claude Code plugin"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/AGENTS.md" title="AGENTS.md for Cursor and Codex"><img src="https://img.shields.io/badge/Cursor-rules%20%2B%20plugin-000000?logo=cursor&logoColor=white" alt="Cursor rules"/></a>
-</p>
-
-
 # QA Playbook — wiki-llm
 
 > **Maintainer QA only — not user onboarding.** Use [`QUICKSTART.md`](./QUICKSTART.md) for first-time setup and [`WORKFLOWS.md`](../WORKFLOWS.md) for normal vault use.
@@ -554,7 +541,7 @@ export LLM_WIKI_VAULT="$VAULT"
 # Replace the final quoted string with your real task (the line below matches tier-7 wiki-query).
 claude -p --setting-sources project --no-session-persistence --dangerously-skip-permissions \
   --output-format text --plugin-dir "$REPO_ROOT" --add-dir "$VAULT" -- \
-  'You are in the llm-wiki vault. Answer in 2 sentences: what do we know about authentication or OAuth? You must cite at least one path under wiki/ (e.g. wiki/auth.md).'
+  'You are in the llm-wiki vault. Answer in 2 sentences: what pages does the wiki index list? You must cite at least one path under wiki/ (e.g. wiki/index.md).'
 ```
 
 **Cleanup**

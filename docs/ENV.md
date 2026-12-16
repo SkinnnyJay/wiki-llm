@@ -1,16 +1,3 @@
-<p align="center">
-  <img src="assets/readme-banner.png" alt="llm-wiki" width="100%" />
-</p>
-
-<p align="center">
-  <a href="https://github.com/SkinnnyJay/wiki-llm" title="Repository on GitHub"><img src="https://img.shields.io/badge/GitHub-repo-181717?logo=github&logoColor=white" alt="GitHub repo"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm#install-claude-code" title="Install the plugin in Claude Code"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D4A574?logo=anthropic&logoColor=white" alt="Claude Code plugin"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/AGENTS.md" title="AGENTS.md for Cursor and Codex"><img src="https://img.shields.io/badge/Cursor-rules%20%2B%20plugin-000000?logo=cursor&logoColor=white" alt="Cursor rules"/></a>
-</p>
-
-
 # Environment variables
 
 **Copy [`../.env.example`](../.env.example)** to **`.env`** and/or **`.env.local`** in the **plugin repo root** (both are gitignored). The CLI loads **`.env`** then **`.env.local`** on startup (later file wins per key); values already set in your shell are **not** overwritten unless the key is empty — see [`scripts/lib/env_loader.py`](../scripts/lib/env_loader.py).
@@ -119,7 +106,6 @@ Network-heavy or niche keys are documented on each skill. Examples (not an exhau
 
 | Variable | Skill / area |
 |----------|----------------|
-| **`ANNAS_ARCHIVE_KEY`** | wiki-extract-annas |
 | **`CRUNCHBASE_API_KEY`** | wiki-extract-crunchbase |
 | **`GITHUB_TOKEN`** | wiki-extract-github |
 | **`PODCAST_INDEX_KEY`**, **`PODCAST_INDEX_SECRET`** | wiki-extract-podcast |
@@ -141,7 +127,7 @@ Session files live under **`raw/memory/`** (see **`memory.dir`** in `llm-wiki/co
 | **`LLM_WIKI_MESSAGE_PREVIEW`** | Fallback text for **`llm-wiki memory log`** when neither **`--message-preview`** nor **`--message-preview-file`** is given. Read at `scripts/cli/ops_commands.py`. Hooks use it to pass the current turn's text without putting it on the command line. |
 | **`memory.max_sessions`** | When set to a **positive** integer, **`memory save`** and **`memory log`** automatically delete the **oldest** session files (by modification time) so the count stays at or below the cap. **`0`** means unlimited (no automatic deletion). |
 
-**Naming note:** Retrieval benchmark docs under **`docs/memory/benchmarks/`** are about **evaluation methodology** (LME, LoCoMo, etc.), not this session-memory feature — see that folder’s README.
+**Naming note:** Retrieval benchmark docs under **`docs/memory/benchmarks/`** are about **evaluation methodology** (LME, LoCoMo, etc.), not this session-memory feature.
 
 ---
 

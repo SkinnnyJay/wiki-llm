@@ -1,16 +1,3 @@
-<p align="center">
-  <img src="docs/assets/readme-banner.png" alt="llm-wiki" width="100%" />
-</p>
-
-<p align="center">
-  <a href="https://github.com/SkinnnyJay/wiki-llm" title="Repository on GitHub"><img src="https://img.shields.io/badge/GitHub-repo-181717?logo=github&logoColor=white" alt="GitHub repo"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm#install-claude-code" title="Install the plugin in Claude Code"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D4A574?logo=anthropic&logoColor=white" alt="Claude Code plugin"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/AGENTS.md" title="AGENTS.md for Cursor and Codex"><img src="https://img.shields.io/badge/Cursor-rules%20%2B%20plugin-000000?logo=cursor&logoColor=white" alt="Cursor rules"/></a>
-</p>
-
-
 # Changelog
 
 All notable changes to the llm-wiki plugin are documented in this file.
@@ -21,7 +8,7 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
-- **Positioning** — Knowledge **compiler** framing: sources in → trusted agent-ready wiki out; demote session memory / web as optional; five-minute path ends at **search**.
+- Docs describe llm-wiki as a knowledge compiler (sources in, cited wiki out); session memory and web UI are optional, and the quickstart ends at **search**.
 
 ### Security
 - **MCP local ingest gate** — block all local-path adapters (`file`, `pdf`, `pdf-*`, `convo`) when `allow_local_file_ingest` is false (hyphenated IDs + convo).
@@ -36,12 +23,12 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **CLI** — `--json` emit helpers; ASCII OK/FAIL; Windows launcher improvements.
 - **Knowledge compiler CLI** — `lint`, `diff`, `compile`, `knowledge-test`; `validate --schema`; `kg conflicts`; wiki page provenance schema (`sources`, `confidence`, `stale_after`, …).
 - **MCP** — `wiki_search` defaults to `scope=wiki` (compiled knowledge first).
-- **Phase 4 compiler** — entity `knowledge_graph.aliases` on add/query/rebuild; light `allowed_predicates` ontology; claim IR → `outputs/claims.json`; surgical `compile --raw <path>`.
+- **Compiler** — entity `knowledge_graph.aliases` on add/query/rebuild; light `allowed_predicates` ontology; claim IR → `outputs/claims.json`; surgical `compile --raw <path>`.
 - **MCP knowledge CI** — `wiki_lint`, `wiki_compile`, `wiki_knowledge_test`; pytest job **Compile smoke** on a temp vault.
 - **Compiler harden** — empty `--raw` scope no longer full-vaults; harden `normalize_raw_rel`; `mcp.compile_enabled` gate; doctor lint/claims/KG checks; `compile --stubs` → `outputs/stubs/` only; atomic lint/claims writes.
 
 ### Fixed
-- Packaging honesty for `setup` when templates are absent from a wheel install.
+- `setup` reports clearly when templates are absent from a wheel install.
 - KG conflict CI ignores multi-valued structural predicates (`mentions`, `links_to`, …).
 
 ## [0.3.0] — 2026-07-28
@@ -110,7 +97,7 @@ Productionization release: application security, doctor/onboard DX, installable 
 ### Fixed
 - Skill descriptions trimmed to ≤250 characters to prevent truncation in Claude's skill listing
 - Added `disable-model-invocation: true` to side-effect skills (extract-*, setup, pipeline, retro, upgrade, research-loop)
-- Added `user-invocable: false` to internal sub-skills (research-academic/deep/feeds/news/social/web, raw-prepare, learn, extract-paywall)
+- Added `user-invocable: false` to internal sub-skills (research-academic/deep/feeds/news/social/web, raw-prepare, learn)
 
 ## [0.1.13] — 2026-04-05
 

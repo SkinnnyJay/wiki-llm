@@ -12,7 +12,6 @@ Is it one or more URLs?
   └─ Are they arXiv / DOI / Semantic Scholar?   → wiki-research-academic
   └─ Are they Twitter/X, HN, or Reddit URLs?    → wiki-research-social
   └─ Are they RSS/Atom feed URLs or OPML?        → wiki-research-feeds
-  └─ Fetch returned 403 / paywall / subscription?→ wiki-extract-paywall
   └─ Otherwise (general web pages)               → wiki-research-web
 
 Is it a local file path?
@@ -23,8 +22,6 @@ Is it a plain question or topic?
   └─ Contains "paper", "study", "research", "arXiv"?  → wiki-research-academic
   └─ Contains "tweet", "thread", "HN post"?           → wiki-research-social
   └─ Contains "video", "watch", "YouTube", "lecture"? → wiki-extract-youtube
-  └─ Contains "book", "ebook", "find this paper", "Anna's Archive"? → wiki-extract-annas
-  └─ Contains "paywall", "bypass", "can't access"?    → wiki-extract-paywall
   └─ Narrow enough to answer with 1–3 sources?        → wiki-research-web
   └─ Broad, multi-angle, or "deep research"?          → wiki-research-deep
 ```
@@ -42,9 +39,7 @@ Is it a plain question or topic?
 | **news** | "what's new", "latest", "current events", "today in", "this week", Perplexity query | wiki-research-news | `raw/news/<YYYY-MM-DD>/<topic>.md` |
 | **deep** | "deep research", "comprehensive overview", "multi-source", broad open-ended topics, needs synthesis across 3+ sources | wiki-research-deep | `outputs/research-<topic>.md` → promote to `wiki/` |
 | **video** | `youtube.com/watch`, `youtu.be`; "YouTube link"; "this lecture"; "watch this talk" | wiki-extract-youtube | `raw/videos/<channel>/<slug>.md` |
-| **paywall** | Fetch returned 403 / empty body / "subscribe to read"; "paywall", "bypass"; Medium URL | wiki-extract-paywall | same path as triggering web fetch |
 | **ebook** | Local `.epub`, `.pdf`, `.mobi`, `.azw3`, `.djvu` path; "extract this PDF"; "convert this ebook" | wiki-extract-ebook | `raw/books/<title-slug>/` |
-| **book search** | "find the book", "download this paper", "Anna's Archive", "can't find this paper"; author + title with no URL | wiki-extract-annas | `raw/books/<title-slug>/` |
 
 ---
 
@@ -69,6 +64,4 @@ Do not run more than three sub-skills in a single session without checking in wi
 - **wiki-research-news** — Perplexity primary, Brave Search fallback, NewsAPI/Firecrawl last resort; adds `published_date` frontmatter.
 - **wiki-research-deep** — runs 2–3 sub-skills in sequence; intermediate draft in `outputs/`; review gate before `wiki/` merge.
 - **wiki-extract-youtube** — yt-dlp transcript/caption extraction; falls back to Whisper audio transcription; no video download by default.
-- **wiki-extract-paywall** — Freedium (Medium), archive.ph, Wayback Machine, RemovePaywall, 12ft.io, Googlebot spoof; in priority order.
 - **wiki-extract-ebook** — ebooklib (EPUB), PyMuPDF/marker (PDF), Calibre (MOBI/AZW3), ddjvu (DJVU); chunks large texts by chapter.
-- **wiki-extract-annas** — Anna's Archive search + fast download API; prefers EPUB > PDF > MOBI; passes to wiki-extract-ebook.

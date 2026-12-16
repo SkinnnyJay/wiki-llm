@@ -40,7 +40,7 @@ def run_lme_peers(
     strict_peers: bool = False,
 ) -> dict[str, Any]:
     """
-    Run LME against each peer id. Skipped peers still emit dimensions (editorial/proxy).
+    Run LME against each peer id. Skipped peers still emit dimensions (proxy).
 
     Returns ``{"suite": "lme_peers", "peers": { peer_id: {...} }}``.
     """
@@ -68,7 +68,6 @@ def run_lme_peers(
                 cap,
                 heavy_deps=cap.heavy_deps,
                 roundtrip_ok=None,
-                recall_ran=False,
             )
             out["peers"][peer_id] = {
                 "skipped": True,
@@ -136,7 +135,6 @@ def run_lme_peers(
                         cap,
                         heavy_deps=cap.heavy_deps,
                         roundtrip_ok=roundtrip_last,
-                        recall_ran=False,
                     )
                 ),
                 "summary": None,
@@ -152,7 +150,6 @@ def run_lme_peers(
             cap,
             heavy_deps=heavy,
             roundtrip_ok=roundtrip_last,
-            recall_ran=True,
         )
 
         summary = {

@@ -64,9 +64,7 @@ Read `$ARGUMENTS` (or the user's message) and assign a **primary modality**:
 | "news", "latest", "current events", "what happened" | news | **wiki-research-news** |
 | Broad topic needing multiple passes / "deep research" | deep | **wiki-research-deep** |
 | YouTube URL (`youtube.com`, `youtu.be`) | video | **wiki-extract-youtube** |
-| "paywall", "can't access", 403 response, "bypass" | paywall | **wiki-extract-paywall** |
 | `.epub`, `.pdf`, `.mobi`, `.azw3`, local file path | ebook | **wiki-extract-ebook** |
-| "find the book", "download this paper", "Anna's Archive" | book search | **wiki-extract-annas** |
 
 When ambiguous, default to **wiki-research-web** for URLs and **wiki-research-deep** for open-ended topics.
 
@@ -130,9 +128,7 @@ Regardless of which sub-skill ran:
 - **wiki-research-deep** — multi-pass, multi-source synthesis
 - **wiki-research-loop** — batch tasks from `research-tasks.json`
 - **wiki-extract-youtube** — YouTube transcripts and captions
-- **wiki-extract-paywall** — bypass paywalled articles (Freedium, archive.ph, 12ft.io, etc.)
 - **wiki-extract-ebook** — extract text from EPUB, PDF, MOBI, AZW3
-- **wiki-extract-annas** — search and download from Anna's Archive
 - **wiki-ingest** — merge `raw/` into `wiki/`
 - **wiki-maintainer** — index, cross-links, consistency
 - **wiki-raw-prepare** — clean structurally broken markdown in `raw/`

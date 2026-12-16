@@ -17,7 +17,7 @@ function npxBinary(): string {
 }
 
 function acpxArgs(): string[] {
-  const bin = process.env.ACP_ACPX_PACKAGE ?? "acpx@latest";
+  const bin = process.env.ACP_ACPX_PACKAGE ?? "acpx@0.26.0";
   return [bin];
 }
 

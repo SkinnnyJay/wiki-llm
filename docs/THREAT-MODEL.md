@@ -8,7 +8,7 @@
 - **Local-first** wiki plugin: one operator, one machine (or trusted LAN with explicit HTTP MCP hardening).
 - **English-only** product copy and docs (explicit non-goal: i18n).
 - **Not** multi-tenant SaaS: no shared tenancy, no remote untrusted clients by default.
-- **Shipped UI:** static vault viewer. `apps/web` is optional / Phase 2.
+- **Shipped UI:** static vault viewer. `apps/web` is optional.
 
 ## Actors
 
@@ -53,7 +53,7 @@ flowchart LR
 7. Stdio and SSE MCP both bind `LLM_WIKI_VAULT` to the CLI-resolved vault before tool handlers run.
 8. Vault markdown is **untrusted input** when shown to agents (document; optional warn in status/doctor).
 
-## Out of scope (Phase 1)
+## Out of scope
 
 - Multi-user auth, RBAC, or cloud tenancy
 - Hardening CI into a scanner zoo (CodeQL / Dependabot / pip-audit as gates)

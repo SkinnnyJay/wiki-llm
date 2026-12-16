@@ -43,5 +43,5 @@ class YoutubeAdapter(Adapter):
         return emit_raw(
             vault,
             dest.relative_to(vault / "raw"),
-            RawEmission(body=md, source=str(ns.url), backend="youtube-transcript"),
+            RawEmission(body=md, source=ns.video_id_or_url, backend="youtube-transcript"),
         )

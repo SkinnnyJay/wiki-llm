@@ -1,5 +1,5 @@
 ---
-description: Configure optional ingest integrations — Firecrawl, Playwright (headless browser), Brave Search, Perplexity, Twitter, PDF adapters, Anna's Archive, and more. Shows status, walks through setup, validates keys.
+description: Configure optional ingest integrations — Firecrawl, Playwright (headless browser), Brave Search, Perplexity, Twitter, PDF adapters, and more. Shows status, walks through setup, validates keys.
 ---
 
 # Integrations wizard
@@ -26,7 +26,6 @@ Invoke the **wiki-setup** skill to walk through all integrations conversationall
 | **Perplexity** | AI research queries with source citations | https://www.perplexity.ai/settings/api |
 | **Twitter/X** | Full thread fetch and search (public tweets need no key) | Browser DevTools → Cookies → `auth_token` |
 | **Anthropic** | Claude Vision PDF extraction (~$0.02/page, best quality) | https://console.anthropic.com/settings/keys |
-| **Anna's Archive** | Download ebooks and papers for research | https://annas-archive.org/account |
 | **NewsAPI** | Current events headlines | https://newsapi.org/register |
 
 ## Manual configuration

@@ -225,7 +225,6 @@ If the repo is a monorepo with multiple packages:
 - **wiki-research-web** — for general web pages; GitHub README can also be fetched via Firecrawl but loses structure
 - **wiki-research-academic** — for papers referenced in a repo's README
 - **wiki-research-social** — for HN "Show HN" discussions or Twitter threads about a repo
-- **wiki-extract-paywall** — not needed for public repos; private repos require `GITHUB_TOKEN`
 - **wiki-raw-prepare** — clean and restructure the extracted markdown before wiki ingestion
 
 ## Smoke check

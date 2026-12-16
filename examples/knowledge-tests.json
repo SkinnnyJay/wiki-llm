@@ -2,12 +2,12 @@
   {
     "id": "index-exists",
     "path": "index.md",
-    "contains": ["Wiki index", "[[auth]]"]
+    "contains": ["Wiki index", "[[log]]"]
   },
   {
-    "id": "auth-page",
-    "path": "auth.md",
-    "contains": ["OAuth"],
+    "id": "log-page",
+    "path": "log.md",
+    "contains": ["Vault log"],
     "absent": ["THIS_SHOULD_NEVER_APPEAR_ZZZ"]
   }
 ]

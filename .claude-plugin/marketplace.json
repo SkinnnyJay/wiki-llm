@@ -1,16 +1,16 @@
 {
-  "name": "llm-wiki-local",
+  "name": "wiki-llm",
   "metadata": {
-    "description": "Local marketplace for developing wiki-llm: `claude --plugin-dir <this-repo>` for one-off sessions, or `/plugin marketplace add <this-repo>` then `/plugin install llm-wiki@llm-wiki-local` for a persistent install."
+    "description": "Marketplace for the llm-wiki plugin: `/plugin marketplace add <this-repo>` then `/plugin install llm-wiki@wiki-llm`."
   },
   "owner": {
-    "name": "local"
+    "name": "SkinnnyJay"
   },
   "plugins": [
     {
       "name": "llm-wiki",
       "source": "./",
-      "description": "LLM Wiki vault plugin (develop from repo root)"
+      "description": "Compile source documents into a cited, linked Markdown wiki that coding agents can search"
     }
   ]
 }

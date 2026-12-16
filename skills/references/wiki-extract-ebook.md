@@ -7,7 +7,6 @@ Converts local ebook files (EPUB, MOBI, PDF, AZW3, DJVU) to clean markdown and w
 - A downloaded paper/book needs to be extracted before wiki ingestion.
 - A PDF was fetched by an adapter but produced garbled output.
 
-For downloading ebooks first, see **wiki-extract-annas**.
 
 ---
 
@@ -210,8 +209,6 @@ Then return to **wiki-research** Step 3 (post-process) or the invoking skill.
 
 ## Related skills
 
-- **wiki-extract-annas** — search and download ebooks before extracting
-- **wiki-extract-paywall** — bypass paywalled PDF landing pages
 - **wiki-raw-prepare** — clean structurally broken markdown after extraction
 - **wiki-research-academic** — for academic PDFs fetched from arXiv/DOI
 

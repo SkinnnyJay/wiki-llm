@@ -6,9 +6,8 @@ Extracts newsletter issues from Substack, Beehiiv, Ghost, Buttondown, and simila
 - The user shares a newsletter issue URL or publication homepage.
 - A newsletter publication needs to be tracked in the vault.
 - "Get this Substack post", "archive this newsletter", "add this issue to the wiki".
-- Content is behind a subscriber paywall that `wiki-extract-paywall` doesn't handle well.
 
-This skill handles newsletter-specific patterns: archive pages, RSS feeds, subscriber paywalls, and email-forwarded HTML.
+This skill handles newsletter-specific patterns: archive pages, RSS feeds, and email-forwarded HTML. It fetches public content only; for subscriber-only posts, use the copy the user already receives.
 
 ---
 
@@ -16,7 +15,7 @@ This skill handles newsletter-specific patterns: archive pages, RSS feeds, subsc
 
 | URL pattern | Platform | Strategy |
 |-------------|----------|----------|
-| `<pub>.substack.com/p/<slug>` | Substack | Fetch directly; paid posts need Step 3 |
+| `<pub>.substack.com/p/<slug>` | Substack | Fetch directly; paid posts: see Step 3 |
 | `substack.com/@<user>/p/<slug>` | Substack | Same |
 | `<pub>.beehiiv.com/p/<slug>` | Beehiiv | Direct fetch via Firecrawl |
 | `<domain>.ghost.io/...` or self-hosted Ghost | Ghost | Direct fetch or Ghost Content API |
@@ -32,7 +31,7 @@ This skill handles newsletter-specific patterns: archive pages, RSS feeds, subsc
 llm-wiki integrations status
 ```
 
-Newsletter platforms are mostly server-rendered, so stdlib often works. Firecrawl is preferred for paywalled Substack and Beehiiv issues.
+Newsletter platforms are mostly server-rendered, so stdlib often works. Firecrawl is preferred for Substack and Beehiiv issues that need JavaScript rendering.
 
 ---
 
@@ -52,31 +51,7 @@ llm-wiki ingest url "$POST_URL" --out "${RAW_REL}/issue.md"
 
 ### Paid / subscriber-only post
 
-Substack paid posts load content only after client-side auth — no bypass service reliably works. Try in order:
-
-**Option A — archive.ph** (often has subscriber-shared snapshots):
-```bash
-llm-wiki ingest firecrawl "https://archive.ph/${POST_URL}" \
-  --out "${RAW_REL}/issue.md"
-```
-
-**Option B — Substack RSS feed** (free posts only, but worth checking):
-```bash
-PUB="<pub>"
-llm-wiki ingest url "https://${PUB}.substack.com/feed" \
-  --out "${RAW_REL}/feed.xml"
-# Parse feed for post content; paid posts appear as stubs with preview only
-```
-
-**Option C — Reader mode via 12ft.io** (soft paywalls only):
-```bash
-llm-wiki ingest firecrawl "https://12ft.io/${POST_URL}" \
-  --out "${RAW_REL}/issue.md"
-```
-
-**Option D — If user has subscriber access**: ask them to forward the email HTML (see Step 5).
-
-If all bypass methods return < 300 words of article text, note `paywall: hard` in frontmatter.
+Do not try to get around the paywall. If the user subscribes, ask them to forward or export the email HTML (see the email step below). Otherwise keep the public preview and note `paywall: subscriber` in frontmatter.
 
 ### Substack publication archive
 
@@ -221,8 +196,8 @@ source_type: newsletter
 platform: substack | beehiiv | ghost | buttondown | mailchimp | email
 pub_date: YYYY-MM-DD
 issue_number: <N>             # if known
-paywall: none | soft | hard
-bypass_method: direct | archive.ph | rss | 12ft | email_forward
+paywall: none | subscriber
+fetch_method: direct | rss | email_forward
 fetched_date: YYYY-MM-DD
 ---
 ```
@@ -233,8 +208,7 @@ fetched_date: YYYY-MM-DD
 
 | Symptom | Fix |
 |---------|-----|
-| Substack post returns preview only | Paid post; try archive.ph, then ask user to forward email |
-| `archive.ph` returns "Saving in progress" | Wait 60–120s; retry |
+| Substack post returns preview only | Paid post; ask the user to forward the email, or keep the preview |
 | Beehiiv post is empty | Check the correct subdomain; try `beehiiv.com/p/<slug>` vs `<pub>.beehiiv.com/p/<slug>` |
 | Ghost Content API returns 401 | Key is wrong or expired; regenerate at `<domain>/ghost/#/settings/integrations` |
 | Email HTML produces garbled text | Run through **wiki-raw-prepare** to clean markdown |
@@ -249,7 +223,6 @@ fetched_date: YYYY-MM-DD
 ## Related skills
 
 - **wiki-research-feeds** — for following newsletters as RSS feeds (headlines + excerpts only)
-- **wiki-extract-paywall** — for general paywall bypass; this skill handles newsletter-specific patterns first
 - **wiki-research-web** — for general web article fetch when the newsletter links to external articles
 - **wiki-raw-prepare** — clean and restructure newsletter markdown before wiki ingestion
 

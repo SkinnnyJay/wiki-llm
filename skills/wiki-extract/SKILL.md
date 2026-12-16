@@ -16,9 +16,7 @@ argument-hint: "<source type or URL>"
 | Intent or URL pattern | Skill | Full procedure |
 |----------------------|--------|----------------|
 | `youtube.com`, `youtu.be` | wiki-extract-youtube | [wiki-extract-youtube.md](../references/wiki-extract-youtube.md) |
-| 403 / paywall / Medium / bypass | wiki-extract-paywall | [wiki-extract-paywall.md](../references/wiki-extract-paywall.md) |
 | Local `.epub`, `.pdf`, `.mobi`, … | wiki-extract-ebook | [wiki-extract-ebook.md](../references/wiki-extract-ebook.md) |
-| Anna's Archive, book/paper search | wiki-extract-annas | [wiki-extract-annas.md](../references/wiki-extract-annas.md) |
 | Amazon, eBay, Etsy, Shopify, auctions | wiki-extract-ecommerce | [wiki-extract-ecommerce.md](../references/wiki-extract-ecommerce.md) |
 | `github.com/...` repo, issue, PR | wiki-extract-github | [wiki-extract-github.md](../references/wiki-extract-github.md) |
 | Substack, Beehiiv, Ghost, Buttondown | wiki-extract-newsletter | [wiki-extract-newsletter.md](../references/wiki-extract-newsletter.md) |

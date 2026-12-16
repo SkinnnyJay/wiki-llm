@@ -104,14 +104,7 @@ llm-wiki ingest firecrawl \
   --out "people/<person-slug>/crunchbase.md"
 ```
 
-If Crunchbase blocks the crawler (returns login page or < 200 words), try:
-
-```bash
-# archive.ph often has Crunchbase snapshots
-llm-wiki ingest firecrawl \
-  "https://archive.ph/https://www.crunchbase.com/organization/${ORG_SLUG}" \
-  --out "${RAW_REL}/profile.md"
-```
+If Crunchbase returns a login page or < 200 words, stop. Record that the profile is not publicly readable and use the company website or news coverage instead.
 
 ---
 
@@ -176,7 +169,7 @@ fetched_date: YYYY-MM-DD
 |---------|-----|
 | API returns 401 | `CRUNCHBASE_API_KEY` is invalid or expired; regenerate at crunchbase.com |
 | API returns 429 | Free tier limit (200/day) hit; wait 24h or switch to Firecrawl scrape |
-| Firecrawl returns login page | Crunchbase has blocked the crawler IP; try archive.ph snapshot |
+| Firecrawl returns login page | Crunchbase has blocked the crawler IP; use the company website or news coverage instead |
 | Funding total is `null` | Company has undisclosed funding; note `funding_total_usd: undisclosed` |
 | Profile shows "0 employees" | Crunchbase may not have employee data; supplement from LinkedIn |
 

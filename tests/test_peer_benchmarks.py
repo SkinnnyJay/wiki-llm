@@ -89,10 +89,10 @@ def test_merge_dimensions_has_sources() -> None:
         verbatim_ingest=True,
         license_hint="apache-2.0",
     )
-    ds = merge_dimension_scores("mem0", cap, heavy_deps=True, roundtrip_ok=None, recall_ran=True)
+    ds = merge_dimension_scores("mem0", cap, heavy_deps=True, roundtrip_ok=None)
     j = dimensions_to_jsonable(ds)
     assert j.get("integration") is not None
-    assert j["source"].get("integration") in ("proxy", "editorial")
+    assert j["source"].get("integration") == "proxy"
 
 
 def test_run_lme_peers_skips_supermemory(tmp_path: Path) -> None:

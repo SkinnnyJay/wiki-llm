@@ -34,7 +34,7 @@ class PeerCapabilities:
 
 @dataclass
 class DimensionScores:
-    """0–10 scores with provenance (plan: proxy | override | editorial | missing)."""
+    """0–10 scores with provenance (source: proxy | missing)."""
 
     data_integrity: float | None = None
     simplicity: float | None = None

@@ -14,7 +14,7 @@ For the complete first-run flow, follow the [five-minute quickstart](./QUICKSTAR
 
 ```text
 /plugin marketplace add https://github.com/SkinnnyJay/wiki-llm
-/plugin install llm-wiki@llm-wiki-local
+/plugin install llm-wiki@wiki-llm
 /reload-plugins
 ```
 

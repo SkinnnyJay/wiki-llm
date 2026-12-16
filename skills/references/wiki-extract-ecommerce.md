@@ -246,7 +246,6 @@ fetched_date: YYYY-MM-DD
 ## Related skills
 
 - **wiki-research-web** — for general product review articles or market analysis pages
-- **wiki-extract-paywall** — if a product review site (e.g. Consumer Reports) is paywalled
 - **wiki-research-news** — for news coverage of product launches or market trends
 - **wiki-raw-prepare** — clean and restructure scraped product data before wiki ingestion
 

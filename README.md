@@ -26,7 +26,7 @@ In Claude Code:
 
 ```text
 /plugin marketplace add https://github.com/SkinnnyJay/wiki-llm
-/plugin install llm-wiki@llm-wiki-local
+/plugin install llm-wiki@wiki-llm
 /reload-plugins
 /llm-wiki:setup
 ```

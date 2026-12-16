@@ -86,10 +86,7 @@ After each fetch:
    - eBay (`ebay.com/itm/` or sold search) → `wiki-extract-ecommerce`
    - Etsy (`etsy.com/listing/`) → `wiki-extract-ecommerce`
    - Shopify storefront or auction house lot → `wiki-extract-ecommerce`
-4. **If fetch returned 403, a subscription prompt, or a paywall message** — invoke **wiki-extract-paywall** immediately:
-   - Medium URLs → Freedium (Priority 1)
-   - All other paywalled URLs → archive.ph → Wayback → RemovePaywall → 12ft.io → Googlebot spoof
-   - See `skills/wiki-extract-paywall/SKILL.md` for the full priority sequence.
+4. **If fetch returned 403, a login or subscription prompt, or a paywall message** — stop. Do not try mirrors, cached copies, or other ways around it. Note the URL as unavailable, tell the user, and ask for a copy they have access to or use another source.
 5. Check frontmatter for `llm_wiki_security.prompt_injection: suspected` — if flagged, follow `skills/wiki-research/references/source-eval.md` before proceeding.
 
 **Signs of a paywall in fetched content:**
@@ -104,8 +101,6 @@ source_url: https://...
 fetched_date: YYYY-MM-DD
 adapter: brave | firecrawl | firecrawl_rest | stdlib_url
 source_type: web
-paywall: none | soft | hard   # fill in if bypass was attempted
-bypass_method: freedium | archive.ph | wayback | removepaywall | 12ft | googlebot  # if bypassed
 ```
 
 ---
@@ -133,15 +128,13 @@ Return to **wiki-research** Step 3 (post-process). Do not run `wiki-ingest` dire
 | Symptom | Fix |
 |---------|-----|
 | Empty body from stdlib | Page needs JS; configure Firecrawl |
-| Body < 200 words / subscription prompt | Paywall detected; invoke **wiki-extract-paywall** |
-| Medium article paywalled | Use Freedium: `https://freedium.cfd/<URL>` (see wiki-extract-paywall) |
+| Body < 200 words / subscription prompt | Login or paywall; record as unavailable and tell the user |
 | `firecrawl: command not found` | `npm install -g firecrawl-cli` then `firecrawl login --browser` |
 | `Missing FIRECRAWL_API_KEY` | `export FIRECRAWL_API_KEY=fc-...` or run `llm-wiki integrations wizard` |
-| 403 / paywalled page | Invoke **wiki-extract-paywall** for bypass sequence |
 | YouTube URL | Use **wiki-extract-youtube** instead — this skill does not handle video |
 | Amazon / eBay / Etsy / auction URL | Use **wiki-extract-ecommerce** — product pages need structured extraction |
 | GitHub repo URL | Use **wiki-extract-github** — handles README, releases, issues properly |
-| Substack / Beehiiv / Ghost URL | Use **wiki-extract-newsletter** — newsletter-specific bypass patterns |
+| Substack / Beehiiv / Ghost URL | Use **wiki-extract-newsletter** — newsletter-specific patterns |
 | Wikipedia article URL | Use **wiki-extract-wikipedia** — MediaWiki API gives cleaner output |
 | Crunchbase / LinkedIn URL | Use **wiki-extract-crunchbase** or **wiki-extract-linkedin** respectively |
 | Patent URL (Google Patents, Espacenet) | Use **wiki-extract-patents** — structured patent extraction |
@@ -155,9 +148,7 @@ Return to **wiki-research** Step 3 (post-process). Do not run `wiki-ingest` dire
 - **wiki-research** — orchestrator that invoked this skill
 - **wiki-research-academic** — for arXiv / DOI URLs
 - **wiki-research-social** — for Twitter/X / HN / Reddit URLs
-- **wiki-extract-paywall** — for 403s, paywalled articles, Medium content
 - **wiki-extract-youtube** — for YouTube video URLs
-- **wiki-extract-annas** — for books and papers not accessible via standard web fetch
 - **wiki-extract-ecommerce** — for Amazon, eBay, Etsy, Shopify, and auction house URLs
 - **wiki-extract-github** — for GitHub repo, issue, and PR URLs
 - **wiki-extract-newsletter** — for Substack, Beehiiv, Ghost newsletter issues

@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -168,6 +169,25 @@ def test_youtube_import_or_parse_exits(tmp_path: Path) -> None:
         _run_bad_args(YoutubeAdapter, ["dQw4w9WgXcQ"], tmp_path)
     else:
         _run_bad_args(YoutubeAdapter, ["--not-a-real-flag"], tmp_path)
+
+
+def test_youtube_records_the_requested_url_as_source(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ingest.adapters.youtube import YoutubeAdapter
+
+    api = SimpleNamespace(get_transcript=lambda vid: [{"text": f"transcript of {vid}"}])
+    monkeypatch.setitem(
+        sys.modules, "youtube_transcript_api", SimpleNamespace(YouTubeTranscriptApi=api)
+    )
+    (tmp_path / "raw").mkdir()
+    url = "https://youtu.be/dQw4w9WgXcQ"
+
+    result = YoutubeAdapter().run(tmp_path, {}, [url])
+
+    written = (tmp_path / "raw" / "youtube" / "dQw4w9WgXcQ.md").read_text(encoding="utf-8")
+    assert "transcript of dQw4w9WgXcQ" in written
+    assert f"source: {url}" in result.commit_body
 
 
 def test_perplexity_setup_warns_without_key(monkeypatch: pytest.MonkeyPatch) -> None:

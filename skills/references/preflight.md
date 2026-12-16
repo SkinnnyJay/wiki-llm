@@ -113,8 +113,6 @@ Each skill knows which integrations it needs. Use this table to build the `requi
 | wiki-research-academic | none (arXiv is public) |
 | wiki-research-feeds | none (feed CLI or stdlib) |
 | wiki-extract-youtube | none (`yt-dlp` is a CLI tool, not an API key integration) |
-| wiki-extract-paywall | none (bypass services are free/public) |
-| wiki-extract-annas | `annas_archive` (for fast download; search is free) |
 | wiki-extract-ebook | none (Python packages, not API keys) |
 
 ---

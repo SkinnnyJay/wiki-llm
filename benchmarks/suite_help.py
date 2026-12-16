@@ -27,7 +27,7 @@ python3 scripts/llm_wiki.py benchmark run convomem --data benchmarks/fixtures/co
 
 **Not implemented here:** Memory Palace’s **own** proprietary eval / quotes task.
 
-Full detail: **`benchmarks/README.md`**; optional tracked run notes: **`docs/memory/benchmarks/runs/README.md`**.
+Full detail: **`benchmarks/README.md`**.
 """
 
 

@@ -1,6 +1,6 @@
 /**
  * Loose typing for acpx NDJSON lines (`--format json`).
- * This is the RAW wire shape only: `ACP_ACPX_PACKAGE` defaults to `acpx@latest`,
+ * This is the RAW wire shape only: `ACP_ACPX_PACKAGE` defaults to `acpx@0.26.0`,
  * so fields are optional and `type` is not a reliable discriminant. Classify a
  * raw event into `AcpxEvent` before acting on it.
  * @see https://github.com/openclaw/acpx

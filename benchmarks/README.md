@@ -1,16 +1,3 @@
-<p align="center">
-  <img src="../docs/assets/readme-banner.png" alt="llm-wiki" width="100%" />
-</p>
-
-<p align="center">
-  <a href="https://github.com/SkinnnyJay/wiki-llm" title="Repository on GitHub"><img src="https://img.shields.io/badge/GitHub-repo-181717?logo=github&logoColor=white" alt="GitHub repo"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm#install-claude-code" title="Install the plugin in Claude Code"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D4A574?logo=anthropic&logoColor=white" alt="Claude Code plugin"/></a>
-  &nbsp;
-  <a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/AGENTS.md" title="AGENTS.md for Cursor and Codex"><img src="https://img.shields.io/badge/Cursor-rules%20%2B%20plugin-000000?logo=cursor&logoColor=white" alt="Cursor rules"/></a>
-</p>
-
-
 # wiki-llm benchmarks
 
 Measure retrieval quality (recall@K, NDCG@K) for vault search backends and optional text compressors.
@@ -18,7 +5,7 @@ Measure retrieval quality (recall@K, NDCG@K) for vault search backends and optio
 ## Metrics storage (where results go)
 
 - **Primary:** Benchmark keys (`benchmark.lme.recall_at_5`, etc.) are written to the vault **`storage.metrics_db`** file (default **`llm-wiki/.metrics.jsonl`**) when `benchmark.auto_record_metrics` is true — same append-only JSONL as optional operational metrics (`search.*`, `mcp.*`, …), distinguished by **`key`** prefix.
-- **Optional git-tracked mirror:** Set **`benchmark.append_repo_runs_jsonl`** to **`true`** in `config.json` to also append one line per run to **`docs/memory/benchmarks/metrics/runs.jsonl`** inside the **plugin** clone (for charts and CI). Default is **`false`** so normal runs do not dirty the repo. See [`docs/memory/benchmarks/metrics/README.md`](../docs/memory/benchmarks/metrics/README.md).
+- **Optional git-tracked mirror:** Set **`benchmark.append_repo_runs_jsonl`** to **`true`** in `config.json` to also append one line per run to **`docs/memory/benchmarks/metrics/runs.jsonl`** inside the **plugin** clone (for charts and CI). Default is **`false`** so normal runs do not dirty the repo.
 
 ## Prerequisites
 
@@ -40,10 +27,8 @@ The **LME** runner (`benchmarks/lme_bench.py`) downloads the public Hugging Face
 2. **Full shortlist** — `n_fetch` is at least the haystack size so the gold session is not truncated by `LIMIT`.
 3. **One token pass per question** — Each bench markdown file is read once into `docs_tokens` for PRF mining and haystack TF×IDF (fast path).
 4. **RRF fusion** — By default: duplicated OR BM25 list (`rrf_boost_or`, weights FTS), PRF-augmented search (16 terms from top-1 hit), haystack TF×IDF + question **bigram** bonus (weighted via `tfidf_rrf_weight`), optional **AND** query list (`and_rrf`), fused with reciprocal rank fusion. TF×IDF tokens use **head+tail** windows (`tfidf_head_tail`) so long sessions still contribute tail vocabulary. Optional **`or_late_rrf_weight`** re-fuses the merged list with a fresh OR BM25 ranking. Default in `config_loader` is **0.15** (helps late-BM25 recall without dropping TF×IDF entirely).
-5. **Heuristic ceiling** — On the public 500-question LME JSON, this stack reaches about **98% R@5** (on the order of **10** misses) without any neural rerank; the remainder are semantic / paraphrase gaps BM25+lexical cannot reliably fix.
-   - **What those misses are (typical full run):** `lme_failures.jsonl` shows **`gold_in_pool_pre_llm: true`** for each — the gold session’s file is in the candidate path list, but its **session rank** lands **after position 5** once paths are mapped to session order (so **P pool-miss count is 0**; buckets are mostly **R** rank vs **M** multi-gold). Turning on **`rerank_enabled`** / **`lexical_rrf`** / **`refine_head_lexical`** can **hurt** aggregate R@5 badly in testing; do not enable globally without re-measuring on 500.
-   - **Chasing 0 misses:** use **LLM rerank** (below) on the shortlist, or accept the heuristic ceiling.
-6. **Optional LLM rerank (toward 100% R@5)** — Set `benchmark.search.rerank_llm.enabled` to true, **or** export `LLM_WIKI_BENCHMARK_LLM=1`. **`invoke`**: **`anthropic_api`** (default; `ANTHROPIC_API_KEY` / `api_key_env`), **`openai_api`** (`OPENAI_API_KEY`; set `model` to e.g. **`gpt-5.4`**), **`claude_cli`** / **`codex_cli`**, or **`custom_cli`**. Default **`model`** is **`claude-sonnet-4-6`**. Other API IDs (see provider docs): **`claude-opus-4-6`**, **`gpt-5.4`** or **`gpt-5.4-2026-03-05`**. Up to **80** documents per question, **head+tail** excerpts; up to **five** doc indices, best first. ~**500** LLM calls for a full 500-question run. **MCP:** `wiki_benchmark_run` runs the same suites from an editor session (`use_llm`: true toggles the env flag for that run).
+5. **Heuristic limits** — Some misses are semantic or paraphrase gaps that lexical ranking does not fix; **`benchmark analyze`** lists them. **`rerank_enabled`**, **`lexical_rrf`** and **`refine_head_lexical`** can lower aggregate R@5, so measure on the full set before enabling them.
+6. **Optional LLM rerank** — Set `benchmark.search.rerank_llm.enabled` to true, **or** export `LLM_WIKI_BENCHMARK_LLM=1`. **`invoke`**: **`anthropic_api`** (default; `ANTHROPIC_API_KEY` / `api_key_env`), **`openai_api`** (`OPENAI_API_KEY`; set `model` to e.g. **`gpt-5.4`**), **`claude_cli`** / **`codex_cli`**, or **`custom_cli`**. Default **`model`** is **`claude-sonnet-4-6`**. Other API IDs (see provider docs): **`claude-opus-4-6`**, **`gpt-5.4`** or **`gpt-5.4-2026-03-05`**. Up to **80** documents per question, **head+tail** excerpts; up to **five** doc indices, best first. ~**500** LLM calls for a full 500-question run. **MCP:** `wiki_benchmark_run` runs the same suites from an editor session (`use_llm`: true toggles the env flag for that run).
    - **Fusion (default on):** `fuse_original_rrf` (default **true**) blends the LLM’s ordering with the pre-LLM retrieval order via weighted RRF (`fuse_original_weight`, default **0.35**) so a bad rerank pass does not wipe out strong BM25/PRF hits. Set `fuse_original_rrf` to **false** to use the LLM order only.
    - **Adaptive LLM calls:** `invoke_when`: **always** (default) or **adaptive** — cheap lexical scores on the top `adaptive_head` paths vs a `adaptive_lookback` tail window; skips the LLM when the head looks strong and the tail is not competitive (fewer API calls; intended to avoid regressions on easy questions). Summary includes **`llm_adaptive_skips`** and **`llm_adaptive_confidence_mean`** (mean of `compute_rerank_confidence` scores on adaptive runs). **`adaptive_confidence_threshold`** (default **0.5**) — skip LLM when confidence ≥ threshold (higher = more skips). Tune `adaptive_tail_margin`, `adaptive_min_head_lex`, `adaptive_max_chars`.
    - **Parallel LLM rerank:** `parallel_workers` (default **1**) — when **> 1**, LME defers LLM rerank to a thread pool after retrieval (each question uses a separate vault under `.benchmark_run/q_<idx>/` so vaults stay concurrent-safe). Combine with **`rerank_llm.enabled`** / `LLM_WIKI_BENCHMARK_LLM=1`. Typical **4–8** workers for wall-clock speedup on CLI/API rerank.
@@ -53,7 +38,7 @@ The **LME** runner (`benchmarks/lme_bench.py`) downloads the public Hugging Face
 
 Tune **one knob per experiment** and **merge only if quality does not regress** (use data, not intuition):
 
-1. **Baseline** — Save summary JSON + miss `question_id`s (from `lme_failures.jsonl` or a tracked run under `docs/memory/benchmarks/runs/`). Use **`--limit 250`** for faster iteration; **confirm** headline numbers on full **500** (`--limit 0`).
+1. **Baseline** — Save summary JSON + miss `question_id`s (from `lme_failures.jsonl`). Use **`--limit 250`** for faster iteration; **confirm** headline numbers on full **500** (`--limit 0`).
 2. **Gate** — Keep the change if **`recall_at_5` ≥ baseline** and **`failures` ≤ baseline**. If optimizing wall time, also require **`elapsed_s`** (or measured wall) not worse unless quality improved. Otherwise **revert**.
 3. **Record** — Document the run (path, config hash, key knobs). With **`benchmark.append_repo_runs_jsonl`** enabled, use **`python3 scripts/llm_wiki.py benchmark compare`** for last-two snapshots.
 
@@ -74,7 +59,7 @@ LLM_WIKI_BENCHMARK_LLM=1 python3 benchmarks/iterate_lme_rerank.py --iterations 1
 
 Open the generated **`iteration_lme_rerank_*.html`** in a browser for charts. Rows with **`best_so_far: true`** in JSONL mark a new rolling best (higher R@5, then fewer failures).
 
-**See also:** optional tracked run artifacts under [`docs/memory/benchmarks/runs/`](../docs/memory/benchmarks/runs/README.md); failure analysis lives in generated **`lme_failures.jsonl`** (per run) and **`benchmark report`** output.
+**See also:** failure analysis lives in generated **`lme_failures.jsonl`** (per run) and **`benchmark report`** output.
 
 ### Eval size (`--limit`)
 
@@ -118,7 +103,7 @@ Aliases: `lme` and `longmemeval` are the same suite.
 
 ### Peer LME (optional external memory stacks)
 
-Run the **same** LongMemEval JSON through pluggable peers (for apples-to-apples retrieval comparisons). Peer vector stores and scripts live under **`benchmark.peers.cache_dir`** (default `~/.cache/llm-wiki-benchmarks/peers`) — **not** committed to the plugin repo.
+Run the **same** LongMemEval JSON through pluggable peers. Only **mem0** has an adapter; for the other three you write a bridge script. No peer results are published here. Peer vector stores and scripts live under **`benchmark.peers.cache_dir`** (default `~/.cache/llm-wiki-benchmarks/peers`) — **not** committed to the plugin repo.
 
 ```bash
 python3 scripts/llm_wiki.py benchmark run lme --peer mem0 --limit 10
@@ -214,7 +199,7 @@ python3 scripts/llm_wiki.py benchmark run lme --backend all --compress raw --lim
 python3 scripts/llm_wiki.py benchmark run lme --limit 250
 ```
 
-Use `--limit 0` for the full 500-question set. Compare `recall_at_5` in printed JSON and in `benchmark report`. For **leaderboard-style** comparisons vs other systems, add a short markdown note under **`docs/memory/benchmarks/runs/`** (or your team’s doc) with slice size, config, and caveats.
+Use `--limit 0` for the full 500-question set. Compare `recall_at_5` in printed JSON and in `benchmark report`.
 
 ## Iterative optimization loop
 

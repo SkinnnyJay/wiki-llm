@@ -2,12 +2,12 @@
 
 # Wiki extract — LinkedIn
 
-Extracts public content from LinkedIn company pages, job listings, and posts into `raw/` for wiki ingestion. Use when:
+Brings LinkedIn company pages, job listings, and posts into `raw/`, from public pages or the user's own export only, for wiki ingestion. Use when:
 - Researching a company's public profile, team size, or recent posts.
 - Capturing job listing data for market research.
 - "Get LinkedIn data for company X", "what does Y's LinkedIn say?", "capture this job listing".
 
-**Warning:** LinkedIn is the most aggressively bot-blocked platform in this skill suite. Expect higher failure rates than other platforms. This skill documents the full bypass hierarchy — most failures are recoverable.
+Use only pages that are readable without logging in, or content the user exported or copied from their own session. If a page shows a login wall or blocks the fetch, stop there; do not try cached copies, mirrors, or other ways around it.
 
 ---
 
@@ -23,29 +23,7 @@ Extracts public content from LinkedIn company pages, job listings, and posts int
 
 ---
 
-## Step 2 — Bot-block reality check
-
-LinkedIn blocks most automated fetches. Work through this decision tree before attempting:
-
-```
-Is this a company page (not a person profile)?
-  └─ Yes → Try Step 3 (Firecrawl + archive.ph + Google cache)
-
-Is the specific content already on a person's public profile?
-  └─ Yes, and they have a custom URL → Try Step 3 (lower success rate)
-  └─ No, profile is private or requires login → STOP. Note: linkedin_blocked: true
-
-Is the goal just to get key facts (employees, founded, HQ)?
-  └─ Yes → Crunchbase or company website is a better source (see wiki-extract-crunchbase)
-```
-
----
-
-## Step 3 — Fetch hierarchy
-
-Work through these in order; stop at the first one that returns > 300 words of actual content.
-
-### Option A — Firecrawl (first attempt)
+## Step 2 — Fetch the public page
 
 ```bash
 COMPANY_SLUG="<company-name>"
@@ -58,75 +36,29 @@ llm-wiki ingest firecrawl \
   "https://www.linkedin.com/company/${COMPANY_SLUG}/" \
   --out "${RAW_REL}/company.md"
 
-# Verify: check if output has > 300 words of actual content
 wc -w "${OUT_DIR}/company.md"
 ```
 
-### Option B — archive.ph
-
-```bash
-URL="https://www.linkedin.com/company/${COMPANY_SLUG}/"
-llm-wiki ingest firecrawl "https://archive.ph/${URL}" \
-  --out "${RAW_REL}/company.md"
-```
-
-### Option C — Google cache
-
-```bash
-URL="https://www.linkedin.com/company/${COMPANY_SLUG}/"
-llm-wiki ingest firecrawl \
-  "https://webcache.googleusercontent.com/search?q=cache:${URL}" \
-  --out "${RAW_REL}/company.md"
-```
-
-Note: Google cache availability varies; Google may have dropped some LinkedIn pages.
-
-### Option D — Google search snippet (last resort)
-
-When no cached copy is available, a Google search for `site:linkedin.com/company/<slug>` often returns the company description snippet:
-
-```bash
-QUERY="site:linkedin.com/company/${COMPANY_SLUG}"
-ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$QUERY")
-
-llm-wiki ingest firecrawl \
-  "https://www.google.com/search?q=${ENCODED}" \
-  --out "${RAW_REL}/google-snippet.md"
-```
-
-This won't give the full profile, but captures the company description, employee count, and industry from Google's index.
+If the result is a login wall or under 300 words, note `linkedin_blocked: true` and go to Step 4 or Step 5.
 
 ---
 
-## Step 4 — Job listings
+## Step 3 — Job listings
 
-Job listings are more consistently accessible than profiles:
+Public job listings can be fetched one at a time:
 
 ```bash
-# Company job listings (paginated)
-llm-wiki ingest firecrawl \
-  "https://www.linkedin.com/jobs/search/?f_C=<company-id>&location=<location>" \
-  --out "${RAW_REL}/jobs.md"
-
-# Single job listing
 JOB_ID="<job listing ID>"
 llm-wiki ingest firecrawl \
   "https://www.linkedin.com/jobs/view/${JOB_ID}/" \
   --out "${RAW_REL}/job-${JOB_ID}.md"
-
-# Alternative: LinkedIn jobs via Google search (more reliable)
-QUERY="site:linkedin.com/jobs \"<company name>\" software engineer"
-ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$QUERY")
-llm-wiki ingest firecrawl \
-  "https://www.google.com/search?q=${ENCODED}" \
-  --out "${RAW_REL}/jobs-google.md"
 ```
 
 ---
 
-## Step 5 — Manual export (highest fidelity)
+## Step 4 — The user's own export (highest fidelity)
 
-If automated access is blocked and the content is important:
+If the page is not public and the content matters:
 
 1. Ask the user to visit the LinkedIn page in their browser.
 2. Ask them to copy the full page text (Ctrl+A, Ctrl+C) and paste it into a file:
@@ -140,9 +72,9 @@ For job listings: LinkedIn's "Save as PDF" or browser print-to-PDF also works we
 
 ---
 
-## Step 6 — Supplement with better sources
+## Step 5 — Supplement with better sources
 
-LinkedIn is often redundant with cleaner sources. Before spending time on bypass attempts:
+LinkedIn is often redundant with cleaner sources. Check these first:
 
 | If you need... | Better source |
 |----------------|---------------|
@@ -156,7 +88,7 @@ Only use this skill if the user specifically needs LinkedIn-sourced data (e.g. c
 
 ---
 
-## Step 7 — Write to raw/ with frontmatter
+## Step 6 — Write to raw/ with frontmatter
 
 Output path: `raw/companies/<slug>/linkedin/index.md`
 
@@ -166,8 +98,8 @@ title: "<Company Name>"
 source_url: https://www.linkedin.com/company/<slug>/
 source_type: linkedin_company
 linkedin_slug: "<slug>"
-linkedin_blocked: false | true    # true if all bypass methods failed
-bypass_method: firecrawl | archive.ph | google_cache | google_snippet | manual
+linkedin_blocked: false | true    # true if the page is not publicly readable
+fetch_method: public_page | user_export
 employees_range: "<1-10|11-50|51-200|201-500|501-1000|1001-5000|5001-10000|10001+>"
 industry: "<industry>"
 headquarters: "<City, Country>"
@@ -197,20 +129,16 @@ fetched_date: YYYY-MM-DD
 
 | Symptom | Fix |
 |---------|-----|
-| Firecrawl returns "Join LinkedIn" page | Session cookie required; try archive.ph or Google cache |
-| archive.ph returns "No snapshot available" | Request a new snapshot at `archive.ph/?run=1&url=<URL>` (may need CAPTCHA) |
-| Google cache returns "did not match any documents" | LinkedIn page not indexed; use Google search snippet (Step 3 Option D) |
-| All methods return < 300 words | Hard block; note `linkedin_blocked: true` and use Crunchbase instead |
-| Person profile is private | Only public profile fields accessible; note in frontmatter |
+| Login wall or "Join LinkedIn" page | Not public; note `linkedin_blocked: true` and ask the user for their own export |
+| Person profile is private | Do not fetch; use only what the user exports |
 | Job listing expired | Job may have been removed; note `status: expired` in frontmatter |
-| Rate limit after multiple attempts | Wait 30 minutes between retries; LinkedIn rate-limits aggressively |
 
 ---
 
 ## Done looks like
 
 - **Public-only** content captured; private/profile gaps called out in frontmatter.
-- Bypass hierarchy tried in order; user informed when manual export is required.
+- User informed when their own export is required.
 
 ## Related skills
 

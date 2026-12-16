@@ -43,5 +43,3 @@ coverage/
 htmlcov/
 .env.*
 !.env.example
-!docs/memory/benchmarks/metrics/README.md
-!docs/memory/benchmarks/runs/README.md

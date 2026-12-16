@@ -30,7 +30,6 @@ SKILL_EVAL_EXCLUDE: frozenset[str] = frozenset(
     {
         "wiki-extract",
         "wiki-onboard",
-        "wiki-extract-annas",
         "wiki-extract-crunchbase",
         "wiki-extract-ebook",
         "wiki-extract-ecommerce",
@@ -38,7 +37,6 @@ SKILL_EVAL_EXCLUDE: frozenset[str] = frozenset(
         "wiki-extract-linkedin",
         "wiki-extract-newsletter",
         "wiki-extract-patents",
-        "wiki-extract-paywall",
         "wiki-extract-podcast",
         "wiki-extract-wikipedia",
         "wiki-extract-youtube",
