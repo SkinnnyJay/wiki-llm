@@ -36,6 +36,10 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Skill commands no longer write to `raw/raw/`.
 - `build-site --stop-serving` keeps the viewer record when the process identity cannot be checked.
 - KG conflict CI ignores multi-valued structural predicates (`mentions`, `links_to`, …).
+- `teardown --purge --yes --dry-run` no longer deletes the vault; it prints what it would remove.
+- `benchmarks/iterate_lme_rerank.py --dry-run` no longer creates the output directory.
+- `git log`, `git lifecycle` and `git query` handle a vault repository with no commits instead of raising a traceback.
+- `graph --out` help names the real default, `<vault>/.tmp/llm-wiki-graph`.
 
 ## [0.3.0] — 2026-07-28
 

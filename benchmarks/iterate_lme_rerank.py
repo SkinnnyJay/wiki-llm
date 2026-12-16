@@ -170,7 +170,6 @@ def main() -> int:
     trials = _trial_schedule(args.iterations)
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out_dir = args.out_dir.resolve()
-    out_dir.mkdir(parents=True, exist_ok=True)
     jsonl_path = out_dir / f"iteration_lme_rerank_{ts}.jsonl"
     csv_path = out_dir / f"iteration_lme_rerank_{ts}.csv"
     html_path = out_dir / f"iteration_lme_rerank_{ts}.html"
@@ -180,6 +179,8 @@ def main() -> int:
             print(f"{i}: {json.dumps(t)}")
         print(f"... ({len(trials)} total) — would write {jsonl_path.name}")
         return 0
+
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     from benchmarks.lme_bench import download_dataset, run_lme
 

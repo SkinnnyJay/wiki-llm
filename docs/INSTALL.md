@@ -81,7 +81,7 @@ llm-wiki teardown --artifacts --yes    # remove search, graph, hash, tag and met
 llm-wiki teardown --purge --yes        # delete the whole vault, including raw/ and wiki/
 ```
 
-`--dry-run` shows what `teardown` would remove without `--purge`. Do not combine `--dry-run` with `--purge`: the vault is deleted anyway.
+Add `--dry-run` to any of these to see what would be removed without changing anything. `--artifacts` and `--purge` still need `--yes`.
 
 Then:
 

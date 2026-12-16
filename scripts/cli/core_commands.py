@@ -373,6 +373,9 @@ def cmd_teardown(args: argparse.Namespace) -> int:
         if not options.yes:
             print("Refusing --purge without --yes", file=sys.stderr)
             return 1
+        if options.dry_run:
+            print(f"Would remove vault directory: {vault}")
+            return 0
         shutil.rmtree(vault, ignore_errors=True)
         print("Removed vault directory.")
         return 0

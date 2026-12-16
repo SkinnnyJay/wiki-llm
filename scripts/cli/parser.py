@@ -288,14 +288,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Generate D3 wiki link graph into .tmp/llm-wiki-graph (serve with http.server)",
     )
     pgr.add_argument("--mode", choices=["links", "knowledge"], default="links", help="links: degree-colored; knowledge: connected-component clusters")
-    pgr.add_argument("--out", type=Path, help="Output directory (default: ./.tmp/llm-wiki-graph)")
+    pgr.add_argument("--out", type=Path, help="Output directory (default: <vault>/.tmp/llm-wiki-graph)")
     pgr.set_defaults(func=cmd_graph)
 
     pgk = sub.add_parser(
         "graph-knowledge",
         help="Alias for graph --mode knowledge (cluster pages that link into the same component)",
     )
-    pgk.add_argument("--out", type=Path, help="Output directory (default: ./.tmp/llm-wiki-graph)")
+    pgk.add_argument("--out", type=Path, help="Output directory (default: <vault>/.tmp/llm-wiki-graph)")
     pgk.set_defaults(func=cmd_graph_knowledge)
 
     pwakeup = sub.add_parser("wake-up", help="Print L0+L1 context blob")

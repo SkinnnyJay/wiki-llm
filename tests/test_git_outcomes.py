@@ -99,3 +99,18 @@ def test_mcp_status_separates_enabled_from_initialized(tmp_path: Path, monkeypat
     assert out["enabled"] is True
     assert out["initialized"] is False
     assert "No .git" not in str(out.get("status", ""))
+
+
+def test_log_on_a_repo_without_commits_says_so(tmp_path: Path) -> None:
+    _init(tmp_path)
+    assert vgit.git_log(tmp_path, CFG) == "No commits yet."
+    assert vgit.git_log(tmp_path, CFG, since="1 week ago", grep="x") == "No commits yet."
+    assert vgit.git_log_json(tmp_path, CFG) == []
+    assert vgit.git_lifecycle_audit(tmp_path, CFG) == []
+
+
+def test_log_still_raises_on_a_broken_repo(tmp_path: Path) -> None:
+    """Only an unborn HEAD is "no commits"; any other git failure stays loud."""
+    (tmp_path / ".git").mkdir()
+    with pytest.raises(subprocess.CalledProcessError):
+        vgit.git_log(tmp_path, CFG)

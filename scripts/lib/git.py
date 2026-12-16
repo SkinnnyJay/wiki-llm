@@ -56,6 +56,14 @@ def _run(vault: Path, args: list[str], check: bool = True) -> subprocess.Complet
     )
 
 
+def _has_no_commits(vault: Path) -> bool:
+    """True for an unborn HEAD, where ``git log`` exits 128.
+
+    ``rev-parse -q`` exits 1 for that and 128 for a broken repository.
+    """
+    return _run(vault, ["rev-parse", "--verify", "-q", "HEAD"], check=False).returncode == 1
+
+
 def git_init(vault: Path, cfg: dict[str, Any]) -> str:
     _require_git(cfg)
     if (vault / ".git").exists():
@@ -76,6 +84,8 @@ def git_log(vault: Path, cfg: dict[str, Any], n: int = 20, since: str | None = N
     _require_git(cfg)
     if not (vault / ".git").exists():
         return "No .git in vault."
+    if _has_no_commits(vault):
+        return "No commits yet."
     args = ["log", f"-n{n}", "--oneline", "--decorate"]
     if since:
         args.extend(["--since", since])
@@ -165,7 +175,7 @@ def git_log_json(
     since: str | None = None,
 ) -> list[dict[str, str]]:
     _require_git(cfg)
-    if not (vault / ".git").exists():
+    if not (vault / ".git").exists() or _has_no_commits(vault):
         return []
     fmt = "%H%x1f%s%x1f%an%x1f%ad"
     args = ["log", f"-n{n}", f"--pretty=format:{fmt}", "--date=short"]

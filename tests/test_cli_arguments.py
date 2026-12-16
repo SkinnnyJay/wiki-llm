@@ -505,3 +505,11 @@ class TestParserDestCollisions:
         ns = build_parser().parse_args(["mcp", "start"])
         assert mcp_port_of(ns) is None
         assert mcp_host_of(ns) is None
+
+
+@pytest.mark.parametrize("command", ["graph", "graph-knowledge"])
+def test_graph_out_help_names_the_vault_relative_default(command: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        build_parser().parse_args([command, "--help"])
+    text = " ".join(capsys.readouterr().out.split())
+    assert "(default: <vault>/.tmp/llm-wiki-graph)" in text
