@@ -50,6 +50,6 @@ def emit_markdown(out: Path | None, text: str) -> None:
         sys.stdout.write(text)
 
 
-def report_pages(pages: int) -> None:
+def report_pages_or_unknown(pages: int) -> None:
     """Tell the parent how many pages were converted; zero means undetermined."""
     print(f"{PAGES_MARKER}:{pages if pages else UNKNOWN_PAGES}", file=sys.stderr, flush=True)

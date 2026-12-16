@@ -28,7 +28,7 @@ from _worker_protocol import (
     OUT_FLAG,
     TEXT_ENCODING,
     emit_markdown,
-    report_pages,
+    report_pages_or_unknown,
 )
 
 PAGE_BREAK = "\n\n---\n\n"
@@ -115,7 +115,7 @@ def main() -> int:
         pages = text.count(PAGE_BREAK) + 1 if PAGE_BREAK in text else 0
         if pages <= 1:
             pages = text.count("\n## ") or args.max_pages or 0
-        report_pages(pages)
+        report_pages_or_unknown(pages)
         emit_markdown(args.out, text)
 
     return 0

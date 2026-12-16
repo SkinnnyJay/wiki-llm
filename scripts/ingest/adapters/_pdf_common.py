@@ -8,7 +8,6 @@ from pathlib import Path
 from lib.paths import raw_destination
 
 from ingest.adapters._common import PATH_ARG
-from ingest.adapters._venv_engine import format_pages
 from ingest.adapters._worker_protocol import OUT_FLAG
 from ingest.base import IngestResult
 from ingest.emit import write_document, wrote_message
@@ -31,14 +30,14 @@ def pdf_result(
     dest: Path,
     *,
     source: Path,
-    pages: int | None,
+    pages: str,
     via: str,
     details: list[str],
 ) -> IngestResult:
     """Describe a conversion: ``details`` are the engine-specific commit body lines."""
-    commit_lines = [*details, f"Pages: {format_pages(pages)}", f"Source: {source}"]
+    commit_lines = [*details, f"Pages: {pages}", f"Source: {source}"]
     return IngestResult(
         output_path=dest,
-        message=wrote_message(vault, dest, f" ({format_pages(pages)} pages via {via})"),
+        message=wrote_message(vault, dest, f" ({pages} pages via {via})"),
         commit_body="\n".join(commit_lines),
     )

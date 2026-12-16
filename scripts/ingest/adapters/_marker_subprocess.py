@@ -41,7 +41,7 @@ from _worker_protocol import (
     STRIP_OCR_FLAG,
     USE_LLM_FLAG,
     emit_markdown,
-    report_pages,
+    report_pages_or_unknown,
 )
 
 MARKDOWN_FORMAT = "markdown"
@@ -162,7 +162,7 @@ def main() -> int:
         pages = text.count("\n## ") or args.max_pages or 0
 
     emit_markdown(args.out, text)
-    report_pages(pages)
+    report_pages_or_unknown(pages)
     return 0
 
 

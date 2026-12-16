@@ -30,6 +30,7 @@ from ingest.adapters._pdf_common import add_document_args, pdf_result, save_mark
 from ingest.adapters._venv_engine import (
     VenvEngine,
     engine_preflight,
+    format_pages,
     run_engine,
 )
 from ingest.adapters._worker_protocol import (
@@ -256,7 +257,7 @@ class PdfMarkerAdapter(Adapter):
             vault,
             dest,
             source=path,
-            pages=pages,
+            pages=format_pages(pages),
             via=f"Marker/Surya{llm_note}",
             details=[
                 "Adapter: pdf-marker (Surya OCR, .venv-marker subprocess)",

@@ -30,6 +30,7 @@ from typing import Any, ClassVar
 
 from ingest.adapters._common import ANTHROPIC_SDK, require_file
 from ingest.adapters._pdf_common import add_document_args, pdf_result, save_markdown
+from ingest.adapters._venv_engine import format_pages
 from ingest.adapters._worker_protocol import (
     ANTHROPIC_KEY_ENV,
     LLM_SERVICE_FLAG,
@@ -180,7 +181,7 @@ class PdfMarkitdownAdapter(Adapter):
             vault,
             dest,
             source=path,
-            pages=pages,
+            pages=format_pages(pages),
             via=f"MarkItDown{llm_note}",
             details=[
                 f"Adapter: pdf-markitdown (Microsoft MarkItDown v{_markitdown_version()})",
