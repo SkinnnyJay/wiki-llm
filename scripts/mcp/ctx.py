@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from ingest.constants import ENABLED_KEY, MARKDOWN_GLOB, WIKI_DIR
 from lib.config_loader import load_config
 from lib.config_types import McpConfig, mcp_config
 from lib.knowledge_graph import get_kg_backend
@@ -21,6 +22,8 @@ from lib.metrics import MetricsRecorder
 from lib.metrics import get_metrics as factory_metrics
 from lib.paths import resolve_vault
 from lib.search import BackendSelection, select_search_backend
+
+from mcp.constants import BENCHMARK_KEY, CONFIG_FILE
 
 _vault: Path | None = None
 _cfg: dict[str, Any] = {}
@@ -103,7 +106,7 @@ def require_vault() -> Path:
 
 
 def vault_ok() -> bool:
-    return _vault is not None and (_vault / "config.json").is_file()
+    return _vault is not None and (_vault / CONFIG_FILE).is_file()
 
 
 def no_vault() -> dict[str, Any]:
@@ -200,14 +203,14 @@ def cached_md_counts() -> tuple[int, int]:
     vault = require_vault()
     ttl = float(mcp_cfg().get("status_file_count_ttl_seconds") or 45)
     raw_dir = vault / "raw"
-    wiki_dir = vault / "wiki"
+    wiki_dir = vault / WIKI_DIR
     rs, ws = _dir_sig(raw_dir), _dir_sig(wiki_dir)
     now = time.monotonic()
     c = _vault_md_count_cache
     if c.get("raw_sig") == rs and c.get("wiki_sig") == ws and now - float(c.get("t", 0)) < ttl:
         return (int(c["raw_n"]), int(c["wiki_n"]))
-    raw_n = len(list(raw_dir.rglob("*.md"))) if raw_dir.exists() else 0
-    wiki_n = len(list(wiki_dir.rglob("*.md"))) if wiki_dir.exists() else 0
+    raw_n = len(list(raw_dir.rglob(MARKDOWN_GLOB))) if raw_dir.exists() else 0
+    wiki_n = len(list(wiki_dir.rglob(MARKDOWN_GLOB))) if wiki_dir.exists() else 0
     c.update(
         {
             "t": now,
@@ -222,8 +225,13 @@ def cached_md_counts() -> tuple[int, int]:
 
 def metrics_recorder_for_read() -> Any:
     cfg = copy.deepcopy(_cfg)
-    cfg.setdefault("metrics", {})["enabled"] = True
+    cfg.setdefault("metrics", {})[ENABLED_KEY] = True
     return MetricsRecorder(require_vault(), cfg)
+
+
+def benchmark_cache_dir(bcfg: dict[str, Any]) -> Path:
+    """Where benchmark datasets are downloaded, per the ``benchmark`` config section."""
+    return Path(os.path.expanduser(bcfg.get("data_cache_dir", "~/.cache/llm-wiki-benchmarks")))
 
 
 def safe_benchmark_data_path(data_arg: str | None) -> Path | None:
@@ -231,11 +239,9 @@ def safe_benchmark_data_path(data_arg: str | None) -> Path | None:
     if not (data_arg or "").strip():
         return None
     p = Path(os.path.expanduser(str(data_arg).strip())).resolve()
-    bcfg = _cfg.get("benchmark") or {}
+    bcfg = _cfg.get(BENCHMARK_KEY) or {}
     vault_r = require_vault().resolve()
-    cache = Path(
-        os.path.expanduser(bcfg.get("data_cache_dir", "~/.cache/llm-wiki-benchmarks"))
-    ).resolve()
+    cache = benchmark_cache_dir(bcfg).resolve()
     for root in (vault_r, cache):
         try:
             p.relative_to(root)

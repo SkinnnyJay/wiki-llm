@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 import json
-import sys
 from typing import Any
 
+from ingest.constants import (
+    DECODE_ERRORS,
+    ENABLED_KEY,
+    OUTPUTS_DIR,
+    PATH_KEY,
+    TAGS_INDEX_FILE,
+    TEXT_ENCODING,
+    WIKI_DIR,
+)
 from lib.config_loader import storage_warnings
 from lib.doctor import doctor_report
-from lib.paths import plugin_root
 
+from mcp.constants import BACKEND_KEY, FTS5, KG_KEY, PATH_ESCAPES_VAULT
 from mcp.ctx import (
     cached_md_counts,
     get_cfg,
@@ -21,6 +29,38 @@ from mcp.ctx import (
     require_vault,
     vault_ok,
 )
+from mcp.tools_benchmark import tool_wiki_benchmark_suites
+from mcp.tools_memory import tool_memory_list, tool_memory_recall, tool_memory_show
+from mcp.tools_quality import tool_wiki_knowledge_test, tool_wiki_raw_validate, tool_wiki_validate
+from mcp.tools_search import (
+    tool_wiki_find_related,
+    tool_wiki_search,
+    tool_wiki_search_index_status,
+)
+
+__all__ = [
+    "tool_memory_list",
+    "tool_memory_recall",
+    "tool_memory_show",
+    "tool_wiki_agent_diary_read",
+    "tool_wiki_benchmark_suites",
+    "tool_wiki_check_duplicate",
+    "tool_wiki_doctor",
+    "tool_wiki_find_related",
+    "tool_wiki_git_status",
+    "tool_wiki_graph",
+    "tool_wiki_knowledge_test",
+    "tool_wiki_list_topics",
+    "tool_wiki_metrics_query",
+    "tool_wiki_metrics_stats",
+    "tool_wiki_raw_validate",
+    "tool_wiki_read_page",
+    "tool_wiki_search",
+    "tool_wiki_search_index_status",
+    "tool_wiki_status",
+    "tool_wiki_validate",
+    "tool_wiki_wake_up",
+]
 
 
 def tool_wiki_wake_up() -> dict[str, Any]:
@@ -40,11 +80,11 @@ def tool_wiki_status() -> dict[str, Any]:
     vault = require_vault()
     raw_count, wiki_count = cached_md_counts()
     mcp_slice = get_cfg().get("mcp") or {}
-    kg_cfg = get_cfg().get("knowledge_graph") or {}
+    kg_cfg = get_cfg().get(KG_KEY) or {}
     idx = get_search().index_status()
     selection = get_search_selection()
-    configured_sb = selection.requested if selection else mcp_slice.get("search_backend", "fts5")
-    active_sb = selection.active if selection else idx.get("backend", "?")
+    configured_sb = selection.requested if selection else mcp_slice.get("search_backend", FTS5)
+    active_sb = selection.active if selection else idx.get(BACKEND_KEY, "?")
     fallback = bool(selection and selection.fell_back)
     sw = storage_warnings(vault, get_cfg())
     out: dict[str, Any] = {
@@ -55,8 +95,8 @@ def tool_wiki_status() -> dict[str, Any]:
         "search_backend": configured_sb,
         "search_backend_active": active_sb,
         "search_backend_fallback": fallback,
-        "kg_backend": kg_cfg.get("backend", "json"),
-        "git_enabled": (get_cfg().get("git") or {}).get("enabled", False),
+        "kg_backend": kg_cfg.get(BACKEND_KEY, "json"),
+        "git_enabled": (get_cfg().get("git") or {}).get(ENABLED_KEY, False),
     }
     if sw:
         out["storage_warnings"] = sw
@@ -76,13 +116,13 @@ def tool_wiki_list_topics() -> dict[str, Any]:
     if not vault_ok():
         return no_vault()
     vault = require_vault()
-    tags_path = vault / "raw" / ".tags.json"
+    tags_path = vault / "raw" / TAGS_INDEX_FILE
     if not tags_path.exists():
         return {
             "topics": [],
             "hint": "No tag index. Run: llm-wiki ingest ... --tags <topics>",
         }
-    index = json.loads(tags_path.read_text(encoding="utf-8"))
+    index = json.loads(tags_path.read_text(encoding=TEXT_ENCODING))
     from lib.layers import wiki_page_for_tag
 
     topics = []
@@ -99,50 +139,6 @@ def tool_wiki_list_topics() -> dict[str, Any]:
     return {"topics": topics}
 
 
-def tool_wiki_validate() -> dict[str, Any]:
-    """Vault health check — returns list of issues (empty = healthy)."""
-    if not vault_ok():
-        return no_vault()
-    vault = require_vault()
-    errs: list[str] = []
-    for p in [vault / "config.json", vault / "wiki" / "index.md", vault / "CLAUDE.md"]:
-        if not p.is_file():
-            errs.append(f"missing {p.relative_to(vault)}")
-    return {"valid": len(errs) == 0, "issues": errs}
-
-
-def tool_wiki_knowledge_test(file: str = "") -> dict[str, Any]:
-    """Run knowledge regression tests against wiki/ (contains/absent assertions)."""
-    if not vault_ok():
-        return no_vault()
-    vault = require_vault()
-    from pathlib import Path
-
-    from lib.knowledge_tests import load_knowledge_tests, run_knowledge_tests
-    from lib.paths import plugin_root
-
-    path = Path(file) if file else Path()
-    if not path.is_file():
-        candidates = [
-            vault / "knowledge-tests.json",
-            vault / "outputs" / "knowledge-tests.json",
-            plugin_root() / "examples" / "knowledge-tests.json",
-        ]
-        for c in candidates:
-            if c.is_file():
-                path = c
-                break
-    if not path.is_file():
-        return {
-            "ok": False,
-            "error": "No knowledge-tests JSON found (pass file= or add vault knowledge-tests.json)",
-        }
-    tests = load_knowledge_tests(path)
-    report = run_knowledge_tests(vault, tests)
-    report["file"] = str(path)
-    return report
-
-
 def tool_wiki_read_page(path: str, max_chars: int = 0) -> dict[str, Any]:
     """Read markdown + frontmatter from a wiki/, raw/, or outputs/ file."""
     if not vault_ok():
@@ -152,13 +148,13 @@ def tool_wiki_read_page(path: str, max_chars: int = 0) -> dict[str, Any]:
 
     full = resolve_under(vault, path)
     if full is None:
-        return {"error": "Path escapes vault"}
+        return {"error": PATH_ESCAPES_VAULT}
     try:
         rel = full.resolve().relative_to(vault.resolve())
     except ValueError:
-        return {"error": "Path escapes vault"}
+        return {"error": PATH_ESCAPES_VAULT}
     top = rel.parts[0] if rel.parts else ""
-    if top not in ("wiki", "raw", "outputs"):
+    if top not in (WIKI_DIR, "raw", OUTPUTS_DIR):
         return {
             "error": (
                 "wiki_read_page only allows paths under wiki/, raw/, or outputs/ "
@@ -167,7 +163,7 @@ def tool_wiki_read_page(path: str, max_chars: int = 0) -> dict[str, Any]:
         }
     if not full.is_file():
         return {"error": f"File not found: {path}"}
-    text = full.read_text(encoding="utf-8", errors="replace")
+    text = full.read_text(encoding=TEXT_ENCODING, errors=DECODE_ERRORS)
     from lib.search import _parse_frontmatter, _tags_for_file, _title_from
 
     fm, body = _parse_frontmatter(text)
@@ -199,7 +195,7 @@ def tool_wiki_graph() -> dict[str, Any]:
 
     raw = collect_wiki(vault, get_cfg())
     nodes = [
-        {"id": n["id"], "title": n.get("title", n["id"]), "path": n.get("path")}
+        {"id": n["id"], "title": n.get("title", n["id"]), "path": n.get(PATH_KEY)}
         for n in raw.get("nodes", [])
     ]
     return {"nodes": nodes, "edges": raw.get("edges", []), "count": len(nodes)}
@@ -210,7 +206,7 @@ def tool_wiki_git_status() -> dict[str, Any]:
     if not vault_ok():
         return no_vault()
     vault = require_vault()
-    if not (get_cfg().get("git") or {}).get("enabled"):
+    if not (get_cfg().get("git") or {}).get(ENABLED_KEY):
         return {"enabled": False, "hint": "Git disabled in config.json"}
     from lib import git as vgit
 
@@ -221,47 +217,6 @@ def tool_wiki_git_status() -> dict[str, Any]:
         return {"enabled": True, "initialized": True, "status": status}
     except vgit.GitDisabledError as e:
         return {"enabled": False, "error": str(e)}
-
-
-def tool_wiki_search(
-    query: str,
-    limit: int = 5,
-    tag: str = "",
-    scope: str = "wiki",
-    wing: str = "",
-    room: str = "",
-) -> dict[str, Any]:
-    """Search the vault. Default scope=wiki (compiled knowledge); use raw/all for evidence."""
-    if not vault_ok():
-        return no_vault()
-    results = get_search().search(
-        query,
-        limit=limit,
-        tag=tag or None,
-        scope=scope,
-        wing=wing or None,
-        room=room or None,
-    )
-    return {
-        "results": [r.to_dict() for r in results],
-        "count": len(results),
-        "backend": get_search().index_status().get("backend", "unknown"),
-    }
-
-
-def tool_wiki_find_related(page_path: str, limit: int = 5) -> dict[str, Any]:
-    """Find pages semantically similar to a given page."""
-    if not vault_ok():
-        return no_vault()
-    results = get_search().find_related(page_path, limit=limit)
-    return {"results": [r.to_dict() for r in results], "count": len(results)}
-
-
-def tool_wiki_search_index_status() -> dict[str, Any]:
-    """Show search index stats."""
-    if not vault_ok():
-        return no_vault()
-    return get_search().index_status()
 
 
 def tool_wiki_check_duplicate(content: str = "", path: str = "") -> dict[str, Any]:
@@ -275,10 +230,10 @@ def tool_wiki_check_duplicate(content: str = "", path: str = "") -> dict[str, An
     if path:
         p = resolve_under(vault, path)
         if p is None:
-            return {"error": "Path escapes vault"}
+            return {"error": PATH_ESCAPES_VAULT}
         if not p.is_file():
             return {"error": f"not a file: {path}"}
-        text = p.read_text(encoding="utf-8", errors="replace")
+        text = p.read_text(encoding=TEXT_ENCODING, errors=DECODE_ERRORS)
         h = content_hash(strip_llm_wiki_keys(text))
     elif content:
         h = content_hash(content)
@@ -305,34 +260,6 @@ def tool_wiki_agent_diary_read(agent_id: str, max_chars: int = 8000) -> dict[str
     return {"agent_id": agent_id, "text": text, "chars": len(text)}
 
 
-def tool_wiki_raw_validate(path: str, autofix: bool = False) -> dict[str, Any]:
-    """Validate a raw/ file (optional deterministic autofix, same as CLI)."""
-    if not vault_ok():
-        return no_vault()
-    vault = require_vault()
-    mode = str(mcp_cfg().get("tools_mode") or "full").strip().lower()
-    if autofix and mode == "read_only":
-        return {
-            "error": "autofix is not allowed when mcp.tools_mode is read_only",
-            "hint": "Call without autofix, or use tools_mode full",
-        }
-    from lib.raw_validate import validate_raw_file_result
-
-    r = validate_raw_file_result(vault, get_cfg(), path, autofix=autofix)
-    if r["error"]:
-        return {"error": r["error"]}
-    out: dict[str, Any] = {
-        "valid": r["valid"],
-        "path": r["path"],
-        "issues": r["issues"],
-    }
-    if r["skipped"]:
-        out["skipped"] = r["skipped"]
-    if r["autofix_applied"]:
-        out["autofix_applied"] = r["autofix_applied"]
-    return out
-
-
 def tool_wiki_metrics_stats() -> dict[str, Any]:
     """Operational metrics summary (same data as `llm-wiki metrics stats`)."""
     if not vault_ok():
@@ -348,80 +275,3 @@ def tool_wiki_metrics_query(key: str = "", since: str = "", limit: int = 100) ->
     m = metrics_recorder_for_read()
     records = m.query(key=key or None, since=since or None, limit=int(limit))
     return {"records": records, "count": len(records)}
-
-
-def tool_wiki_benchmark_suites() -> dict[str, Any]:
-    """Describe benchmark suites (same text as `llm-wiki benchmark suites`)."""
-    if not vault_ok():
-        return no_vault()
-    root = plugin_root()
-    if str(root) not in sys.path:
-        sys.path.insert(0, str(root))
-    from benchmarks.suite_help import describe_benchmark_suites
-
-    return {"text": describe_benchmark_suites()}
-
-
-def tool_memory_list(session_id: str = "", tag: str = "") -> dict[str, Any]:
-    """List session memory files."""
-    from lib import session_memory as mem
-
-    if not vault_ok():
-        return no_vault()
-    vault = require_vault()
-    rows = mem.memory_list(vault, get_cfg(), session_id=session_id or None, tag=tag or None)
-    return {"sessions": rows, "count": len(rows)}
-
-
-def tool_memory_show(session_id: str = "", current: bool = False) -> dict[str, Any]:
-    """Read one session memory file."""
-    from lib import session_memory as mem
-
-    if not vault_ok():
-        return no_vault()
-    vault = require_vault()
-    try:
-        sid = mem.resolve_current_session(vault) if current else session_id.strip()
-        if not sid:
-            return {"error": "Pass session_id or current=true"}
-    except (ValueError, FileNotFoundError) as e:
-        return {"error": str(e)}
-    try:
-        text = mem.memory_show(vault, get_cfg(), sid)
-    except FileNotFoundError as e:
-        return {"error": str(e)}
-    return {"content": text, "session_id": sid}
-
-
-def tool_memory_recall(
-    query: str,
-    session_id: str = "",
-    tag: str = "",
-    limit: int = 5,
-    current: bool = False,
-) -> dict[str, Any]:
-    """Search session memories (scope=memory). Prefer CLI when local."""
-    from lib import session_memory as mem
-
-    if not vault_ok():
-        return no_vault()
-    vault = require_vault()
-    if not query.strip():
-        return {"error": "query required"}
-    sf = None
-    if current:
-        try:
-            sf = mem.resolve_current_session(vault)
-        except (ValueError, FileNotFoundError) as e:
-            return {"error": str(e)}
-    elif session_id.strip():
-        sf = session_id.strip()
-    results = mem.memory_recall(
-        vault,
-        get_cfg(),
-        query.strip(),
-        session_id=sf,
-        tag=tag or None,
-        limit=limit,
-    )
-    return {"results": [r.to_dict() for r in results], "count": len(results)}
