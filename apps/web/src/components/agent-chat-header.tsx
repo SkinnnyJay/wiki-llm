@@ -1,0 +1,57 @@
+import { Sparkles } from "lucide-react";
+
+import type { PanelView } from "@/components/agent-chat-view";
+import { Badge } from "@/components/ui/badge";
+
+export function AgentChatHeader({
+  view,
+  busy,
+  sessionName,
+}: {
+  view: PanelView;
+  busy: boolean;
+  sessionName: string;
+}) {
+  return (
+    <header className="shrink-0 border-b border-border/60 bg-card/50 px-4 py-3">
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+              <Sparkles className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-base font-semibold tracking-tight">
+                wiki-llm agent
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Research · ingest · build · learn — same skills as the CLI
+              </p>
+            </div>
+          </div>
+          {view.vaultBadge}
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Badge
+            variant={busy ? "default" : "secondary"}
+            title={view.gateTitle ?? undefined}
+          >
+            {busy ? "Running" : view.gateLabel}
+          </Badge>
+          {view.permissionMode ? (
+            <Badge variant="outline" className="font-mono text-xs font-normal">
+              {view.permissionMode}
+            </Badge>
+          ) : null}
+          <Badge
+            variant="outline"
+            className="hidden max-w-[12rem] truncate font-mono text-xs font-normal sm:inline-flex"
+            title={sessionName}
+          >
+            {sessionName}
+          </Badge>
+        </div>
+      </div>
+    </header>
+  );
+}

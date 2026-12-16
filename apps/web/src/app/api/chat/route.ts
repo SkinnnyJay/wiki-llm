@@ -19,16 +19,24 @@ import {
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
+const HTTP_BAD_REQUEST = 400;
+const HTTP_INTERNAL_ERROR = 500;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+
 type ChatRequestBody = {
   messages?: unknown;
   sessionName?: unknown;
 };
 
-function badRequest(error: string): Response {
-  return new Response(JSON.stringify({ error }), {
-    status: 400,
+function jsonResponse(status: number, body: object): Response {
+  return new Response(JSON.stringify(body), {
+    status,
     headers: { "content-type": "application/json" },
   });
+}
+
+function badRequest(error: string): Response {
+  return jsonResponse(HTTP_BAD_REQUEST, { error });
 }
 
 function isChatMessages(value: unknown): value is UIMessage[] {
@@ -44,10 +52,13 @@ function isChatMessages(value: unknown): value is UIMessage[] {
   );
 }
 
-export async function POST(req: Request) {
-  const authError = requireWebToken(req);
-  if (authError) return authError;
+type ChatTurn = {
+  messages: UIMessage[];
+  sessionName: string;
+  prompt: string;
+};
 
+async function parseChatTurn(req: Request): Promise<ChatTurn | Response> {
   let body: unknown;
   try {
     body = await req.json();
@@ -69,43 +80,52 @@ export async function POST(req: Request) {
   if (!prompt) {
     return badRequest("Missing user message");
   }
+  return { messages: requestBody.messages, sessionName, prompt };
+}
 
+function preflightError(
+  preflight: ReturnType<typeof computeWikiPreflight>,
+): Response | null {
+  if (chatGateFor(preflight) !== "blocked") return null;
+  return jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
+    error: "wiki-llm skills not available",
+    detail:
+      "The server could not find the plugin checkout (skills/wiki-setup/SKILL.md). Set LLM_WIKI_PLUGIN_ROOT to the wiki-llm repo root, or point ACP_WORKSPACE inside that repo. Override: ACP_WEB_SKIP_SKILL_CHECK=1",
+    preflight: preflightForClient(preflight),
+  });
+}
+
+function systemPromptError(): Response | null {
   try {
     getSystemPromptForTurn();
+    return null;
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e);
-    return new Response(
-      JSON.stringify({
-        error: "System prompt unavailable",
-        detail,
-      }),
-      {
-        status: 500,
-        headers: { "content-type": "application/json" },
-      },
-    );
+    return jsonResponse(HTTP_INTERNAL_ERROR, {
+      error: "System prompt unavailable",
+      detail,
+    });
   }
+}
+
+export async function POST(req: Request) {
+  const authError = requireWebToken(req);
+  if (authError) return authError;
+
+  const turn = await parseChatTurn(req);
+  if (turn instanceof Response) return turn;
+  const { messages, sessionName, prompt } = turn;
+
+  const promptError = systemPromptError();
+  if (promptError) return promptError;
 
   const workspace = getWorkspaceDir();
   const preflight = computeWikiPreflight(workspace);
-
-  if (chatGateFor(preflight) === "blocked") {
-    return new Response(
-      JSON.stringify({
-        error: "wiki-llm skills not available",
-        detail:
-          "The server could not find the plugin checkout (skills/wiki-setup/SKILL.md). Set LLM_WIKI_PLUGIN_ROOT to the wiki-llm repo root, or point ACP_WORKSPACE inside that repo. Override: ACP_WEB_SKIP_SKILL_CHECK=1",
-        preflight: preflightForClient(preflight),
-      }),
-      {
-        status: 503,
-        headers: { "content-type": "application/json" },
-      },
-    );
-  }
+  const gateError = preflightError(preflight);
+  if (gateError) return gateError;
 
   const stream = createUIMessageStream({
-    originalMessages: requestBody.messages,
+    originalMessages: messages,
     execute: async ({ writer }) => {
       const id = crypto.randomUUID();
       writer.write({ type: "text-start", id });

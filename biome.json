@@ -12,7 +12,15 @@
   "overrides": [
     {
       "includes": ["**/*.test.ts"],
-      "linter": { "rules": { "style": { "noMagicNumbers": "off" } } }
+      "linter": {
+        "rules": {
+          "style": {
+            "noMagicNumbers": "off",
+            "noExcessiveLinesPerFile": "off"
+          },
+          "complexity": { "noExcessiveLinesPerFunction": "off" }
+        }
+      }
     },
     {
       "includes": [
@@ -34,8 +42,18 @@
     "rules": {
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "error" },
-      "style": { "noMagicNumbers": "error" },
+      "style": {
+        "noMagicNumbers": "error",
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": { "maxLines": 300 }
+        }
+      },
       "complexity": {
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": { "maxLines": 60 }
+        },
         "noExcessiveCognitiveComplexity": {
           "level": "error",
           "options": { "maxAllowedComplexity": 15 }
