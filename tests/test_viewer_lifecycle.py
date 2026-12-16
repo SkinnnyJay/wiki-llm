@@ -158,3 +158,15 @@ def test_stop_never_terminates_a_reused_pid(vault: Path, monkeypatch, capsys) ->
     assert terminated == []
     assert bgsvc.read_record(vault, "viewer") is None
     assert "identity" in capsys.readouterr().err
+
+
+def test_stop_keeps_the_record_when_the_viewer_does_not_answer(vault: Path, monkeypatch) -> None:
+    _record(vault)
+    terminated: list[int] = []
+    monkeypatch.setattr(bgsvc, "pid_is_running", lambda pid: True)
+    monkeypatch.setattr(core_commands, "_viewer_identity_matches", lambda record: None)
+    monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
+
+    assert core_commands.cmd_stop_viewer_http(vault) == 1
+    assert terminated == []
+    assert bgsvc.read_record(vault, "viewer") is not None

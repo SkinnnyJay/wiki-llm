@@ -12,6 +12,7 @@ import webbrowser
 from http.client import HTTPResponse
 from pathlib import Path
 from typing import cast
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 SCRIPT_DIR = Path(__file__).resolve().parent.parent
@@ -66,13 +67,16 @@ LEGACY_VIEWER_PID_NAME = ".viewer-http.pid"
 VIEWER_IDENTITY_NAME = ".viewer-http.identity"
 
 
-def _viewer_identity_matches(record: bgsvc.ServiceRecord) -> bool:
+def _viewer_identity_matches(record: bgsvc.ServiceRecord) -> bool | None:
+    """None when nothing answered, so ownership is still unknown."""
     url = f"http://{record.host}:{record.port}/{VIEWER_IDENTITY_NAME}"
     try:
         with cast(HTTPResponse, urlopen(url, timeout=bgsvc.PROBE_TIMEOUT_SECONDS)) as response:
             return response.status == 200 and response.read().decode("utf-8") == record.token
-    except (OSError, ValueError):
+    except (HTTPError, ValueError):
         return False
+    except OSError:
+        return None
 
 
 def _clear_viewer_files(og_dir: Path) -> None:
@@ -123,7 +127,15 @@ def cmd_stop_viewer_http(vault: Path) -> int:
         )
         return 1
 
-    if not _viewer_identity_matches(record):
+    identity = _viewer_identity_matches(record)
+    if identity is None:
+        print(
+            f"Could not reach the viewer to verify PID {record.pid}; "
+            "left it running and kept its record. Retry in a moment.",
+            file=sys.stderr,
+        )
+        return 1
+    if not identity:
         bgsvc.remove_record(vault, VIEWER_KIND)
         _clear_viewer_files(og_dir)
         print(
