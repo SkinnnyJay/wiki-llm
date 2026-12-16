@@ -2,180 +2,81 @@
 
 from __future__ import annotations
 
-import datetime
-import fnmatch
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from lib.search import SearchResult, get_search_backend
+from lib.session_memory_files import (
+    _FM_END,
+    _ROUNDS_MARKER,
+    _SECTION_AGENT,
+    _SECTION_COMPACT,
+    _dump_frontmatter,
+    _fm_tags,
+    _merge_tags,
+    _parse_simple_frontmatter,
+    _resolve_sessions,
+    _utc_now,
+    memory_dir,
+    memory_enabled,
+    resolve_current_session,
+    resolve_session_arg,
+    sanitize_session_id,
+)
+from lib.session_memory_query import (
+    PruneOptions,
+    RecallOptions,
+    auto_prune_if_needed,
+    memory_prune,
+    memory_recall,
+)
+
+__all__ = [
+    "MAX_PREVIEW_CHARS",
+    "PruneOptions",
+    "RecallOptions",
+    "SaveOptions",
+    "_FM_END",
+    "auto_prune_if_needed",
+    "memory_dir",
+    "memory_enabled",
+    "memory_list",
+    "memory_log_round",
+    "memory_prune",
+    "memory_recall",
+    "memory_save",
+    "memory_show",
+    "resolve_current_session",
+    "resolve_session_arg",
+    "sanitize_session_id",
+]
 
 MAX_PREVIEW_CHARS = 500
 
-_ROUNDS_MARKER = "<!-- llm-wiki-memory:rounds -->"
-_FM_END = re.compile(r"^---\s*$", re.MULTILINE)
-_SECTION_COMPACT = "## Compact summary"
-_SECTION_AGENT = "## Agent notes"
+
+@dataclass(frozen=True)
+class SaveOptions:
+    """Keyword options accepted by ``memory_save``."""
+
+    summary: str | None = None
+    compact_summary: str | None = None
+    tags: list[str] | None = None
+    metadata: dict[str, Any] | None = None
 
 
-def _utc_now() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def memory_dir(vault: Path, cfg: dict[str, Any]) -> Path:
-    from lib.path_safety import resolve_under
-
-    mem = cfg.get("memory") or {}
-    rel = (mem.get("dir") or "raw/memory").strip().strip("/") or "raw/memory"
-    resolved = resolve_under(vault, rel)
-    if resolved is None:
-        raise ValueError(
-            f"memory.dir escapes vault ({rel!r}); use a path under the vault (default raw/memory)"
-        )
-    return resolved
-
-
-def memory_enabled(cfg: dict[str, Any]) -> bool:
-    return bool((cfg.get("memory") or {}).get("enabled"))
-
-
-def sanitize_session_id(session_id: str) -> str:
-    s = session_id.strip()
-    if not s:
-        return "unknown"
-    out = []
-    for c in s:
-        if c.isalnum() or c in "._-":
-            out.append(c)
-        else:
-            out.append("_")
-    return "".join(out) or "unknown"
-
-
-def resolve_current_session(vault: Path) -> str:
-    p = vault / ".current-session"
-    if not p.is_file():
-        raise FileNotFoundError(
-            "No .current-session in vault — run from Claude Code hooks or pass --session-id"
-        )
-    sid = p.read_text(encoding="utf-8", errors="replace").strip()
-    if not sid:
-        raise ValueError(".current-session is empty")
-    return sid
-
-
-def resolve_session_arg(
-    vault: Path,
-    *,
-    session_id: str | None,
-    current: bool,
-) -> str:
-    if current:
-        return resolve_current_session(vault)
-    if session_id:
-        return session_id.strip()
-    raise ValueError("Pass --session-id or --current")
-
-
-def _parse_simple_frontmatter(text: str) -> tuple[dict[str, str], str]:
-    if not text.startswith("---"):
-        return {}, text
-    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?", text, re.DOTALL)
-    if not m:
-        return {}, text
-    fm: dict[str, str] = {}
-    for line in m.group(1).splitlines():
-        if ":" in line:
-            k, v = line.split(":", 1)
-            fm[k.strip()] = v.strip().strip('"').strip("'")
-    body = text[m.end() :]
-    return fm, body
-
-
-def _dump_frontmatter(fm: dict[str, str]) -> str:
-    lines = ["---"]
-    order = ("session_id", "created", "updated", "tags", "rounds", "meta_json")
-    seen: set[str] = set()
-    for k in order:
-        if k in fm:
-            lines.append(f"{k}: {fm[k]}")
-            seen.add(k)
-    for k in sorted(fm.keys()):
-        if k not in seen:
-            lines.append(f"{k}: {fm[k]}")
-    lines.append("---")
-    return "\n".join(lines) + "\n"
-
-
-def _merge_tags(existing: str, new_tags: list[str] | None) -> str:
-    cur = {t.strip() for t in existing.replace(",", " ").split() if t.strip()}
-    if new_tags:
-        cur.update(t.strip() for t in new_tags if t.strip())
-    return ", ".join(sorted(cur))
-
-
-def _session_paths(mem_root: Path) -> list[Path]:
-    if not mem_root.is_dir():
-        return []
-    return sorted(mem_root.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)
-
-
-def _match_session_filter(
-    stem: str,
-    session_id: str | None,
-) -> bool:
-    if not session_id:
-        return True
-    parts = [p.strip() for p in session_id.split(",") if p.strip()]
-    return any(fnmatch.fnmatch(stem, pat) or stem == pat for pat in parts)
-
-
-def _fm_tags(fm: dict[str, str]) -> list[str]:
-    raw = fm.get("tags", "") or fm.get("llm_wiki_tags", "")
-    return [t.strip() for t in raw.replace(",", " ").split() if t.strip()]
-
-
-def _resolve_sessions(
-    vault: Path,
-    cfg: dict[str, Any],
-    *,
-    session_id: str | None = None,
-    tag: str | None = None,
-) -> list[Path]:
-    mem_root = memory_dir(vault, cfg)
-    out: list[Path] = []
-    for p in _session_paths(mem_root):
-        stem = p.stem
-        if not _match_session_filter(stem, session_id):
-            continue
-        if tag:
-            text = p.read_text(encoding="utf-8", errors="replace")
-            fm, _ = _parse_simple_frontmatter(text)
-            tags = _fm_tags(fm)
-            if tag not in tags:
-                continue
-        out.append(p)
-    return out
-
-
-def memory_save(
-    vault: Path,
-    cfg: dict[str, Any],
-    session_id: str,
-    *,
-    summary: str | None = None,
-    compact_summary: str | None = None,
-    tags: list[str] | None = None,
-    metadata: dict[str, Any] | None = None,
-) -> Path:
+def _open_session(vault: Path, cfg: dict[str, Any], session_id: str) -> tuple[str, Path]:
     if not memory_enabled(cfg):
         raise RuntimeError("memory.enabled is false in config")
     sid = sanitize_session_id(session_id)
     mem_root = memory_dir(vault, cfg)
     mem_root.mkdir(parents=True, exist_ok=True)
-    path = mem_root / f"{sid}.md"
-    now = _utc_now()
+    return sid, mem_root / f"{sid}.md"
+
+
+def _load_session(path: Path, sid: str, now: str) -> tuple[dict[str, str], str]:
+    """Existing frontmatter and body (empty for a new session), stamped with ``now``."""
     if path.is_file():
         text = path.read_text(encoding="utf-8", errors="replace")
         fm, body = _parse_simple_frontmatter(text)
@@ -184,26 +85,49 @@ def memory_save(
     fm.setdefault("session_id", sid)
     fm.setdefault("created", now)
     fm["updated"] = now
-    if tags:
-        fm["tags"] = _merge_tags(fm.get("tags", ""), tags)
-    if metadata is not None:
-        fm["meta_json"] = json.dumps(metadata, ensure_ascii=False)
+    return fm, body
+
+
+def _with_skeleton(body: str, sid: str) -> str:
     if not body.strip():
-        body = (
+        return (
             f"# Session {sid}\n\n{_SECTION_COMPACT}\n\n\n{_SECTION_AGENT}\n\n\n{_ROUNDS_MARKER}\n"
         )
-    elif _ROUNDS_MARKER not in body:
-        body = body.rstrip() + f"\n\n{_ROUNDS_MARKER}\n"
-    if compact_summary is not None:
-        body = _replace_section(body, _SECTION_COMPACT, compact_summary.strip())
-    if summary is not None:
-        body = _replace_section(body, _SECTION_AGENT, summary.strip())
-    rounds = len(re.findall(r"\*\*[^*]+\*\* \| Round \d+", body))
-    fm["rounds"] = str(rounds)
-    out_text = _dump_frontmatter(fm) + body
-    path.write_text(out_text, encoding="utf-8")
+    if _ROUNDS_MARKER not in body:
+        return body.rstrip() + f"\n\n{_ROUNDS_MARKER}\n"
+    return body
+
+
+def _write_session(
+    vault: Path, cfg: dict[str, Any], path: Path, fm: dict[str, str], body: str
+) -> Path:
+    path.write_text(_dump_frontmatter(fm) + body, encoding="utf-8")
     auto_prune_if_needed(vault, cfg)
     return path
+
+
+def memory_save(
+    vault: Path,
+    cfg: dict[str, Any],
+    session_id: str,
+    **options: Any,
+) -> Path:
+    """Create or update a session file. ``options`` are the ``SaveOptions`` fields."""
+    opts = SaveOptions(**options)
+    sid, path = _open_session(vault, cfg, session_id)
+    fm, body = _load_session(path, sid, _utc_now())
+    if opts.tags:
+        fm["tags"] = _merge_tags(fm.get("tags", ""), opts.tags)
+    if opts.metadata is not None:
+        fm["meta_json"] = json.dumps(opts.metadata, ensure_ascii=False)
+    body = _with_skeleton(body, sid)
+    if opts.compact_summary is not None:
+        body = _replace_section(body, _SECTION_COMPACT, opts.compact_summary.strip())
+    if opts.summary is not None:
+        body = _replace_section(body, _SECTION_AGENT, opts.summary.strip())
+    rounds = len(re.findall(r"\*\*[^*]+\*\* \| Round \d+", body))
+    fm["rounds"] = str(rounds)
+    return _write_session(vault, cfg, path, fm, body)
 
 
 def _replace_section(body: str, heading: str, content: str) -> str:
@@ -228,45 +152,25 @@ def memory_log_round(
     *,
     message_preview: str | None = None,
 ) -> Path:
-    if not memory_enabled(cfg):
-        raise RuntimeError("memory.enabled is false in config")
-    sid = sanitize_session_id(session_id)
-    mem_root = memory_dir(vault, cfg)
-    mem_root.mkdir(parents=True, exist_ok=True)
-    path = mem_root / f"{sid}.md"
+    sid, path = _open_session(vault, cfg, session_id)
     preview = (message_preview or "").strip()
     if len(preview) > MAX_PREVIEW_CHARS:
         preview = preview[:497] + "..."
     now = _utc_now()
-    if path.is_file():
-        text = path.read_text(encoding="utf-8", errors="replace")
-        fm, body = _parse_simple_frontmatter(text)
-    else:
-        fm, body = {}, ""
-    fm.setdefault("session_id", sid)
-    fm.setdefault("created", now)
-    fm["updated"] = now
+    fm, body = _load_session(path, sid, now)
     try:
         n = int(fm.get("rounds", "0") or "0")
     except ValueError:
         n = 0
     n += 1
     fm["rounds"] = str(n)
-    if not body.strip():
-        body = (
-            f"# Session {sid}\n\n{_SECTION_COMPACT}\n\n\n{_SECTION_AGENT}\n\n\n{_ROUNDS_MARKER}\n"
-        )
-    elif _ROUNDS_MARKER not in body:
-        body = body.rstrip() + f"\n\n{_ROUNDS_MARKER}\n"
+    body = _with_skeleton(body, sid)
     block = f"\n---\n\n**{now}** | Round {n}\n\n{preview}\n"
     if _ROUNDS_MARKER in body:
         body = body.replace(_ROUNDS_MARKER, _ROUNDS_MARKER + block, 1)
     else:
         body = body.rstrip() + block
-    out_text = _dump_frontmatter(fm) + body
-    path.write_text(out_text, encoding="utf-8")
-    auto_prune_if_needed(vault, cfg)
-    return path
+    return _write_session(vault, cfg, path, fm, body)
 
 
 def memory_list(
@@ -302,83 +206,3 @@ def memory_show(vault: Path, cfg: dict[str, Any], session_id: str) -> str:
     if not path.is_file():
         raise FileNotFoundError(str(path))
     return path.read_text(encoding="utf-8", errors="replace")
-
-
-def memory_recall(
-    vault: Path,
-    cfg: dict[str, Any],
-    query: str,
-    *,
-    session_id: str | None = None,
-    tag: str | None = None,
-    limit: int = 5,
-    wing: str | None = None,
-    room: str | None = None,
-) -> list[SearchResult]:
-    backend = get_search_backend(vault, cfg)
-    raw = backend.search(query, limit=limit * 4, tag=tag, scope="memory", wing=wing, room=room)
-    if not session_id:
-        return raw[:limit]
-    stems = {
-        p.stem
-        for p in _session_paths(memory_dir(vault, cfg))
-        if _match_session_filter(p.stem, session_id)
-    }
-    out: list[SearchResult] = []
-    for r in raw:
-        for stem in stems:
-            if r.path.startswith(f"raw/memory/{stem}"):
-                out.append(r)
-                break
-    return out[:limit]
-
-
-def memory_prune(
-    vault: Path,
-    cfg: dict[str, Any],
-    *,
-    session_id: str | None = None,
-    tag: str | None = None,
-    older_than_days: int | None = None,
-    keep: int | None = None,
-    dry_run: bool = False,
-) -> dict[str, Any]:
-    """Delete session memory files. Requires at least one of: older_than_days, keep, or
-    session_id."""
-    mem_root = memory_dir(vault, cfg)
-    if not mem_root.is_dir():
-        return {"deleted": [], "dry_run": dry_run}
-    # Never widen an empty match to "all sessions": a mistyped --session-id would wipe everything.
-    pool = _resolve_sessions(vault, cfg, session_id=session_id, tag=tag)
-    to_delete: list[Path] = []
-    if older_than_days is not None:
-        cutoff = datetime.datetime.now(datetime.timezone.utc).timestamp() - older_than_days * 86400
-        to_delete = [p for p in pool if p.stat().st_mtime < cutoff]
-    elif keep is not None and keep >= 0:
-        newest_first = sorted(pool, key=lambda p: p.stat().st_mtime, reverse=True)
-        to_delete = newest_first[keep:]
-    elif session_id or tag:
-        to_delete = list(pool)
-    else:
-        raise ValueError("memory prune: specify --older-than, --keep, or --session-id / --tag")
-    deleted: list[str] = []
-    for p in to_delete:
-        rel = p.relative_to(vault).as_posix()
-        if not dry_run:
-            p.unlink(missing_ok=True)
-        deleted.append(rel)
-    return {"deleted": deleted, "dry_run": dry_run}
-
-
-def auto_prune_if_needed(vault: Path, cfg: dict[str, Any]) -> None:
-    mem = cfg.get("memory") or {}
-    max_s = mem.get("max_sessions")
-    if not isinstance(max_s, int) or max_s <= 0:
-        return
-    mem_root = memory_dir(vault, cfg)
-    paths = sorted(_session_paths(mem_root), key=lambda p: p.stat().st_mtime)
-    if len(paths) <= max_s:
-        return
-    to_delete = paths[: len(paths) - max_s]
-    for p in to_delete:
-        p.unlink(missing_ok=True)
