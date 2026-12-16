@@ -1,6 +1,6 @@
 ---
 name: wiki-raw-prepare
-description: Cleans and validates noisy raw/ markdown (HTML/PDF/OCR) into maintainable Markdown before wiki-ingest.
+description: Cleans and validates noisy raw/ markdown (HTML/PDF/OCR) before wiki-ingest. Delegate when one or more raw files need structural cleanup; it does not merge into wiki/.
 model: sonnet
 effort: medium
 maxTurns: 25
