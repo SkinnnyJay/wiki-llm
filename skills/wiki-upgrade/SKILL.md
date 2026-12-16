@@ -47,7 +47,7 @@ git log -1 --oneline
 ### Step 4 — Vault compatibility
 
 - Run **`bin/llm-wiki --vault /path/to/llm-wiki doctor`** (`--vault` goes before the subcommand).
-- To add new config keys without changing the user's values, run the same command with **`doctor --fix`** after they confirm.
+- To add new config keys, run the same command with **`doctor --fix`** after they confirm. Tell them first that it also updates the config `version` and replaces `null` or empty non-secret values with defaults. A `null` `memory.max_sessions` becomes `50`, which prunes older sessions; `0` keeps them all.
 
 ## Done looks like
 

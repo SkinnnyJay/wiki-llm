@@ -70,7 +70,7 @@ By default, ingest, compile, lint and benchmark tools are off over MCP, and loca
 - Marketplace install: run `/plugin marketplace update wiki-llm`, then `/reload-plugins`.
 - Clone: `git pull --ff-only`, then `./setup`.
 
-After an update, `llm-wiki doctor --fix` adds new config keys to your vault without changing your values.
+After an update, `llm-wiki doctor --fix` adds new config keys to your vault. It also sets the config `version` to the current one and replaces `null` or empty values with the defaults, except for keys that hold secrets. A `null` `memory.max_sessions` becomes `50`, which prunes older sessions; set it to `0` first to keep them all.
 
 ## Uninstall
 

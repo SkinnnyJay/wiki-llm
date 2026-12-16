@@ -8,7 +8,7 @@ Settings live in `config.json` at the vault root (usually `llm-wiki/config.json`
 
 - In Claude Code: `/llm-wiki:configure`.
 - In a terminal: `llm-wiki configure -i`, or `llm-wiki configure --help` for single flags.
-- By hand: edit the file. `llm-wiki doctor` checks it, and `doctor --fix` adds missing keys.
+- By hand: edit the file. `llm-wiki doctor` checks it, and `doctor --fix` adds missing keys, updates `version` and fills `null` or empty non-secret values with defaults.
 
 Over MCP, `wiki_configure` cannot change `mcp.*`, `security.*`, `ingestion_security.*`, `storage.*`, `hooks.*`, `memory.dir`, `benchmark.data_cache_dir` or `benchmark.results_dir` unless `mcp.configure_allowlist` lists them.
 
