@@ -35,6 +35,21 @@ def raw_memory_rel_prefix(cfg: dict[str, Any]) -> str:
     return mem_rel
 
 
+def _rejected(rel: str, error: str, path: Path | None) -> RawValidationResult:
+    """Result for a path that cannot be validated at all."""
+    return {
+        "ok": False,
+        "valid": False,
+        "error": error,
+        "rel": rel,
+        "path": f"raw/{rel}",
+        "path_obj": path,
+        "issues": [],
+        "autofix_applied": [],
+        "skipped": None,
+    }
+
+
 def validate_raw_file_result(
     vault: Path,
     cfg: dict[str, Any],
@@ -51,30 +66,10 @@ def validate_raw_file_result(
         path = raw_file_path(vault, rel)
     except SystemExit as e:
         msg = " ".join(str(a) for a in (e.args or ())) or "invalid path"
-        return {
-            "ok": False,
-            "valid": False,
-            "error": msg,
-            "rel": rel,
-            "path": f"raw/{rel}",
-            "path_obj": None,
-            "issues": [],
-            "autofix_applied": [],
-            "skipped": None,
-        }
+        return _rejected(rel, msg, None)
 
     if not path.is_file():
-        return {
-            "ok": False,
-            "valid": False,
-            "error": f"Not a file: raw/{rel}",
-            "rel": rel,
-            "path": f"raw/{rel}",
-            "path_obj": path,
-            "issues": [],
-            "autofix_applied": [],
-            "skipped": None,
-        }
+        return _rejected(rel, f"Not a file: raw/{rel}", path)
 
     mem_rel = raw_memory_rel_prefix(cfg)
     if rel == mem_rel or rel.startswith(mem_rel + "/"):

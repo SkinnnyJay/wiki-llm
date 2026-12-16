@@ -119,15 +119,7 @@ def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
     include_raw = graph_cfg.get("include_raw_nodes", True)
     include_curated = graph_cfg.get("curated_by_edges", True)
 
-    tags_path = vault / "raw" / ".tags.json"
-    from lib.json_index import CorruptIndexError, load_json_object
-
-    try:
-        index = load_json_object(tags_path, default_if_missing={})
-    except CorruptIndexError:
-        raise
-    if not isinstance(index, dict):
-        raise CorruptIndexError(tags_path, "tags index root must be a JSON object")
+    index = _load_tag_index(vault / "raw" / ".tags.json")
 
     all_raw: set[str] = set()
     for paths in index.values():
@@ -140,6 +132,27 @@ def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
         else []
     )
 
+    edges = _shared_tag_edges(index)
+    if include_curated:
+        edges.extend(_curated_edges(vault / "wiki", index))
+
+    return raw_nodes, edges
+
+
+def _load_tag_index(tags_path: Path) -> dict:
+    from lib.json_index import CorruptIndexError, load_json_object
+
+    try:
+        index = load_json_object(tags_path, default_if_missing={})
+    except CorruptIndexError:
+        raise
+    if not isinstance(index, dict):
+        raise CorruptIndexError(tags_path, "tags index root must be a JSON object")
+    return index
+
+
+def _shared_tag_edges(index: dict) -> list[dict]:
+    """One edge between every pair of raw files that share a tag."""
     edges: list[dict] = []
     for tag, paths in index.items():
         if not isinstance(paths, list):
@@ -147,11 +160,26 @@ def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
         for i, a in enumerate(paths):
             for b in paths[i + 1 :]:
                 edges.append({"source": a, "target": b, "kind": f"tag:{tag}"})
+    return edges
 
-    if include_curated:
-        edges.extend(_curated_edges(vault / "wiki", index))
 
-    return raw_nodes, edges
+def _assign_clusters(
+    slim: list[dict[str, Any]],
+    mode: str,
+    pairs: list[tuple[str, str]],
+    degrees: dict[str, int],
+    id_to_title: dict[str, str],
+) -> list[dict[str, Any]]:
+    """Stamp each node's cluster and degree; return cluster metadata (knowledge mode)."""
+    clusters: list[dict[str, Any]] = []
+    mapping: dict[str, int] = {}
+    if mode == "knowledge" and slim:
+        groups = _connected_components({n["id"] for n in slim}, pairs)
+        mapping, clusters = _cluster_metadata(groups, id_to_title)
+    for n in slim:
+        n["cluster"] = mapping[n["id"]] if mapping else 0
+        n["degree"] = degrees.get(n["id"], 0)
+    return clusters
 
 
 def build_graph_bundle(vault: Path, cfg: dict[str, Any], out_dir: Path, mode: str) -> Path:
@@ -180,17 +208,7 @@ def build_graph_bundle(vault: Path, cfg: dict[str, Any], out_dir: Path, mode: st
     deg = _undirected_degrees(node_ids, edges)
     pairs = [(e["source"], e["target"]) for e in edges]
 
-    clusters: list[dict[str, Any]] = []
-    if mode == "knowledge" and slim:
-        groups = _connected_components(node_ids, pairs)
-        mapping, clusters = _cluster_metadata(groups, id_to_title)
-        for n in slim:
-            n["cluster"] = mapping[n["id"]]
-            n["degree"] = deg.get(n["id"], 0)
-    else:
-        for n in slim:
-            n["cluster"] = 0
-            n["degree"] = deg.get(n["id"], 0)
+    clusters = _assign_clusters(slim, mode, pairs, deg, id_to_title)
 
     pname = str((cfg.get("persona") or {}).get("name") or "Gennie")
     payload: dict[str, Any] = {

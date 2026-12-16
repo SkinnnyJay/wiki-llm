@@ -32,37 +32,53 @@ def cmd_check(args) -> int:
         print(f"Note: no config at {cfg_path} — run: llm-wiki setup", file=sys.stderr)
 
     if getattr(args, "plugin_repo", False):
-        root = plugin_root()
-        from lib.agent_docs import verify_agent_docs
-
-        if verify_agent_docs(root, quiet=True) != 0:
-            errs += 1
-        scripts = root / "scripts"
-        if scripts.is_dir():
-            ok = compileall.compile_dir(str(scripts), quiet=1, maxlevels=16)
-            if not ok:
-                print("compileall reported failures under scripts/", file=sys.stderr)
-                errs += 1
-        else:
-            print(f"Missing scripts dir: {scripts}", file=sys.stderr)
-            errs += 1
+        errs += _plugin_repo_errors()
 
     claude = shutil.which("claude")
     if claude and getattr(args, "claude_validate", False):
-        root = plugin_root()
-        r = subprocess.run(
-            [claude, "plugin", "validate", str(root)],
-            cwd=str(root),
-            capture_output=True,
-            text=True,
-        )
-        if r.returncode != 0:
-            print(r.stdout or "", end="")
-            print(r.stderr or "", end="", file=sys.stderr)
-            errs += 1
-        else:
-            print("claude plugin validate: OK")
+        errs += _claude_validate_errors(claude)
 
+    _print_next_steps()
+    return 1 if errs else 0
+
+
+def _plugin_repo_errors() -> int:
+    """Agent-doc sync verification and compileall on the plugin checkout."""
+    errs = 0
+    root = plugin_root()
+    from lib.agent_docs import verify_agent_docs
+
+    if verify_agent_docs(root, quiet=True) != 0:
+        errs += 1
+    scripts = root / "scripts"
+    if scripts.is_dir():
+        ok = compileall.compile_dir(str(scripts), quiet=1, maxlevels=16)
+        if not ok:
+            print("compileall reported failures under scripts/", file=sys.stderr)
+            errs += 1
+    else:
+        print(f"Missing scripts dir: {scripts}", file=sys.stderr)
+        errs += 1
+    return errs
+
+
+def _claude_validate_errors(claude: str) -> int:
+    root = plugin_root()
+    r = subprocess.run(
+        [claude, "plugin", "validate", str(root)],
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0:
+        print(r.stdout or "", end="")
+        print(r.stderr or "", end="", file=sys.stderr)
+        return 1
+    print("claude plugin validate: OK")
+    return 0
+
+
+def _print_next_steps() -> None:
     print()
     print("Next steps:")
     print(
@@ -80,7 +96,6 @@ def cmd_check(args) -> int:
         "  Each commands/*.md and skills/*/SKILL.md has a ## Smoke check section (CLI + "
         "agent prompt)."
     )
-    return 1 if errs else 0
 
 
 def cmd_smoke_test(args) -> int:

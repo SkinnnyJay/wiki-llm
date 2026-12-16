@@ -36,6 +36,21 @@ OPTIONAL_SCHEMA_KEYS = (
 )
 
 
+def _parse_value(v: str) -> Any:
+    """An inline list, boolean, number or (unquoted) string."""
+    if v.startswith("[") and v.endswith("]"):
+        inner = v[1:-1].strip()
+        return [p.strip().strip("\"'") for p in inner.split(",") if p.strip()] if inner else []
+    if v.lower() in ("true", "false"):
+        return v.lower() == "true"
+    try:
+        if "." in v:
+            return float(v)
+        return int(v)
+    except ValueError:
+        return v.strip("\"'")
+
+
 def parse_wiki_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     """Best-effort YAML-ish frontmatter parse (stdlib only; subset)."""
     if not text.startswith("---"):
@@ -67,22 +82,7 @@ def parse_wiki_frontmatter(text: str) -> tuple[dict[str, Any], str]:
             key = k
             list_acc = []
             continue
-        if v.startswith("[") and v.endswith("]"):
-            inner = v[1:-1].strip()
-            fm[k] = [p.strip().strip("\"'") for p in inner.split(",") if p.strip()] if inner else []
-            continue
-        if v.lower() in ("true", "false"):
-            fm[k] = v.lower() == "true"
-            continue
-        try:
-            if "." in v:
-                fm[k] = float(v)
-            else:
-                fm[k] = int(v)
-            continue
-        except ValueError:
-            pass
-        fm[k] = v.strip("\"'")
+        fm[k] = _parse_value(v)
     if list_acc is not None and key is not None:
         fm[key] = list_acc
     return fm, body

@@ -46,25 +46,33 @@ def normalize_transcript_to_markdown(text: str, *, title: str = "Conversation") 
     return "".join(parts)
 
 
+def _turn_from_line(line: str) -> tuple[str, str] | None:
+    """(speaker, content) for one JSONL record, or None if it is not a turn."""
+    line = line.strip()
+    if not line:
+        return None
+    try:
+        obj = json.loads(line)
+    except json.JSONDecodeError:
+        return None
+    role = str(obj.get("role") or obj.get("type") or "").lower()
+    content = str(obj.get("content") or obj.get("text") or "").strip()
+    if not content:
+        return None
+    if role in ("user", "human"):
+        return "user", content
+    if role in ("assistant", "ai", "model"):
+        return "assistant", content
+    return None
+
+
 def parse_claude_code_jsonl(path: Path) -> str:
     """Best-effort: read JSON lines with role/content fields."""
     turns: list[tuple[str, str]] = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            obj = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        role = str(obj.get("role") or obj.get("type") or "").lower()
-        content = str(obj.get("content") or obj.get("text") or "").strip()
-        if not content:
-            continue
-        if role in ("user", "human"):
-            turns.append(("user", content))
-        elif role in ("assistant", "ai", "model"):
-            turns.append(("assistant", content))
+        turn = _turn_from_line(line)
+        if turn is not None:
+            turns.append(turn)
     pairs: list[tuple[str, str]] = []
     i = 0
     while i + 1 < len(turns):
