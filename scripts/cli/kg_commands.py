@@ -12,6 +12,7 @@ from typing import Any
 from lib.config_loader import load_config
 from lib.paths import resolve_vault
 
+from cli import keys
 from cli.arguments import KnowledgeGraphArgs, required_text
 
 USAGE = "Usage: llm-wiki kg {add|query|invalidate|timeline|stats|rebuild|conflicts}"
@@ -28,15 +29,15 @@ class _KgContext:
 
 def _required_triple(options: KnowledgeGraphArgs) -> tuple[str, str, str]:
     return (
-        required_text(options.subject, "subject"),
-        required_text(options.predicate, "predicate"),
-        required_text(options.object_value, "object"),
+        required_text(options.subject, keys.SUBJECT),
+        required_text(options.predicate, keys.PREDICATE),
+        required_text(options.object_value, keys.OBJECT),
     )
 
 
 def _report_conflicts(ctx: _KgContext, triple: tuple[str, str, str]) -> bool:
     """Print active triples that contradict `triple`; true when any exist."""
-    kg_cfg = ctx.cfg.get("knowledge_graph") or {}
+    kg_cfg = ctx.cfg.get(keys.KNOWLEDGE_GRAPH) or {}
     if not bool(kg_cfg.get("fact_check_on_add", True)):
         return False
     from lib.fact_checker import conflicting_objects_for_predicate
@@ -82,7 +83,7 @@ def _add(ctx: _KgContext) -> int:
 
 
 def _query(ctx: _KgContext) -> int:
-    entity = required_text(ctx.options.entity, "entity")
+    entity = required_text(ctx.options.entity, keys.ENTITY)
     results = ctx.kg.query_entity(entity, as_of=ctx.options.as_of)
     if ctx.options.json_out:
         from lib.emit import emit_json
@@ -93,8 +94,8 @@ def _query(ctx: _KgContext) -> int:
         print(f"No facts found for: {entity}")
         return 0
     for t in results:
-        ended = f"  (ended {t['valid_until']})" if t.get("valid_until") else ""
-        print(f"  {t['s']} → {t['p']} → {t['o']}  [{t.get('valid_from', UNKNOWN_DATE)}]{ended}")
+        ended = f"  (ended {t[keys.VALID_UNTIL]})" if t.get(keys.VALID_UNTIL) else ""
+        print(f"  {t['s']} → {t['p']} → {t['o']}  [{t.get(keys.VALID_FROM, UNKNOWN_DATE)}]{ended}")
     return 0
 
 
@@ -115,8 +116,8 @@ def _timeline(ctx: _KgContext) -> int:
         print("No facts." if not entity else f"No facts for: {entity}")
         return 0
     for t in results:
-        ended = f" → ended {t['valid_until']}" if t.get("valid_until") else ""
-        print(f"  [{t.get('valid_from', UNKNOWN_DATE)}] {t['s']} → {t['p']} → {t['o']}{ended}")
+        ended = f" → ended {t[keys.VALID_UNTIL]}" if t.get(keys.VALID_UNTIL) else ""
+        print(f"  [{t.get(keys.VALID_FROM, UNKNOWN_DATE)}] {t['s']} → {t['p']} → {t['o']}{ended}")
     return 0
 
 
@@ -154,9 +155,9 @@ def _conflicts(ctx: _KgContext) -> int:
     if ctx.options.json_out:
         rows = [
             {
-                "subject": c["subject"],
-                "predicate": c["predicate"],
-                "objects": c["objects"],
+                "subject": c[keys.SUBJECT],
+                "predicate": c[keys.PREDICATE],
+                "objects": c[keys.OBJECTS],
             }
             for c in conflicts
         ]
@@ -167,7 +168,7 @@ def _conflicts(ctx: _KgContext) -> int:
             return 0
         print(f"{len(conflicts)} conflict(s):")
         for c in conflicts:
-            print(f"  {c['subject']} → {c['predicate']} → " + " | ".join(c["objects"]))
+            print(f"  {c[keys.SUBJECT]} → {c[keys.PREDICATE]} → " + " | ".join(c[keys.OBJECTS]))
     return 1 if conflicts else 0
 
 

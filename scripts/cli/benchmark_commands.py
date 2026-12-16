@@ -12,12 +12,13 @@ from typing import Any
 from lib.config_loader import load_config
 from lib.paths import plugin_root, resolve_vault
 
+from cli import keys, words
 from cli.arguments import BenchmarkArgs
 from cli.benchmark_context import SUITE_LME, BenchmarkContext
 from cli.benchmark_run import run_suite
 
 USAGE = "Usage: llm-wiki benchmark {run|suites|report|history|compare|analyze}"
-COMMANDS_ALLOWED_WHEN_DISABLED = ("analyze", "suites")
+COMMANDS_ALLOWED_WHEN_DISABLED = (words.ANALYZE, words.SUITES)
 METRIC_PREFIX = "benchmark."
 REPORT_JSON_ROWS = 2000
 REPORT_TEXT_ROWS = 50
@@ -50,19 +51,19 @@ def _report(ctx: BenchmarkContext) -> int:
         return 0
     for r in bench[-REPORT_TEXT_ROWS:]:
         ts = r.get("ts", "")[:TIMESTAMP_CHARS]
-        print(f"{ts}  {r.get('key')}={r.get('value')}  {r.get('meta', {})}")
+        print(f"{ts}  {r.get('key')}={r.get(keys.VALUE)}  {r.get(keys.META, {})}")
     return 0
 
 
 def _history(ctx: BenchmarkContext) -> int:
     hist_limit = ctx.options.history_limit or DEFAULT_HISTORY_LIMIT
     for r in _benchmark_records(ctx)[-hist_limit:]:
-        print(f"{r.get('ts', '')[:TIMESTAMP_CHARS]}  {r.get('key')}={r.get('value')}")
+        print(f"{r.get('ts', '')[:TIMESTAMP_CHARS]}  {r.get('key')}={r.get(keys.VALUE)}")
     return 0
 
 
 def _snapshot(row: dict[str, Any]) -> dict[str, Any]:
-    return {"ts": row.get("ts"), "recall_at_5": row.get("value"), "meta": row.get("meta")}
+    return {"ts": row.get("ts"), "recall_at_5": row.get(keys.VALUE), "meta": row.get(keys.META)}
 
 
 def _compare(ctx: BenchmarkContext) -> int:
@@ -123,8 +124,8 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     options = BenchmarkArgs.from_namespace(args)
     vault = resolve_vault(override=options.vault)
     cfg = load_config(vault)
-    ctx = BenchmarkContext(options, vault, cfg, cfg.get("benchmark") or {})
-    enabled = ctx.bench_cfg.get("enabled", True)
+    ctx = BenchmarkContext(options, vault, cfg, cfg.get(keys.BENCHMARK) or {})
+    enabled = ctx.bench_cfg.get(keys.ENABLED, True)
     if not enabled and options.command not in COMMANDS_ALLOWED_WHEN_DISABLED:
         print("benchmark.enabled is false in config.json", file=sys.stderr)
         return 1

@@ -15,6 +15,7 @@ from lib import session_memory as mem
 from lib.config_loader import load_config
 from lib.paths import resolve_vault
 
+from cli import defaults, keys
 from cli.arguments import MemoryArgs
 
 USAGE = "Usage: llm-wiki memory {save|log|list|show|recall|prune}"
@@ -57,7 +58,7 @@ def _read_preview_file(path_text: str) -> tuple[str | None, int | None]:
     if len(raw) > MAX_PREVIEW_FILE_BYTES:
         print("memory log: preview file exceeds 4 MiB — refusing", file=sys.stderr)
         return None, 1
-    return raw.decode("utf-8", errors="replace"), None
+    return raw.decode(defaults.ENCODING, errors=defaults.DECODE_ERRORS), None
 
 
 def _resolve_message_preview_for_log(
@@ -146,8 +147,8 @@ def _list(ctx: _MemoryContext) -> int:
         return 0
     for r in rows:
         print(
-            f"{r['session_id']}\t{r.get('updated', '')}\trounds={r.get('rounds', 0)}\t"
-            f"tags={','.join(r.get('tags', []))}"
+            f"{r[keys.SESSION_ID]}\t{r.get('updated', '')}\trounds={r.get('rounds', 0)}\t"
+            f"tags={','.join(r.get(keys.TAGS, []))}"
         )
     return 0
 
@@ -215,8 +216,8 @@ def _prune(ctx: _MemoryContext) -> int:
     except ValueError as e:
         print(str(e), file=sys.stderr)
         return 1
-    for d in out["deleted"]:
-        print("deleted" if not out["dry_run"] else "would delete", d)
+    for d in out[keys.DELETED]:
+        print(keys.DELETED if not out[keys.DRY_RUN] else "would delete", d)
     return 0
 
 

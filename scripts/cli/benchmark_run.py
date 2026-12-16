@@ -8,15 +8,18 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from cli.benchmark_context import SUITE_LME, BenchmarkContext, _benchmark_run_config
+from cli import defaults, keys, words
+from cli.benchmark_context import (
+    SUITE_ALIASES,
+    SUITE_CONVOMEM,
+    SUITE_LME,
+    SUITE_LOCOMO,
+    BenchmarkContext,
+    _benchmark_run_config,
+)
 
-SUITE_ALIASES = (SUITE_LME, "longmemeval")
-SUITE_LOCOMO = "locomo"
-SUITE_CONVOMEM = "convomem"
 ALL_CHOICE = "all"
-ALL_BACKENDS = ("fts5", "grep", "chromadb", "hybrid")
-ALL_COMPRESSORS = ("raw", "steno", "prune", "extract", "compact")
-DEFAULT_BACKEND = "fts5"
+ALL_COMPRESSORS = ("raw", "steno", words.PRUNE, "extract", "compact")
 DEFAULT_COMPRESSOR = "raw"
 DEFAULT_CACHE_DIR = "~/.cache/llm-wiki-benchmarks"
 DEFAULT_TOP_K = 5
@@ -38,14 +41,16 @@ def _expand(choice: str, every: tuple[str, ...]) -> list[str]:
 def _selected_backends(ctx: BenchmarkContext) -> list[str]:
     backend = ctx.options.backend
     if backend is None:
-        backend = (ctx.bench_cfg.get("search") or {}).get("backend", DEFAULT_BACKEND)
-    return _expand(str(backend), ALL_BACKENDS)
+        backend = (ctx.bench_cfg.get(keys.SEARCH) or {}).get(
+            keys.BACKEND, defaults.DEFAULT_SEARCH_BACKEND
+        )
+    return _expand(str(backend), defaults.SEARCH_BACKENDS)
 
 
 def _selected_compressors(ctx: BenchmarkContext) -> list[str]:
     compress = ctx.options.compress
     if compress is None:
-        compress = ctx.bench_cfg.get("compress_method", DEFAULT_COMPRESSOR)
+        compress = ctx.bench_cfg.get(keys.COMPRESS_METHOD, DEFAULT_COMPRESSOR)
     return _expand(str(compress), ALL_COMPRESSORS)
 
 
@@ -93,7 +98,7 @@ def _run_grid(run: _LmeRun, backends: list[str], compressors: list[str]) -> int:
                 limit=run.limit,
                 top_k=run.top_k,
             )
-            print(json.dumps(result["summary"], indent=2))
+            print(json.dumps(result[words.SUMMARY], indent=2))
             last_fail = finalize_lme_run(
                 ctx.vault,
                 cfg_run,
@@ -134,7 +139,7 @@ def _run_conversation_suite(ctx: BenchmarkContext, suite: str) -> int:
         limit=options.limit or 0,
         data_path=Path(options.data).resolve() if options.data else None,
     )
-    print(json.dumps(out.get("summary", out), indent=2))
+    print(json.dumps(out.get(words.SUMMARY, out), indent=2))
     return 0
 
 
