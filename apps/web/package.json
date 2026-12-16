@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "lint": "biome check --error-on-warnings . ../../templates",
+    "lint:strings": "node scripts/check-magic-strings.mjs",
     "typecheck": "tsc --noEmit",
     "test:unit": "tsx --test src/lib/*.test.ts",
     "test:http": "node scripts/http-smoke.mjs"
