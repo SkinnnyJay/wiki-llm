@@ -136,8 +136,11 @@ Output path: `raw/videos/<channel-slug>/<video-slug>.md`
 ```bash
 VIDEO_URL="https://www.youtube.com/watch?v=<ID>"
 SLUG="<video-slug>"
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+OUT_DIR="${VAULT}/raw/videos/${SLUG}"
+mkdir -p "$OUT_DIR"
 
-cat > "raw/videos/${SLUG}.md" << EOF
+cat > "${VAULT}/raw/videos/${SLUG}.md" << EOF
 ---
 title: "<Video Title>"
 channel: "<Channel Name>"
@@ -164,7 +167,7 @@ transcript_source: auto_captions | manual_captions | none
 ## Transcript
 
 EOF
-cat "${OUT_DIR}/transcript.txt" >> "raw/videos/${SLUG}.md"
+cat "${OUT_DIR}/transcript.txt" >> "${VAULT}/raw/videos/${SLUG}.md"
 ```
 
 ---
@@ -180,7 +183,7 @@ yt-dlp --extract-audio --audio-format mp3 \
 
 # Transcribe with Whisper (requires: pip install openai-whisper)
 whisper /tmp/<title>.mp3 --model base --language en --output_format txt \
-  --output_dir raw/videos/<slug>/
+  --output_dir "${LLM_WIKI_VAULT:-$PWD/llm-wiki}/raw/videos/<slug>/"
 
 # Option B: Use llm-wiki integrations if a speech-to-text adapter is configured
 llm-wiki integrations status | grep -i whisper

@@ -116,7 +116,9 @@ def run_engine(
         raise SystemExit(engine_preflight(engine) or f"{engine.display_name} unavailable")
 
     worker = Path(__file__).resolve().parent / engine.worker_script
-    tmp = Path(tempfile.mkstemp(suffix=".md")[1])
+    fd, tmp_name = tempfile.mkstemp(suffix=".md")
+    os.close(fd)
+    tmp = Path(tmp_name)
     try:
         cmd = [str(python), str(worker), str(pdf), "--out", str(tmp), *(extra_argv or [])]
         result = subprocess.run(

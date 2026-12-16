@@ -138,14 +138,18 @@ Ebooks can be very long. Do not write a single 200,000-word file to `raw/` — s
 
 ```python
 # Simple chapter splitter (for epub output with '---' separators)
+import os
+
 with open('/tmp/book-extracted.txt') as f:
     content = f.read()
 
+vault = os.environ.get('LLM_WIKI_VAULT') or 'llm-wiki'
 chapters = content.split('\n\n---\n\n')
+os.makedirs(f'{vault}/raw/books/<slug>', exist_ok=True)
 for i, chapter in enumerate(chapters):
     if len(chapter.strip()) < 100:
         continue  # skip near-empty chapters
-    with open(f'raw/books/<slug>/chapter-{i+1:03d}.md', 'w') as f:
+    with open(f'{vault}/raw/books/<slug>/chapter-{i+1:03d}.md', 'w') as f:
         f.write(chapter)
 ```
 
@@ -159,7 +163,9 @@ Output path: `raw/books/<title-slug>/<chapter-or-full>.md`
 
 ```bash
 # Prepend frontmatter to extracted file
-cat > raw/books/<slug>/full.md << 'EOF'
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+mkdir -p "$VAULT/raw/books/<slug>"
+cat > "$VAULT/raw/books/<slug>/full.md" << 'EOF'
 ---
 title: "<Book Title>"
 author: "<Author Name>"
@@ -173,7 +179,7 @@ extractor: ebooklib | pymupdf | marker | calibre | ddjvu
 ---
 
 EOF
-cat /tmp/book-extracted.txt >> raw/books/<slug>/full.md
+cat /tmp/book-extracted.txt >> "$VAULT/raw/books/<slug>/full.md"
 ```
 
 ---

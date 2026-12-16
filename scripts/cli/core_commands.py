@@ -9,8 +9,10 @@ import shutil
 import subprocess
 import sys
 import webbrowser
+from http.client import HTTPResponse
 from pathlib import Path
 from typing import cast
+from urllib.request import urlopen
 
 SCRIPT_DIR = Path(__file__).resolve().parent.parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -58,16 +60,23 @@ from cli.arguments import (
 )
 
 VIEWER_KIND = "viewer"
-#: Legacy viewer state files, kept only to detect and clean them up.
-LEGACY_VIEWER_FILES = (".viewer-http.pid", ".viewer-http.identity")
+#: Pre-record state file, kept only to detect and clean it up.
+LEGACY_VIEWER_PID_NAME = ".viewer-http.pid"
+#: Served by the viewer so that stop can prove the recorded PID is still ours.
+VIEWER_IDENTITY_NAME = ".viewer-http.identity"
 
 
-def _legacy_viewer_paths(og_dir: Path) -> tuple[Path, ...]:
-    return tuple(og_dir / name for name in LEGACY_VIEWER_FILES)
+def _viewer_identity_matches(record: bgsvc.ServiceRecord) -> bool:
+    url = f"http://{record.host}:{record.port}/{VIEWER_IDENTITY_NAME}"
+    try:
+        with cast(HTTPResponse, urlopen(url, timeout=bgsvc.PROBE_TIMEOUT_SECONDS)) as response:
+            return response.status == 200 and response.read().decode("utf-8") == record.token
+    except (OSError, ValueError):
+        return False
 
 
-def _clear_legacy_viewer_files(og_dir: Path) -> None:
-    for path in _legacy_viewer_paths(og_dir):
+def _clear_viewer_files(og_dir: Path) -> None:
+    for path in (og_dir / LEGACY_VIEWER_PID_NAME, og_dir / VIEWER_IDENTITY_NAME):
         try:
             path.unlink()
         except OSError:
@@ -81,7 +90,7 @@ def _viewer_state(vault: Path, port: int) -> bgsvc.ServiceState:
         VIEWER_KIND,
         host="127.0.0.1",
         port=port,
-        legacy_present=bgsvc.legacy_files_present(*_legacy_viewer_paths(og_dir)),
+        legacy_present=bgsvc.legacy_files_present(og_dir / LEGACY_VIEWER_PID_NAME),
     )
 
 
@@ -90,8 +99,8 @@ def cmd_stop_viewer_http(vault: Path) -> int:
     og_dir = vault / "wiki" / ".og"
     record = bgsvc.read_record(vault, VIEWER_KIND)
     if record is None:
-        if bgsvc.legacy_files_present(*_legacy_viewer_paths(og_dir)):
-            _clear_legacy_viewer_files(og_dir)
+        if bgsvc.legacy_files_present(og_dir / LEGACY_VIEWER_PID_NAME):
+            _clear_viewer_files(og_dir)
             print(
                 "Removed a legacy viewer record without terminating a process; "
                 "restart the viewer if it is still running.",
@@ -114,9 +123,19 @@ def cmd_stop_viewer_http(vault: Path) -> int:
         )
         return 1
 
+    if not _viewer_identity_matches(record):
+        bgsvc.remove_record(vault, VIEWER_KIND)
+        _clear_viewer_files(og_dir)
+        print(
+            f"Removed the viewer record without terminating process {record.pid}: "
+            "its loopback identity did not match.",
+            file=sys.stderr,
+        )
+        return 1
+
     if bgsvc.terminate_pid(record.pid):
         bgsvc.remove_record(vault, VIEWER_KIND)
-        _clear_legacy_viewer_files(og_dir)
+        _clear_viewer_files(og_dir)
         print(f"Stopped viewer HTTP server (PID {record.pid}).")
         return 0
     print(f"Could not stop process {record.pid}.", file=sys.stderr)
@@ -467,8 +486,10 @@ def _serve_viewer_http(og_dir: Path, port: int, *, background: bool, open_browse
             return 1
         if state.status in ("stale", "legacy_record"):
             bgsvc.remove_record(vault, VIEWER_KIND)
-            _clear_legacy_viewer_files(og_dir)
+            _clear_viewer_files(og_dir)
 
+        token = bgsvc.new_token()
+        (og_dir / VIEWER_IDENTITY_NAME).write_text(token, encoding="utf-8")
         popen_kw: dict = {
             "args": [sys.executable, "-m", "http.server", str(port)],
             "cwd": str(og_dir),
@@ -486,7 +507,12 @@ def _serve_viewer_http(og_dir: Path, port: int, *, background: bool, open_browse
             bgsvc.write_record(
                 vault,
                 bgsvc.make_record(
-                    VIEWER_KIND, pid=proc.pid, host="127.0.0.1", port=port, vault=vault
+                    VIEWER_KIND,
+                    pid=proc.pid,
+                    host="127.0.0.1",
+                    port=port,
+                    vault=vault,
+                    token=token,
                 ),
             )
         except OSError as e:

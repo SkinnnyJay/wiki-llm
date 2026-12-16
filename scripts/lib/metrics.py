@@ -151,7 +151,7 @@ class MetricsRecorder:
         if self._path is None:
             return {"enabled": False}
         if not self._path.exists():
-            return {"enabled": True, "path": str(self._path), "records": 0, "size_bytes": 0}
+            return {"enabled": self._enabled, "path": str(self._path), "records": 0, "size_bytes": 0}
         size = 0
         count = 0
         keys: dict[str, int] = {}
@@ -171,7 +171,7 @@ class MetricsRecorder:
         except OSError:
             pass
         return {
-            "enabled": True,
+            "enabled": self._enabled,
             "path": str(self._path),
             "records": count,
             "size_bytes": size,

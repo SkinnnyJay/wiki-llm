@@ -139,8 +139,22 @@ def test_stop_terminates_our_own_live_viewer(vault: Path, monkeypatch) -> None:
     _record(vault)
     terminated: list[int] = []
     monkeypatch.setattr(bgsvc, "pid_is_running", lambda pid: True)
+    monkeypatch.setattr(core_commands, "_viewer_identity_matches", lambda record: True)
     monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
 
     assert core_commands.cmd_stop_viewer_http(vault) == 0
     assert terminated == [4321]
     assert bgsvc.read_record(vault, "viewer") is None
+
+
+def test_stop_never_terminates_a_reused_pid(vault: Path, monkeypatch, capsys) -> None:
+    _record(vault)
+    terminated: list[int] = []
+    monkeypatch.setattr(bgsvc, "pid_is_running", lambda pid: True)
+    monkeypatch.setattr(core_commands, "_viewer_identity_matches", lambda record: False)
+    monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
+
+    assert core_commands.cmd_stop_viewer_http(vault) == 1
+    assert terminated == []
+    assert bgsvc.read_record(vault, "viewer") is None
+    assert "identity" in capsys.readouterr().err

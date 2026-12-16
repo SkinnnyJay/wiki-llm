@@ -139,8 +139,11 @@ llm-wiki ingest firecrawl "${GHOST_URL}/<slug>/" --out "${RAW_REL}/post.md"
 When the user has a subscriber copy and forwards the `.eml` file or HTML:
 
 ```bash
-# Save the .eml or .html to raw/newsletters/<pub>/
-EMAIL_FILE="raw/newsletters/<pub>/issue-<date>.eml"
+# Save the .eml or .html to <vault>/raw/newsletters/<pub>/
+VAULT="${LLM_WIKI_VAULT:-$PWD/llm-wiki}"
+OUT_DIR="${VAULT}/raw/newsletters/<pub>"
+mkdir -p "$OUT_DIR"
+EMAIL_FILE="${OUT_DIR}/issue-<date>.eml"
 
 python3 - "$EMAIL_FILE" > "${OUT_DIR}/issue-<date>.md" << 'PYEOF'
 import email, sys, pathlib, re

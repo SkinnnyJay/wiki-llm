@@ -97,3 +97,34 @@ def test_cost_fallback_respects_a_disabled_adapter(monkeypatch: pytest.MonkeyPat
         run_ingest(tmp_path, cfg, "pdf", [str(pdf)])
     assert "pdf-marker" in str(exc.value)
     assert "disabled" in str(exc.value)
+
+
+def test_cost_fallback_keeps_shared_flags_and_drops_vision_only_ones(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from ingest import registry
+
+    fake = type(sys)("pdf2image")
+    fake.pdfinfo_from_path = lambda p: {"Pages": 400}  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pdf2image", fake)
+
+    seen: list[list[str]] = []
+
+    class Marker:
+        @classmethod
+        def setup_checks(cls, cfg_slice):
+            return []
+
+        def run(self, vault, cfg, argv):
+            seen.append(argv)
+
+    monkeypatch.setattr(registry, "get_adapter", lambda adapter_id: Marker())
+    cfg = {"pdf": {"default_adapter": "pdf", "max_cost_usd": 1.0}}
+    pdf = str(tmp_path / "big.pdf")
+    argv = ["--dpi", "200", pdf, "--model", "m", "--max-pages", "100", "--out", "a.md"]
+    registry.run_ingest(tmp_path, cfg, "pdf", argv, force_adapter=True)
+
+    assert seen == [[pdf, "--out", "a.md", "--max-pages", "100"]]
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "100 page(s)" in captured.err

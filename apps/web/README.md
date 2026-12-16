@@ -17,7 +17,7 @@ npx shadcn@latest add @ai-elements/reasoning --yes
 
 - Node 20+
 - Claude Code installed and available to acpx (`acpx claude …` as in the acpx README)
-- `npx acpx@latest` working on the machine that runs Next.js
+- `npx acpx@0.26.0` working on the machine that runs Next.js
 
 ## Setup (localhost only)
 
@@ -50,7 +50,7 @@ or require credentials for Claude.
 
 ## How it works
 
-- **POST `/api/chat`** — Requires a valid web token and a well-formed message array plus a simple session identifier (`A-Z`, `a-z`, digits, `.`, `_`, `-`; 64 characters maximum) before resolving the wiki-llm plugin (`skills/wiki-setup/SKILL.md`) and vault state. If skills cannot be found, returns **503** until you set `LLM_WIKI_PLUGIN_ROOT` or `ACP_WORKSPACE` correctly; override with `ACP_WEB_SKIP_SKILL_CHECK=1` (not recommended). Then ensures `acpx claude sessions ensure --name …` and streams `npx acpx@latest --format json --cwd $ACP_WORKSPACE claude -s <session> --file <prompt>`. Each turn’s system payload includes **installed skill names** and paths so the model follows the same workflows as **`skills/*/SKILL.md`**.
+- **POST `/api/chat`** — Requires a valid web token and a well-formed message array plus a simple session identifier (`A-Z`, `a-z`, digits, `.`, `_`, `-`; 64 characters maximum) before resolving the wiki-llm plugin (`skills/wiki-setup/SKILL.md`) and vault state. If skills cannot be found, returns **503** until you set `LLM_WIKI_PLUGIN_ROOT` or `ACP_WORKSPACE` correctly; override with `ACP_WEB_SKIP_SKILL_CHECK=1` (not recommended). Then ensures `acpx claude sessions ensure --name …` and streams `npx acpx@0.26.0 --format json --cwd $ACP_WORKSPACE claude -s <session> --file <prompt>`. Each turn’s system payload includes **installed skill names** and paths so the model follows the same workflows as **`skills/*/SKILL.md`**.
 - **GET `/api/config`** — Same token gate. Workspace display name, vault path, vault setup state, and plugin **preflight** (skill count, paths) for the sidebar.
 
 Session names map to acpx `-s` parallel sessions; the UI keeps a lightweight “recent threads” list in memory (resets on refresh).
