@@ -4,7 +4,7 @@ description: Run recurring research tasks from research-tasks.json / research-ta
 
 # Research loop (batch)
 
-Follow the **wiki-research-loop** skill. Requires **`research_loop.enabled: true`**. Not the same as ad-hoc **`/llm-wiki:research`**.
+Read `skills/wiki-research-loop/SKILL.md` in the plugin directory and follow it (the skill is not model-invocable). Requires **`research_loop.enabled: true`**. Not the same as ad-hoc **`/llm-wiki:research`**.
 
 ## Quick usage
 

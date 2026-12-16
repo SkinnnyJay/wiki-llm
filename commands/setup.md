@@ -12,7 +12,7 @@ description: Root setup entry — vault (llm-wiki) and/or session memory. Wizard
 - After changing the plugin: **`/reload-plugins`**. Re-add the marketplace if needed, or use **`claude plugin marketplace update wiki-llm`** when your CLI exposes the **`claude plugin`** subcommands.
 - **If every plugin skill is “unknown”:** Claude Code **skips `skills/`** when the plugin repo contains a **`.claude/`** directory (e.g. synced rules or **`settings.local.json`**). Remove or relocate that folder so the plugin root has no **`.claude/`** (use **`~/.claude/settings.json`** for personal env). See [anthropics/claude-code#44120](https://github.com/anthropics/claude-code/issues/44120).
 
-Routing is in **`skills/wiki-setup/SKILL.md`**; the questions are in **`skills/wiki-setup/references/setup-wizard.md`**.
+Read **`skills/wiki-setup/SKILL.md`** and follow it (the skill is not model-invocable). Routing is there; the questions are in **`skills/wiki-setup/references/setup-wizard.md`**.
 
 ---
 

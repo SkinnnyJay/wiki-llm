@@ -35,7 +35,7 @@ Materialize sources into **`llm-wiki/raw/`**, then merge into **`wiki/`** with *
 
 Do **not** silently run a long ingest. Follow this pattern in the **user-visible reply**:
 
-1. **State the plan** — adapter name, vault path, **source type** (API vs page vs file), and **one-line risk** (rate limits, many HTTP round-trips, large PDFs, etc.). A sentence of **why this adapter** beats the alternatives (from **`ingest --list`** and config) counts as useful “thinking.”
+1. **State the plan** — adapter name, vault path, **source type** (API vs page vs file), and **one-line risk** (rate limits, many HTTP round-trips, large PDFs, etc.). Say in one sentence **why this adapter** (from **`ingest --list`** and config).
 2. **Run the CLI** — use **Bash** with **`2>&1`** so **stderr** merges with stdout (progress lines from many adapters go to stderr).
 3. **Surface progress** — when the command finishes, **do not** only say “done.” **Quote or summarize** the useful lines from the combined output: adapter messages, URLs fetched, bytes/pages, paths written under **`raw/`**, warnings, and **exit code**. If output is long, show the **head and tail** (or the last ~30 lines) so the user sees that work happened. If the UI looked “stuck,” explain that **timers often freeze** while the subprocess runs; **stderr progress** is the source of truth.
 4. **Narrate milestones** — after the command returns, restate **where files landed** (`raw/...`) and what still **has not** happened (**`wiki/`** is unchanged until **wiki-ingest**).

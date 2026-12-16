@@ -4,7 +4,7 @@ description: Configure optional ingest integrations — Firecrawl, Playwright (h
 
 # Integrations wizard
 
-Follow **wiki-setup** for a full conversational wizard. For fetch adapter **priority** when ingesting URLs, see **wiki-fetch**. This command lists CLI flows for keys and validation.
+For a full conversational wizard, follow `skills/wiki-setup/SKILL.md`. For fetch adapter **priority** when ingesting URLs, see **wiki-fetch**. This command lists CLI flows for keys and validation.
 
 ## Quick usage
 
@@ -16,7 +16,7 @@ Each line shows the adapter id, `enabled=True|False`, then `ok` or what is missi
 
 ## Full guided wizard
 
-Invoke the **wiki-setup** skill to configure, defer or disable each adapter in conversation. Where to get keys:
+Follow **`skills/wiki-setup/SKILL.md`** (not model-invocable, so read the file) to configure, defer or disable each adapter in conversation. Where to get keys:
 
 | Integration | What it enables | Sign-up |
 |------------|----------------|---------|

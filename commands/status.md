@@ -4,7 +4,7 @@ description: Vault health — setup flag, integrations, tools, MCP search/KG; fo
 
 # Status — vault health check
 
-**`/llm-wiki:status`** maps to the **wiki-status** skill — read **`skills/wiki-status/SKILL.md`** and run its steps (setup flag, **`llm-wiki integrations status`**, optional tool/package checks, MCP/search/KG summary). Use it at **session start**, after **setup/configure**, or when the user asks whether the vault is ready.
+**`/llm-wiki:status`** maps to the **wiki-status** skill — read **`skills/wiki-status/SKILL.md`** and run its steps (**`llm-wiki doctor`**, **`llm-wiki integrations status`**, and the deeper dashboard checks when asked). Use it at **session start**, after **setup/configure**, or when the user asks whether the vault is ready.
 
 ## When to use what
 
