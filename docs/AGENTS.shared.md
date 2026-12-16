@@ -1,27 +1,30 @@
-## Repo summary
+## What this repo is
 
-This repo is the **llm-wiki** plugin: a **Python CLI** (`bin/llm-wiki`), **slash-command prompts** (`commands/`), **skills** (`skills/*/SKILL.md`), and **agent personas** (`agents/`, **`prompts/PERSONA.md`**). Vault layout is **`raw/`** (sources) → **`wiki/`** (curated markdown) + optional **`outputs/`** (drafts/reports); see **`ETHOS.md`** and **`WORKFLOWS.md`**. **First-time setup:** **`docs/QUICKSTART.md`** (vault vs plugin repo, five-minute path, basic/intermediate/advanced tiers).
+The **llm-wiki** plugin: a Python CLI (`bin/llm-wiki`, code in `scripts/`), slash-command prompts (`commands/`), skills (`skills/*/SKILL.md`), agents (`agents/`) and a persona (`prompts/PERSONA.md`). The vaults it manages hold `raw/` (sources), `wiki/` (curated pages) and `outputs/` (drafts); see `ETHOS.md` and `WORKFLOWS.md`. Cursor reads these rules from `rules/llm-wiki.mdc`; other agents without the plugin can use `commands/*.md` as prompts.
 
-## Common workflows (all tools)
+## Checks
 
-1. **CLI** — `bin/llm-wiki` (works from any cwd if invoked by absolute path) or `python3 scripts/llm_wiki.py` **from the repo root** for `setup`, `ingest`, `validate`, **`lint` / `diff` / `compile` / `knowledge-test`**, `raw validate` / `raw record` / **`raw finish`** (validate + log + `[prepare]` commit; `raw/memory/` skipped), `build-site`, `graph`, `git`, `research-loop`, **`memory {save|log|list|show|recall|prune}`** (session memory under **`raw/memory/` when `memory.enabled`**, opt-in), etc. **`/llm-wiki:setup`** (see **`commands/setup.md`**; full wizard in **`skills/wiki-setup/SKILL.md`**) is the slash entry for **wiki-setup**: combined **vault + optional session memory**, or **vault-only** / **memory-only** tracks. **`/llm-wiki:configure`** (see **`commands/configure.md`**) is the slash entry for **quick config tweaks** after setup (MCP **`wiki_configure`**, **`llm-wiki configure -i`**, or previewed edits). **`/llm-wiki:status`** (see **`commands/status.md`**) is the slash entry for **wiki-status** (vault health: MCP **`wiki_status`**, **`llm-wiki integrations status`**, skill dashboard). (Do not use `PYTHONPATH=scripts`—relative `PYTHONPATH` can crash Python 3.14+ at startup; the script adds `scripts/` to `sys.path` automatically.)
-2. **Commands as prompts** — Open **`commands/<name>.md`**; same text as **`/llm-wiki:…`**.
-3. **Skills** — **wiki-pipeline** (end-to-end vault flow), **wiki-maintainer**, **wiki-ingest**, **wiki-raw-prepare**, **wiki-query**, **wiki-lint**, **wiki-status**, **wiki-setup**, **wiki-research** (ad-hoc topic), **wiki-research-loop** (batch tasks), **wiki-retro**, **wiki-learn** (`.agent-memory.md`), **wiki-session-memory** (`raw/memory/` per-chat notes), **wiki-upgrade** (plugin repo pull) in **`skills/*/SKILL.md`**. Pipeline artifacts: **`skills/references/pipeline-artifacts.md`**.
-4. **Context** — **`WORKFLOWS.md`**, **`ETHOS.md`**, **`prompts/PERSONA.md`**.
-5. **Agent doc sync (this plugin repo only)** — After editing **`docs/AGENTS.shared.md`**, run **`bin/llm-wiki sync-agent-docs`** to refresh **`AGENTS.md`**, **`CLAUDE.md`**, and **`rules/llm-wiki.mdc`**. Before merge, **`bin/llm-wiki sync-agent-docs --check`** (or **`bin/llm-wiki check --plugin-repo`**) must pass. Equivalent: **`python3 scripts/llm_wiki.py sync-agent-docs`** from the repo root. **Do not** create a **`.claude/`** directory under the plugin root, not even for gitignored local settings: it prevents Claude Code from loading **`skills/`** in the plugin ([anthropics/claude-code#44120](https://github.com/anthropics/claude-code/issues/44120)).
+CI runs these from the repo root (tools: `pip install -r requirements-dev.txt` in a venv):
 
-**MCP server:** `bin/llm-wiki mcp` starts a **stdio** JSON-RPC server (default) exposing vault tools (search, knowledge graph, ingest, validate, session memory, etc.). **`bin/llm-wiki mcp --transport sse --port 8891`** starts an **HTTP** listener on `mcp.host`/`mcp.port` (default `127.0.0.1:8891`): POST `/` or `/mcp` with a JSON-RPC body, `application/json` response (stdlib `scripts/mcp_sse.py`). Plugin marketplace installs auto-register stdio via `mcpServers` in **`.claude-plugin/plugin.json`** and **`.cursor-plugin/plugin.json`**. Manual install: **`bin/llm-wiki mcp install`**. Config in **`llm-wiki/config.json`**: **`mcp.enabled`**, **`mcp.transport`** (`stdio` | `sse`), **`mcp.port`** / **`mcp.host`**, **`mcp.search_backend`** (`fts5` default — BM25 via stdlib sqlite3 | `grep` | `chromadb` — semantic embeddings; requires `pip install chromadb`, falls back to **grep** if missing | `hybrid` — FTS5 + Chroma reciprocal-rank fusion; requires Chroma, falls back to **fts5** if missing), **`mcp.hybrid_rrf_k`** (RRF `k` for hybrid only, default **60**), optional **`mcp.tools_mode`** / **`mcp.tools_allowlist`** / **`mcp.max_response_chars`** / **`mcp.configure_allowlist`** / **`mcp.benchmark_tool_enabled`** / **`mcp.ingest_enabled`** / **`mcp.sse_require_loopback`** / **`mcp.sse_token`** (trust model and HTTP hardening — **`skills/references/mcp-and-kg.md`**), **`knowledge_graph.backend`** (`json` | `sqlite`), **`knowledge_graph.auto_update_on_ingest`** (runs **`kg rebuild`** after ingest post-processing), **`memory.enabled`** / **`memory.dir`** / **`memory.max_sessions`** (opt-in session memory). Prefer **CLI** when running locally; use MCP when the host only exposes tools.
+```bash
+python3 scripts/llm_wiki.py check --plugin-repo
+ruff check scripts tests benchmarks
+basedpyright scripts benchmarks
+python3 -m pytest tests/              # one file: python3 -m pytest tests/test_dedup.py
+```
 
-**Knowledge graph CLI:** `bin/llm-wiki kg {add|query|invalidate|timeline|stats|rebuild|conflicts}` — entity-relationship triples in **`llm-wiki/.kg.json`** (default) or **`.kg.sqlite3`** when `knowledge_graph.backend=sqlite`. Optional **`knowledge_graph.aliases`** / **`allowed_predicates`**. Shared reference: **`skills/references/mcp-and-kg.md`**.
+`apps/web` has its own checks: `npx tsc --noEmit`, `npm run lint`, `npm run test:unit`, `npm run build`, `npm run test:http`. Network, paid-CLI and browser tests are off by default (`docs/ENV.md`).
 
-**Knowledge compiler:** `bin/llm-wiki {lint|diff|compile|knowledge-test}` (+ MCP **`wiki_lint`**, **`wiki_compile`**, **`wiki_knowledge_test`**). After wiki merge: **`compile`**; surgical **`compile --raw <path>`**.
+## Pitfalls
 
-**Session memory CLI:** `bin/llm-wiki memory {save|log|list|show|recall|prune}` — per-chat files under **`llm-wiki/raw/memory/`** when **`memory.enabled`**; hooks write **`llm-wiki/.current-session`** for **`--current`**.
+- `AGENTS.md`, `CLAUDE.md` and `rules/llm-wiki.mdc` share this block. Edit `docs/AGENTS.shared.md`, then run `bin/llm-wiki sync-agent-docs`; `check --plugin-repo` fails on drift.
+- Do not create a `.claude/` directory in the plugin root, even for gitignored settings: Claude Code then stops loading `skills/` ([anthropics/claude-code#44120](https://github.com/anthropics/claude-code/issues/44120)).
+- Do not set `PYTHONPATH=scripts` (relative): it can crash Python 3.14+ at startup. The CLI adds `scripts/` to `sys.path` itself.
+- The MCP server is stdlib-only on purpose; do not add a required pip dependency. Optional ones go in `requirements-optional.txt`.
+- Personal or demo scripts go in `scripts/.tmp/` (gitignored).
+- Tests check the docs: every skill and command needs a `## Smoke check` section with a CLI and a Prompt line; a new `wiki-*` skill goes in `SKILL_EVALS` or `SKILL_EVAL_EXCLUDE` (`tests/skill_eval_cases.py`); a new command is listed in `docs/index.html` and `docs/SLASH-COMMANDS.md`. New skills start from `skills/SKILL-TEMPLATE.md`.
+- Keep `templates/llm-wiki/` (`CLAUDE.md`, config schema) consistent with `examples/minimal-vault/`, `README.md` and `WORKFLOWS.md`.
 
-**Benchmark CLI:** `bin/llm-wiki benchmark {run|suites|report|history|compare|analyze}` — retrieval benchmarks (LME / LoCoMo / ConvoMem) and metrics under **`benchmark.*`**. Guide: **`benchmarks/README.md`**.
+## Reference
 
-**Static viewer “Open file”:** In **`llm-wiki/config.json`**, set **`viewer.open_file_scheme`** to **`cursor`** or **`vscode`** when you want wiki links to open the editor.
-
-**Python:** Match existing style in **`scripts/`**; run tests or **`python3 -m compileall`** if you touch CLI code. Personal/demo scripts belong in **`scripts/.tmp/`** (gitignored), not tracked **`scripts/`**. Optional pip deps (**`requirements-optional.txt`**, e.g. Chroma): use a **venv**; **PEP 668** / externally managed interpreters often block global `pip install` — see **`requirements-optional.txt`**.
-
-When editing the **vault template** under **`templates/llm-wiki/`**, keep **`llm-wiki/CLAUDE.md`** and **`config.json`** schema consistent with **`README.md`** and **`WORKFLOWS.md`**.
+`docs/CONFIGURATION.md` (config keys), `skills/references/mcp-and-kg.md` (MCP server, search backends, knowledge graph), `skills/references/pipeline-artifacts.md` (what each vault stage reads and writes), `benchmarks/README.md`.
