@@ -4,9 +4,6 @@ description: End-to-end vault workflow — status, research/fetch, raw prepare, 
 when_to_use: When the user wants an end-to-end vault run (research through compile/validate) or says “run the pipeline” / “from raw” / “from wiki”.
 disable-model-invocation: true
 argument-hint: "[full | from raw | from wiki | status only]"
-context: fork
-agent: wiki-librarian
-background: false
 effort: high
 ---
 
@@ -14,13 +11,13 @@ effort: high
 
 Run the standard **llm-wiki** path: **Source → Ingest → Prepare → Maintain → Build → Validate**, with explicit **gates** where the user can review before continuing. This is **domain-specific** to the vault.
 
-See **`skills/references/pipeline-artifacts.md`** for what each stage writes and what reads it.
+See [pipeline-artifacts.md](../references/pipeline-artifacts.md) for what each stage writes and what reads it.
 
 **Progress in chat** — At each stage boundary, **say which stage you are entering** (e.g. “Stage: raw prepare”, “Stage: wiki-ingest merge”). After each invoked skill or CLI, give a **one-paragraph recap** (what ran, what paths changed, exit OK or not) before moving on. Do not run the full pipeline without **visible checkpoints** unless the user explicitly asked for a silent / unattended run.
 
 ## Pre-flight
 
-1. Run **wiki-status** (or the pre-flight snippet in **wiki-research**). If **`_meta.setup_completed`** is false, stop and offer **wiki-setup**.
+1. Run **wiki-status** (or the pre-flight snippet in **wiki-research**). If **`_meta.setup_completed`** is false, stop and ask the user to run **`/llm-wiki:setup`** (wiki-setup is user-invoked).
 2. Optionally read **`llm-wiki/.agent-memory.md`** if **wiki-learn** is in use; if **`memory.enabled`**, optionally **`llm-wiki memory recall`** for relevant past sessions (**wiki-session-memory**).
 
 ## Entry point (`$ARGUMENTS`)
@@ -69,7 +66,7 @@ For messy HTML/PDF/OCR: **wiki-raw-prepare** + `llm-wiki raw finish` as in **wik
 
 Run **wiki-ingest** then **wiki-maintainer**. Append **`wiki/log.md`** with a **`pipeline | …`** entry. **Gate** unless unattended.
 
-If **`knowledge_graph.auto_update_on_ingest`** is true, run `llm-wiki kg rebuild` after wiki merges; the CLI also runs **`kg rebuild`** after **`post_ingest`** on new `raw/` files — see **`skills/references/mcp-and-kg.md`** § "KG auto-update after ingest".
+If **`knowledge_graph.auto_update_on_ingest`** is true, run `llm-wiki kg rebuild` after wiki merges; the CLI also runs **`kg rebuild`** after **`post_ingest`** on new `raw/` files — see [mcp-and-kg.md](../references/mcp-and-kg.md) § "KG auto-update after ingest".
 
 ### Step 5 — Lint / compile
 
@@ -113,4 +110,4 @@ Writes: per **pipeline-artifacts** table; pipeline primarily **orchestrates** ot
 - **CLI:** From the vault root: `llm-wiki validate` and `llm-wiki build-site` as appropriate to the pipeline stage under test.
 - **Prompt:** Invoke this skill; confirm pipeline stages are executed or skipped with a stated reason.
 
-Optional: `skills/references/context-persona.md`; `persona.name` in config (default **Gennie**).
+Optional: [context-persona.md](../references/context-persona.md); `persona.name` in config (default **Gennie**).
