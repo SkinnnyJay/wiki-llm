@@ -8,12 +8,17 @@ from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
 
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+from script_common import ENCODING, MAIN_MODULE
+
 MAX_FILE_LINES = 300
 MAX_FUNCTION_LINES = 60
 MIN_LITERAL_LENGTH = 4
 MIN_LITERAL_OCCURRENCES = 3
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PACKAGES = ("scripts", "benchmarks")
+PACKAGES = (SCRIPTS_DIR.name, "benchmarks")
 
 
 def _sources(package: str) -> Iterator[Path]:
@@ -67,7 +72,7 @@ def _literals(tree: ast.Module) -> Iterator[tuple[str, int]]:
 def _package_violations(package: str) -> Iterator[str]:
     seen: defaultdict[str, list[str]] = defaultdict(list)
     for path in _sources(package):
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding=ENCODING)
         tree = ast.parse(text, filename=str(path))
         yield from _length_violations(path, text, tree)
         for value, line in _literals(tree):
@@ -86,5 +91,5 @@ def main() -> int:
     return 1 if violations else 0
 
 
-if __name__ == "__main__":
+if __name__ == MAIN_MODULE:
     sys.exit(main())

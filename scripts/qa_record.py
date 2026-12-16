@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,9 +29,22 @@ REPO = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 from lib.claude_env import strip_anthropic_api_credentials
+from script_common import (
+    CONFIG_FILE,
+    ENCODING,
+    MAIN_MODULE,
+    NAME_KEY,
+    PLUGIN_NAME,
+    STORE_TRUE,
+    VAULT_ENV,
+    WIKI_DIR,
+    report_written,
+)
 
 RECORDINGS = REPO / "tests" / "fixtures" / "recordings"
-BIN_LLM_WIKI = REPO / "bin" / "llm-wiki"
+BIN_LLM_WIKI = REPO / "bin" / PLUGIN_NAME
+SMALL_BUDGET_USD = "0.50"
+PYTHONPATH_ENV = "PYTHONPATH"
 
 
 def recording_path(name: str, ts: str) -> Path:
@@ -57,7 +71,7 @@ RECORD_SCENARIOS = [
             "Run: llm-wiki validate && llm-wiki list-topics\n"
             "from the vault root (bash). Show stdout."
         ),
-        "budget": "0.50",
+        "budget": SMALL_BUDGET_USD,
         "timeout": 120,
         "fresh_project": False,
     },
@@ -67,14 +81,14 @@ RECORD_SCENARIOS = [
             "Using Read/Grep only on the vault wiki/, answer in one sentence: "
             "what do we know about authentication? Cite a wiki path."
         ),
-        "budget": "0.50",
+        "budget": SMALL_BUDGET_USD,
         "timeout": 120,
         "fresh_project": False,
     },
     {
         "name": "status-check",
         "prompt": "Run: llm-wiki integrations status\nReport the output briefly.",
-        "budget": "0.50",
+        "budget": SMALL_BUDGET_USD,
         "timeout": 120,
         "fresh_project": False,
     },
@@ -89,9 +103,9 @@ RECORD_SCENARIOS = [
 
 
 def _seed_vault(parent: Path) -> Path:
-    vault = parent / "llm-wiki"
+    vault = parent / PLUGIN_NAME
     vault.mkdir(parents=True)
-    (vault / "wiki").mkdir()
+    (vault / WIKI_DIR).mkdir()
     (vault / "raw").mkdir()
     cfg = {
         "version": 1,
@@ -104,41 +118,43 @@ def _seed_vault(parent: Path) -> Path:
         "integrations": {},
         "storage": {},
     }
-    (vault / "config.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
-    (vault / "CLAUDE.md").write_text("# V\n", encoding="utf-8")
-    (vault / "wiki" / "index.md").write_text("# Index\n", encoding="utf-8")
-    (vault / "wiki" / "log.md").write_text("# Log\n", encoding="utf-8")
-    (vault / "wiki" / "auth.md").write_text("# Auth\nOAuth.\n", encoding="utf-8")
+    (vault / CONFIG_FILE).write_text(json.dumps(cfg, indent=2) + "\n", encoding=ENCODING)
+    (vault / "CLAUDE.md").write_text("# V\n", encoding=ENCODING)
+    (vault / WIKI_DIR / "index.md").write_text("# Index\n", encoding=ENCODING)
+    (vault / WIKI_DIR / "log.md").write_text("# Log\n", encoding=ENCODING)
+    (vault / WIKI_DIR / "auth.md").write_text("# Auth\nOAuth.\n", encoding=ENCODING)
     return vault
 
 
-def _run_claude(
-    *,
-    prompt: str,
-    vault: Path | None,
-    budget: str,
-    timeout: int,
-    output_path: Path,
-    bare: bool,
-    no_max_budget: bool,
-    keep_anthropic_env: bool,
-) -> int:
-    claude = shutil.which("claude")
-    if not claude:
-        print("claude CLI not on PATH", file=sys.stderr)
-        return 1
-    RECORDINGS.mkdir(parents=True, exist_ok=True)
+@dataclass
+class _Recording:
+    """One ``claude -p`` run and the flags that shape it."""
+
+    prompt: str
+    vault: Path | None
+    budget: str
+    timeout: int
+    output_path: Path
+    bare: bool
+    no_max_budget: bool
+    keep_anthropic_env: bool
+
+
+def _claude_env(run: _Recording) -> dict[str, str]:
     env = dict(os.environ)
     p = str(SCRIPT_DIR)
-    prev = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = p if not prev else f"{p}{os.pathsep}{prev}"
-    if vault is not None:
-        env["LLM_WIKI_VAULT"] = str(vault)
-    if not bare and not keep_anthropic_env:
+    prev = env.get(PYTHONPATH_ENV, "")
+    env[PYTHONPATH_ENV] = p if not prev else f"{p}{os.pathsep}{prev}"
+    if run.vault is not None:
+        env[VAULT_ENV] = str(run.vault)
+    if not run.bare and not run.keep_anthropic_env:
         env = strip_anthropic_api_credentials(env)
+    return env
 
+
+def _claude_command(claude: str, run: _Recording) -> list[str]:
     cmd = [claude, "-p"]
-    if bare:
+    if run.bare:
         cmd.append("--bare")
     else:
         # Avoid merging ~/.claude/settings.json env (API key).
@@ -151,8 +167,8 @@ def _run_claude(
             "--dangerously-skip-permissions",
         ]
     )
-    if not no_max_budget:
-        cmd.extend(["--max-budget-usd", budget])
+    if not run.no_max_budget:
+        cmd.extend(["--max-budget-usd", run.budget])
     cmd.extend(
         [
             "--verbose",
@@ -162,11 +178,22 @@ def _run_claude(
         ]
     )
     cmd.extend(["--plugin-dir", str(REPO)])
-    if vault is not None:
-        cmd.extend(["--add-dir", str(vault)])
-    cmd.extend(["--", prompt])
-    print("Recording to", output_path, file=sys.stderr)
-    with open(output_path, "w", encoding="utf-8") as f:
+    if run.vault is not None:
+        cmd.extend(["--add-dir", str(run.vault)])
+    cmd.extend(["--", run.prompt])
+    return cmd
+
+
+def _run_claude(run: _Recording) -> int:
+    claude = shutil.which("claude")
+    if not claude:
+        print("claude CLI not on PATH", file=sys.stderr)
+        return 1
+    RECORDINGS.mkdir(parents=True, exist_ok=True)
+    env = _claude_env(run)
+    cmd = _claude_command(claude, run)
+    print("Recording to", run.output_path, file=sys.stderr)
+    with open(run.output_path, "w", encoding=ENCODING) as f:
         r = subprocess.run(
             cmd,
             cwd=str(REPO),
@@ -174,22 +201,22 @@ def _run_claude(
             stdout=f,
             stderr=subprocess.PIPE,
             text=True,
-            timeout=timeout,
+            timeout=run.timeout,
         )
     if r.returncode != 0:
         print(r.stderr, file=sys.stderr)
         return r.returncode
-    print(f"Wrote {output_path}", file=sys.stderr)
+    report_written(run.output_path)
     return 0
 
 
-def main() -> int:
+def _build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Record Claude -p stream-json for QA fixtures")
     ap.add_argument("--scenario", metavar="NAME", help="Scenario name")
-    ap.add_argument("--all", action="store_true", help="Run every scenario")
+    ap.add_argument("--all", action=STORE_TRUE, help="Run every scenario")
     ap.add_argument(
         "--bare",
-        action="store_true",
+        action=STORE_TRUE,
         help=(
             "Pass --bare to claude (API key only; disables OAuth/keychain — not for "
             "subscription auth)"
@@ -197,51 +224,33 @@ def main() -> int:
     )
     ap.add_argument(
         "--no-max-budget",
-        action="store_true",
+        action=STORE_TRUE,
         help="Omit --max-budget-usd (use with Claude Code subscription; flag caps API spend)",
     )
     ap.add_argument(
         "--keep-anthropic-env",
-        action="store_true",
+        action=STORE_TRUE,
         help="Pass ANTHROPIC_API_KEY through (default: strip for subscription/OAuth CLI login)",
     )
-    args = ap.parse_args()
-    if not args.scenario and not args.all:
-        ap.print_help()
-        print(
-            "\nScenarios:",
-            ", ".join(s["name"] for s in RECORD_SCENARIOS),
-            file=sys.stderr,
-        )
-        return 1
+    return ap
 
-    scenarios = (
-        RECORD_SCENARIOS
-        if args.all
-        else [s for s in RECORD_SCENARIOS if s["name"] == args.scenario]
-    )
-    if not scenarios:
-        print(f"Unknown scenario: {args.scenario}", file=sys.stderr)
-        return 1
 
-    llm = str(BIN_LLM_WIKI) if BIN_LLM_WIKI.is_file() else "llm-wiki"
-    rc = 0
-    for sc in scenarios:
-        name = sc["name"]
-        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        out = recording_path(name, ts)
-        with tempfile.TemporaryDirectory(prefix="qa-record-") as td:
-            base = Path(td)
-            if sc.get("fresh_project"):
-                proj = base / "proj"
-                proj.mkdir()
-                prompt = sc["prompt"].format(proj=str(proj), llm_wiki=llm)
-                vault_path: Path | None = None
-            else:
-                v = _seed_vault(base)
-                prompt = sc["prompt"]
-                vault_path = v
-            r = _run_claude(
+def _record_scenario(sc: dict, args: argparse.Namespace, llm: str) -> int:
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out = recording_path(sc[NAME_KEY], ts)
+    with tempfile.TemporaryDirectory(prefix="qa-record-") as td:
+        base = Path(td)
+        if sc.get("fresh_project"):
+            proj = base / "proj"
+            proj.mkdir()
+            prompt = sc["prompt"].format(proj=str(proj), llm_wiki=llm)
+            vault_path: Path | None = None
+        else:
+            v = _seed_vault(base)
+            prompt = sc["prompt"]
+            vault_path = v
+        return _run_claude(
+            _Recording(
                 prompt=prompt,
                 vault=vault_path,
                 budget=sc["budget"],
@@ -251,10 +260,38 @@ def main() -> int:
                 no_max_budget=args.no_max_budget,
                 keep_anthropic_env=args.keep_anthropic_env,
             )
-            if r != 0:
-                rc = r
+        )
+
+
+def main() -> int:
+    ap = _build_parser()
+    args = ap.parse_args()
+    if not args.scenario and not args.all:
+        ap.print_help()
+        print(
+            "\nScenarios:",
+            ", ".join(s[NAME_KEY] for s in RECORD_SCENARIOS),
+            file=sys.stderr,
+        )
+        return 1
+
+    scenarios = (
+        RECORD_SCENARIOS
+        if args.all
+        else [s for s in RECORD_SCENARIOS if s[NAME_KEY] == args.scenario]
+    )
+    if not scenarios:
+        print(f"Unknown scenario: {args.scenario}", file=sys.stderr)
+        return 1
+
+    llm = str(BIN_LLM_WIKI) if BIN_LLM_WIKI.is_file() else PLUGIN_NAME
+    rc = 0
+    for sc in scenarios:
+        r = _record_scenario(sc, args, llm)
+        if r != 0:
+            rc = r
     return rc
 
 
-if __name__ == "__main__":
+if __name__ == MAIN_MODULE:
     sys.exit(main())
