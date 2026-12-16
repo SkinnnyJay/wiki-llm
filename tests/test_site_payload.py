@@ -15,7 +15,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 from lib.config_loader import DEFAULTS, deep_merge
 from lib.sitegen import collect_wiki, wiki_data_meta
 
-APP_JS = REPO / "templates" / "site" / "app.js"
+SITE_DIR = REPO / "templates" / "site"
 
 
 @pytest.fixture
@@ -69,7 +69,7 @@ def test_folder_labels_tolerates_a_bad_config_value(vault: Path) -> None:
 
 def test_every_meta_key_the_viewer_reads_is_emitted(vault: Path) -> None:
     """Catches the reverse drift: app.js reading a key nothing writes."""
-    js = APP_JS.read_text(encoding="utf-8")
+    js = "\n".join(p.read_text(encoding="utf-8") for p in sorted(SITE_DIR.glob("*.js")))
     read_keys = set(re.findall(r"\bmeta\.([A-Za-z_]\w*)(?![\w(])", js))
     emitted = set(wiki_data_meta(vault, DEFAULTS))
     missing = sorted(read_keys - emitted)
