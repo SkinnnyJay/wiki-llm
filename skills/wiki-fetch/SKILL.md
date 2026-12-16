@@ -1,7 +1,7 @@
 ---
 name: wiki-fetch
-description: Fetches one URL or a single search query into raw/ with the best available adapter, without merging into wiki/. Use for "fetch/clip/add this page". For researching a topic use wiki-research.
-when_to_use: Use for "fetch this URL", "add this page to raw/" or "scrape this". Not for research that should produce wiki pages (wiki-research).
+description: Fetches one URL or search query into raw/ with the best available adapter, without merging into wiki/. For researching a topic use wiki-research.
+when_to_use: Use for "fetch this URL", "clip this page", "add this page to raw/" or "scrape this".
 argument-hint: "<URL or search query>"
 ---
 

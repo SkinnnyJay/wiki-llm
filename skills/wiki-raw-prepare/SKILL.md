@@ -1,6 +1,6 @@
 ---
 name: wiki-raw-prepare
-description: Validates and cleans noisy raw/ markdown (HTML/PDF/OCR) and records the pass in .preparation-log.jsonl. Use after ingest and before wiki-ingest when a raw file is badly structured.
+description: Validates and cleans badly structured raw/ markdown (HTML/PDF/OCR) before wiki-ingest and logs the pass in .preparation-log.jsonl.
 user-invocable: false
 ---
 

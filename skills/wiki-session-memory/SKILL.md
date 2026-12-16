@@ -1,6 +1,6 @@
 ---
 name: wiki-session-memory
-description: Per-chat session notes in raw/memory/: save, recall, list, prune. Use when the user wants continuity across sessions or to audit past work. For distilled preferences and pitfalls use wiki-learn.
+description: Per-chat session notes in raw/memory/ (save, recall, list, prune) for continuity across sessions or auditing past work. Distilled preferences and pitfalls go to wiki-learn.
 ---
 
 # Wiki session memory

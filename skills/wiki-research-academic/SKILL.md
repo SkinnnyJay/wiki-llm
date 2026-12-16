@@ -1,6 +1,6 @@
 ---
 name: wiki-research-academic
-description: Fetch papers and metadata from arXiv, DOI resolvers or Semantic Scholar into raw/academic/. Use inside wiki-research for arXiv IDs, DOIs, papers, preprints or literature reviews. Not for ordinary web pages (wiki-research-web).
+description: Fetch papers from arXiv, DOI resolvers or Semantic Scholar into raw/academic/. Use inside wiki-research for arXiv IDs, DOIs, preprints or literature reviews.
 user-invocable: false
 ---
 

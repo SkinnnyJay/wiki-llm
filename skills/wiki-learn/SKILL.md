@@ -1,6 +1,6 @@
 ---
 name: wiki-learn
-description: Records and recalls distilled patterns, preferences, pitfalls and next steps for the vault in llm-wiki/.agent-memory.md. Use to remember or recall a lesson across sessions; per-chat notes belong to wiki-session-memory.
+description: Records and recalls distilled patterns, preferences, pitfalls and next steps in llm-wiki/.agent-memory.md. Per-chat notes belong to wiki-session-memory.
 user-invocable: false
 ---
 

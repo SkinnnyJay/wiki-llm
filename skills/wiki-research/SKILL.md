@@ -1,7 +1,7 @@
 ---
 name: wiki-research
 description: Research a question, topic or set of URLs. Picks a fetch strategy, saves sources to raw/ and merges cited findings into wiki/.
-when_to_use: Use when ad-hoc research should end up in the wiki. Not for fetching one URL into raw/ without a merge (wiki-fetch) or batch runs from research-tasks.json (wiki-research-loop).
+when_to_use: Use when ad-hoc research should end up in the wiki. Not for a raw/-only fetch (wiki-fetch) or research-tasks.json batches (wiki-research-loop).
 argument-hint: "<topic, URL, or question>"
 ---
 

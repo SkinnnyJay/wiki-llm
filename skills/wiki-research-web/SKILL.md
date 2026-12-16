@@ -1,6 +1,6 @@
 ---
 name: wiki-research-web
-description: Fetch article, blog and docs URLs into raw/research/ with Firecrawl, Playwright or stdlib. Use inside wiki-research for general web pages. Not for arXiv, social, feed or video URLs, or a fetch with no wiki merge (wiki-fetch).
+description: Fetch article, blog and docs URLs into raw/research/ with Firecrawl, Playwright or stdlib. Use inside wiki-research. Not for arXiv, social, feed or video URLs, or a raw/-only fetch (wiki-fetch).
 user-invocable: false
 ---
 

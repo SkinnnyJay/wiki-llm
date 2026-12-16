@@ -1,6 +1,6 @@
 ---
 name: wiki-ingest
-description: Merges sources already in raw/ into llm-wiki/wiki/ with index and log updates. Use after llm-wiki ingest or when the user drops files into raw/. Does not fetch anything; use wiki-fetch or wiki-research to acquire sources.
+description: Merges sources already in raw/ into llm-wiki/wiki/ with index and log updates. Use after llm-wiki ingest or when the user drops files into raw/. Does not fetch.
 when_to_use: Use after sources exist in raw/ and need evidence-backed merging into curated wiki pages; use wiki-fetch or wiki-research to acquire sources first.
 ---
 

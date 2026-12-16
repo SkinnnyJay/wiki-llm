@@ -1,6 +1,6 @@
 ---
 name: wiki-research-social
-description: Fetch Twitter/X tweets and threads, Hacker News discussions or Reddit posts into raw/social/. Use inside wiki-research for those URLs or community reaction to a topic. Not for research-tasks.json batches (wiki-research-loop).
+description: Fetch Twitter/X threads, Hacker News discussions or Reddit posts into raw/social/. Use inside wiki-research for those URLs or community reaction. Not for research-tasks.json batches (wiki-research-loop).
 user-invocable: false
 ---
 

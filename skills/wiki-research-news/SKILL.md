@@ -1,6 +1,6 @@
 ---
 name: wiki-research-news
-description: Find recent coverage with Perplexity, Brave or news sites and save it to raw/news/. Use inside wiki-research for 'latest', 'this week' or 'what happened' questions. Not for following specific feeds (wiki-research-feeds).
+description: Find recent coverage with Perplexity, Brave or news sites and save it to raw/news/. Use inside wiki-research for 'latest', 'this week' or 'what happened' questions.
 user-invocable: false
 ---
 

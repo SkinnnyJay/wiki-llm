@@ -1,6 +1,6 @@
 ---
 name: wiki-maintainer
-description: Curates pages already in llm-wiki/wiki/: index, log, cross-links, contradictions. Use when editing or tidying the wiki or applying wiki-lint findings. Not for merging new raw/ sources (wiki-ingest) or a read-only audit (wiki-lint).
+description: Curates pages already in llm-wiki/wiki/ (index, log, cross-links, contradictions), including applying wiki-lint findings. Not for merging new raw/ sources (wiki-ingest) or a read-only audit (wiki-lint).
 when_to_use: When the user asks to fix index/cross-links, resolve wiki contradictions, or curate pages after ingest before compile/lint.
 ---
 

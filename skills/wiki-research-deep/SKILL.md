@@ -1,6 +1,6 @@
 ---
 name: wiki-research-deep
-description: Run several research passes on a broad question, draft a cited synthesis in outputs/, and promote it to wiki/ after a review gate. Use for 'deep research', comprehensive overviews or topics needing 3+ sources. Not for narrow questions.
+description: Several research passes on a broad question, a cited draft in outputs/, then promotion to wiki/ after a review gate. Use for 'deep research', overviews or 3+ sources. Not for narrow questions.
 user-invocable: false
 context: fork
 agent: research-runner

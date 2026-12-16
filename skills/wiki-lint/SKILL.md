@@ -1,6 +1,6 @@
 ---
 name: wiki-lint
-description: Audits llm-wiki/wiki for orphans, broken links, stale claims and contradictions, and reports them. Use when the user asks to health-check or audit the wiki. For applying the fixes use wiki-maintainer; for setup or integration trouble use wiki-status.
+description: Audits llm-wiki/wiki for orphans, broken links, stale claims and contradictions, and reports them. For applying fixes use wiki-maintainer; for setup or integration trouble use wiki-status.
 when_to_use: When the user asks to audit wiki health, find orphans or broken wikilinks, run lint/compile gates, or check claims before shipping.
 allowed-tools: Read Grep Glob Bash(llm-wiki *)
 ---

@@ -1,6 +1,6 @@
 ---
 name: wiki-research-feeds
-description: Read RSS/Atom feeds or OPML lists and fetch recent items into raw/feeds/. Use inside wiki-research for feed URLs or following a set of sources. Not for one newsletter issue (wiki-extract-newsletter) or news search (wiki-research-news).
+description: Fetch recent items from RSS/Atom feeds or OPML lists into raw/feeds/. Use inside wiki-research for feed URLs. Not for one newsletter issue (wiki-extract-newsletter) or news search (wiki-research-news).
 user-invocable: false
 ---
 
