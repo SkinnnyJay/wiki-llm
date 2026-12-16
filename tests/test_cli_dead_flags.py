@@ -14,7 +14,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-PARSER_PY = REPO / "scripts" / "cli" / "parser.py"
+CLI_DIR = REPO / "scripts" / "cli"
+PARSER_SOURCES = (CLI_DIR / "parser.py", *sorted((CLI_DIR / "parsers").glob("*.py")))
 
 INTENTIONALLY_INERT = {
     "benchmark_compare_json": "documented no-op, kept for CLI compatibility",
@@ -23,9 +24,9 @@ INTENTIONALLY_INERT = {
 
 
 def _declared_dests() -> dict[str, list[str]]:
-    tree = ast.parse(PARSER_PY.read_text(encoding="utf-8"))
+    trees = [ast.parse(path.read_text(encoding="utf-8")) for path in PARSER_SOURCES]
     dests: dict[str, list[str]] = {}
-    for node in ast.walk(tree):
+    for node in (node for tree in trees for node in ast.walk(tree)):
         if not (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
@@ -55,7 +56,7 @@ def _consumer_blob() -> str:
     parts = []
     for root in ("scripts", "tests"):
         for p in (REPO / root).rglob("*.py"):
-            if p.name == "parser.py" or ".tmp" in p.parts or "egg-info" in str(p):
+            if p in PARSER_SOURCES or ".tmp" in p.parts or "egg-info" in str(p):
                 continue
             parts.append(p.read_text(encoding="utf-8", errors="replace"))
     return "\n".join(parts)

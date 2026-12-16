@@ -58,7 +58,7 @@ Review the JSON before you commit it. Recordings are gitignored.
 |--------|---------|
 | Slash command (`commands/<name>.md`) | `description` frontmatter; a `## Smoke check` section with a CLI line and a Prompt line; link it from [docs/SLASH-COMMANDS.md](docs/SLASH-COMMANDS.md) and `docs/index.html` |
 | Skill (`skills/<name>/SKILL.md`) | Start from [skills/SKILL-TEMPLATE.md](skills/SKILL-TEMPLATE.md); for a `wiki-*` skill, add it to `SKILL_EVALS` or `SKILL_EVAL_EXCLUDE` in [`tests/skill_eval_cases.py`](tests/skill_eval_cases.py) |
-| CLI subcommand | Register it in `scripts/cli/parser.py`; list it in `docs/index.html` and [docs/CLI.md](docs/CLI.md) |
+| CLI subcommand | Define it in `scripts/cli/parsers/` and register it in `scripts/cli/parser.py`; list it in `docs/index.html` and [docs/CLI.md](docs/CLI.md) |
 | Ingest adapter | Follow [scripts/ingest/README.md](scripts/ingest/README.md); document it in [docs/ADAPTERS.md](docs/ADAPTERS.md) |
 | Environment variable | Document it in [docs/ENV.md](docs/ENV.md) |
 

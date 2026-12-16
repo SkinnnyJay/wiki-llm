@@ -9,12 +9,12 @@ Consumers:
 
 * ``tests/conftest.py`` — gating in ``pytest_runtest_setup`` + the session banner
 * ``scripts/lib/self_check.py`` — ``smoke-test`` flag→env mapping + the same banner
-* ``scripts/cli/parser.py`` — generates the ``smoke-test`` flags
+* ``scripts/cli/parsers/maintenance.py`` — generates the ``smoke-test`` flags
 * ``pytest.ini`` — must register every :attr:`Tier.marker`
 
 ``replay`` is deliberately **not** a tier. It has no env gate and runs by
 default; it exists only as a ``pytest -m replay`` selector (``smoke-test
---replay``), so it stays hand-written in ``pytest.ini`` and ``parser.py``.
+--replay``), so it stays hand-written in ``pytest.ini`` and ``parsers/maintenance.py``.
 
 **Requirements are checked, not skipped over.** A tier that is switched *on*
 but whose tool is missing must fail loudly: otherwise a CI job that

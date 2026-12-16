@@ -41,7 +41,7 @@ See **[CONTRIBUTING.md](CONTRIBUTING.md)** for guidance on PR scope and splittin
 
 ### CLI source layout (plugin repo)
 
-The entrypoint is **`scripts/llm_wiki.py`** (loads repo `.env`, then `main()`). Command implementations live under **`scripts/cli/`**: **`core_commands.py`** (setup, ingest, raw, git, integrations, …), **`doctor_commands.py`**, **`mcp_commands.py`**, **`ops_commands.py`** (re-exports `kg_commands.py`, `memory_commands.py`, `metrics_commands.py`, `benchmark_commands.py` and `configure_commands.py`), and **`parser.py`** defines the **`argparse`** tree. Add new subcommands next to related commands and register them in **`parser.py`**.
+The entrypoint is **`scripts/llm_wiki.py`** (loads repo `.env`, then `main()`). Command implementations live under **`scripts/cli/`**: **`core_commands.py`** (setup, ingest, raw, git, integrations, …), **`doctor_commands.py`**, **`mcp_commands.py`**, **`ops_commands.py`** (re-exports `kg_commands.py`, `memory_commands.py`, `metrics_commands.py`, `benchmark_commands.py` and `configure_commands.py`), and **`parser.py`** builds the **`argparse`** tree from the modules in **`parsers/`**. Add new subcommands next to related commands, define their arguments in **`parsers/`** and list the registration in **`parser.py`**.
 
 Slash commands and skills document a per-surface **`## Smoke check`** (CLI + agent prompt) for manual runs in Claude Code.
 
