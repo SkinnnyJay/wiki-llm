@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 from ingest.adapters._common import require_file
-from ingest.adapters._pdf_common import add_document_args, pdf_result, save_markdown
+from ingest.adapters._pdf_common import Conversion, add_document_args, pdf_result, save_markdown
 from ingest.adapters._venv_engine import (
     VenvEngine,
     engine_preflight,
@@ -255,9 +255,7 @@ class PdfMarkerAdapter(Adapter):
         llm_note = f", LLM={llm_service}" if ns.use_llm else ""
         return pdf_result(
             vault,
-            dest,
-            source=path,
-            pages=format_pages(pages),
+            Conversion(path, dest, format_pages(pages)),
             via=f"Marker/Surya{llm_note}",
             details=[
                 "Adapter: pdf-marker (Surya OCR, .venv-marker subprocess)",

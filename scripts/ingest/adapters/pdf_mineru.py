@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 from ingest.adapters._common import require_file
-from ingest.adapters._pdf_common import add_document_args, pdf_result, save_markdown
+from ingest.adapters._pdf_common import Conversion, add_document_args, pdf_result, save_markdown
 from ingest.adapters._venv_engine import (
     VenvEngine,
     engine_preflight,
@@ -155,9 +155,7 @@ class PdfMineruAdapter(Adapter):
 
         return pdf_result(
             vault,
-            dest,
-            source=path,
-            pages=format_pages(pages),
+            Conversion(path, dest, format_pages(pages)),
             via=f"MinerU/{ns.backend}",
             details=[
                 "Adapter: pdf-mineru (MinerU, .venv-mineru subprocess)",

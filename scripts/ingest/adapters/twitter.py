@@ -27,6 +27,7 @@ _TOKEN_ENV = "TWITTER_AUTH_TOKEN"
 _BIRD_CLI = "bird"
 _TWEET = "tweet"
 _AUTHOR_KEY = "author"
+_USER = "user"
 _JSON_FLAG = "--json"
 
 _TWEET_URL_RE = re.compile(r"(?:twitter\.com|x\.com)/(@?\w+)/status/(\d+)", re.IGNORECASE)
@@ -137,13 +138,13 @@ def _bird_tweet_to_md(raw: str, source_url: str) -> str:
     if isinstance(data, list):
         lines = [f"# Twitter results\n\nQuery: {source_url}\n\n---\n"]
         for item in data:
-            handle = _screen_name(item.get(_AUTHOR_KEY) or item.get("user"))
+            handle = _screen_name(item.get(_AUTHOR_KEY) or item.get(_USER))
             text = item.get(TEXT_KEY) or item.get("full_text") or ""
             url = item.get("url") or ""
             lines.append(f"## @{handle}\n\n{text}\n\n_{url}_\n")
         return "\n".join(lines)
 
-    handle = _screen_name(data.get(_AUTHOR_KEY) or data.get("user"))
+    handle = _screen_name(data.get(_AUTHOR_KEY) or data.get(_USER))
     text = data.get(TEXT_KEY) or data.get("full_text") or ""
     url = data.get("url") or source_url
     return f"# Tweet by @{handle}\n\nURL: {url}\n\n---\n\n{text}\n"
@@ -272,7 +273,7 @@ class TwitterAdapter(Adapter):
                 "Install: npm install -g @steipete/bird && export TWITTER_AUTH_TOKEN=<token>"
             )
         handle = ns.user.lstrip("@")
-        raw = _run_bird(["user", handle, LIMIT_FLAG, str(ns.limit), _JSON_FLAG])
+        raw = _run_bird([_USER, handle, LIMIT_FLAG, str(ns.limit), _JSON_FLAG])
         md = _bird_tweet_to_md(raw, f"@{handle} timeline")
         dest = raw_destination(vault, ns.out or Path(f"twitter/{handle}_timeline.md"))
         return _save(vault, dest, md)

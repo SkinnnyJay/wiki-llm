@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-PATH_ARG = "path"
+from ingest.constants import PATH_KEY
+
+PATH_ARG = PATH_KEY
 LIMIT_FLAG = "--limit"
 MODEL_FLAG = "--model"
 HTTP_POST = "POST"

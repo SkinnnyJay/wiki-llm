@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from argparse import ArgumentParser
+from dataclasses import dataclass
 from pathlib import Path
 
 from lib.paths import raw_destination
@@ -11,6 +12,15 @@ from ingest.adapters._common import PATH_ARG
 from ingest.adapters._worker_protocol import OUT_FLAG
 from ingest.base import IngestResult
 from ingest.emit import write_document, wrote_message
+
+
+@dataclass(frozen=True)
+class Conversion:
+    """A finished PDF conversion; ``pages`` is already rendered for messages."""
+
+    source: Path
+    dest: Path
+    pages: str
 
 
 def add_document_args(parser: ArgumentParser) -> None:
@@ -26,18 +36,13 @@ def save_markdown(vault: Path, source: Path, out: Path | None, markdown: str) ->
 
 
 def pdf_result(
-    vault: Path,
-    dest: Path,
-    *,
-    source: Path,
-    pages: str,
-    via: str,
-    details: list[str],
+    vault: Path, conversion: Conversion, *, via: str, details: list[str]
 ) -> IngestResult:
     """Describe a conversion: ``details`` are the engine-specific commit body lines."""
-    commit_lines = [*details, f"Pages: {pages}", f"Source: {source}"]
+    pages = conversion.pages
+    commit_lines = [*details, f"Pages: {pages}", f"Source: {conversion.source}"]
     return IngestResult(
-        output_path=dest,
-        message=wrote_message(vault, dest, f" ({pages} pages via {via})"),
+        output_path=conversion.dest,
+        message=wrote_message(vault, conversion.dest, f" ({pages} pages via {via})"),
         commit_body="\n".join(commit_lines),
     )

@@ -18,7 +18,7 @@ from ingest.adapters._common import (
     require_file,
     user_messages,
 )
-from ingest.adapters._pdf_common import add_document_args, pdf_result, save_markdown
+from ingest.adapters._pdf_common import Conversion, add_document_args, pdf_result, save_markdown
 from ingest.adapters._venv_engine import format_pages
 from ingest.adapters._worker_protocol import ANTHROPIC_KEY_ENV, MAX_PAGES_FLAG
 from ingest.base import Adapter, AdapterMeta, IngestResult
@@ -232,9 +232,7 @@ class PdfVisionAdapter(Adapter):
 
         return pdf_result(
             vault,
-            dest,
-            source=path,
-            pages=format_pages(pages),
+            Conversion(path, dest, format_pages(pages)),
             via="Claude Vision",
             details=["Adapter: pdf-vision", f"Model: {ns.model}", f"DPI: {ns.dpi}"],
         )
