@@ -6,6 +6,16 @@ import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+QUOTE_PAIR_CHARS = 2
+MIN_DROPPED_TO_SUMMARIZE = 2
+MIN_KEPT_SENTENCES = 3
+MIN_KEYWORD_CHARS = 3
+MIN_DECISION_SENTENCE_CHARS = 15
+SHORT_SENTENCE_CHARS = 120
+MIN_SENTENCE_CHARS = 10
+SHORT_TEXT_CHARS = 100
+PERCENT = 100
+
 _DEFAULT_ABBREV: dict[str, str] = {
     "because": "bc",
     "should": "shd",
@@ -221,7 +231,7 @@ class StenoCompressor:
         if self.preserve_quoted:
             parts: list[str] = []
             for chunk in re.split(r'("[^"]*"|\'[^\']*\')', text):
-                if len(chunk) >= 2 and chunk[0] in "\"'" and chunk[-1] == chunk[0]:
+                if len(chunk) >= QUOTE_PAIR_CHARS and chunk[0] in "\"'" and chunk[-1] == chunk[0]:
                     parts.append(chunk)
                 else:
                     parts.append(self._compress_plain(chunk))
@@ -245,7 +255,7 @@ class StenoCompressor:
                 continue
             if len(w_clean) >= self.vowel_drop_min_length and w_clean.isalpha():
                 dropped = "".join(c for c in w_clean if c.lower() not in "aeiou")
-                if len(dropped) >= 2:
+                if len(dropped) >= MIN_DROPPED_TO_SUMMARIZE:
                     out.append(word.replace(w_clean, dropped))
                     continue
             out.append(word)
@@ -279,7 +289,10 @@ class PruneCompressor:
             if not kept:
                 kept = words[: max(1, len(words) // 2)]
             ratio = len(kept) / max(len(words), 1)
-            if ratio >= (100 - self.removal_percentile) / 100.0 or len(kept) >= 3:
+            if (
+                ratio >= (PERCENT - self.removal_percentile) / PERCENT
+                or len(kept) >= MIN_KEPT_SENTENCES
+            ):
                 out_lines.append(" ".join(kept))
             elif line.strip():
                 out_lines.append(" ".join(words[: max(3, len(words) // 2)]))
@@ -308,7 +321,7 @@ class ExtractCompressor:
         freq: dict[str, int] = {}
         for w in words:
             wl = w.lower()
-            if wl in _STOP_WORDS or len(wl) < 3:
+            if wl in _STOP_WORDS or len(wl) < MIN_KEYWORD_CHARS:
                 continue
             freq[wl] = freq.get(wl, 0) + 1
         topics = [t for t, _ in sorted(freq.items(), key=lambda x: -x[1])[: self.max_topics]]
@@ -322,9 +335,9 @@ class ExtractCompressor:
         best = ""
         for sent in re.split(r"[.!?\n]+", text):
             s = sent.strip()
-            if len(s) < 15:
+            if len(s) < MIN_DECISION_SENTENCE_CHARS:
                 continue
-            if any(d in s.lower() for d in decision) or len(s) < 120:
+            if any(d in s.lower() for d in decision) or len(s) < SHORT_SENTENCE_CHARS:
                 best = s[:200]
                 break
         if not best and text.strip():
@@ -354,7 +367,9 @@ class CompactCompressor:
     min_sentence_score: float = 0.3
 
     def compress(self, text: str, *, metadata: dict[str, Any] | None = None) -> str:
-        sentences = [s.strip() for s in re.split(r"[.!?\n]+", text) if len(s.strip()) > 10]
+        sentences = [
+            s.strip() for s in re.split(r"[.!?\n]+", text) if len(s.strip()) > MIN_SENTENCE_CHARS
+        ]
         if not sentences:
             return text[:4000]
         scored: list[tuple[float, str]] = []
@@ -379,7 +394,7 @@ class CompactCompressor:
             score = sum(2 for w in decision_words if w in sl)
             score += min(3, len(re.findall(r"\b\d+\b", s)))
             score += min(5, len(re.findall(r"\b[A-Z][a-z]+\b", s)))
-            if len(s) < 100:
+            if len(s) < SHORT_TEXT_CHARS:
                 score += 0.5
             scored.append((score, s))
         scored.sort(key=lambda x: -x[0])

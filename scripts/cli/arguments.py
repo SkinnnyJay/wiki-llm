@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
 
+MAX_PORT = 65535
+
 SearchScope = Literal["all", "wiki", "raw", "memory"]
 SEARCH_SCOPES: tuple[SearchScope, ...] = ("all", "wiki", "raw", "memory")
 GraphMode = Literal["links", "knowledge"]
@@ -175,7 +177,7 @@ def port_number(value: str) -> int:
         parsed = int(value)
     except ValueError as exc:
         raise argparse.ArgumentTypeError("must be a port number from 1 to 65535") from exc
-    if not 1 <= parsed <= 65535:
+    if not 1 <= parsed <= MAX_PORT:
         raise argparse.ArgumentTypeError("must be a port number from 1 to 65535")
     return parsed
 

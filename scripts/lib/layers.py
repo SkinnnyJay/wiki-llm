@@ -8,6 +8,8 @@ from typing import Any
 
 from lib.json_index import CorruptIndexError, load_json_object
 
+MIN_KEPT_LINES = 2
+
 
 def _load_tags_index(vault: Path) -> dict[str, list[str]]:
     p = vault / "raw" / ".tags.json"
@@ -93,7 +95,7 @@ def build_wake_up(vault: Path, cfg: dict[str, Any]) -> str:
         lines.append("Recent log: " + " · ".join(recent))
 
     blob = "\n".join(lines) + "\n"
-    while _approx_tokens(blob) > max_tokens and len(lines) > 2:
+    while _approx_tokens(blob) > max_tokens and len(lines) > MIN_KEPT_LINES:
         lines.pop()
         blob = "\n".join(lines) + "\n"
     return blob

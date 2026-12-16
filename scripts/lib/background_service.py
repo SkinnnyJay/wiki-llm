@@ -18,6 +18,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
+MAX_PORT = 65535
+
 RECORD_VERSION = 2
 IDENTITY_TOKEN_BYTES = 24
 PROBE_TIMEOUT_SECONDS = 0.5
@@ -54,7 +56,7 @@ class ServiceRecord:
             vault, token = str(raw["vault"]), str(raw["token"])
         except (KeyError, TypeError, ValueError):
             return None
-        if pid <= 0 or not 0 < port <= 65535 or not token:
+        if pid <= 0 or not 0 < port <= MAX_PORT or not token:
             return None
         return cls(RECORD_VERSION, kind, pid, host, port, vault, token)
 

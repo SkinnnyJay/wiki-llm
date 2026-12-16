@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+SHORT_WORD_CHARS = 3
+
 
 @dataclass
 class TagResult:
@@ -53,7 +55,7 @@ def detect_tags(text: str, path: Path, cfg: dict[str, Any]) -> TagResult:
             "how",
             "why",
         }
-        tags.extend(w for w in words if len(w) > 3 and w not in _STOP)
+        tags.extend(w for w in words if len(w) > SHORT_WORD_CHARS and w not in _STOP)
 
     fm_match = re.search(r"^tags:\s*\[([^\]]+)\]", text, re.MULTILINE)
     if fm_match:

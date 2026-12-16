@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 from argparse import ArgumentParser
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, ClassVar
 from urllib.error import HTTPError, URLError
@@ -30,7 +31,7 @@ def _fxtwitter_fetch(screen_name: str, tweet_id: str) -> dict:
             data = json.loads(r.read().decode())
     except (HTTPError, URLError) as e:
         raise SystemExit(f"FxTwitter API error for {screen_name}/{tweet_id}: {e}") from e
-    if data.get("code") != 200 or not data.get("tweet"):
+    if data.get("code") != HTTPStatus.OK or not data.get("tweet"):
         raise SystemExit(
             f"FxTwitter returned {data.get('code')}: {data.get('message')}. "
             "The tweet may be private, deleted, or the URL is wrong."

@@ -8,6 +8,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+LARGE_TEXT_CHARS = 50000
+MAX_CODE_FENCES = 40
+
 PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "ignore_prev_instr",
@@ -43,7 +46,7 @@ def scan_text(text: str) -> ScanResult:
             signals.append(rule_id)
     if signals:
         return ScanResult("suspected", signals)
-    if len(text) > 50000 and text.count("```") > 40:
+    if len(text) > LARGE_TEXT_CHARS and text.count("```") > MAX_CODE_FENCES:
         return ScanResult("unknown", ["high_fence_density"])
     return ScanResult("low_risk", [])
 

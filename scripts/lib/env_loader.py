@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+QUOTE_PAIR_CHARS = 2
+
 
 def _parse_env_line(line: str) -> tuple[str, str] | None:
     s = line.strip()
@@ -19,7 +21,7 @@ def _parse_env_line(line: str) -> tuple[str, str] | None:
     if not key:
         return None
     val = rest.strip()
-    if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+    if len(val) >= QUOTE_PAIR_CHARS and val[0] == val[-1] and val[0] in "\"'":
         val = val[1:-1]
     return key, val
 

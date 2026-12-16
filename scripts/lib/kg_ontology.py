@@ -6,6 +6,8 @@ from typing import Any
 
 from lib.fact_checker import MULTI_VALUED_PREDICATES
 
+MAX_EXAMPLES_SHOWN = 12
+
 BUILTIN_ALLOWED = frozenset(MULTI_VALUED_PREDICATES) | frozenset(
     {
         "is_a",
@@ -57,5 +59,5 @@ def ontology_error(predicate: str, cfg: dict[str, Any] | None = None) -> str | N
     sample = ", ".join(sorted(allow)[:12])
     return (
         f"Predicate {predicate!r} not in knowledge_graph.allowed_predicates "
-        f"(examples: {sample}{'…' if len(allow) > 12 else ''})"
+        f"(examples: {sample}{'…' if len(allow) > MAX_EXAMPLES_SHOWN else ''})"
     )

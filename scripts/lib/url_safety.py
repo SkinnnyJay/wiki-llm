@@ -7,6 +7,7 @@ import logging
 import os
 import socket
 from email.message import Message
+from http import HTTPStatus
 from typing import Any, Protocol, cast, runtime_checkable
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
@@ -20,6 +21,9 @@ from urllib.request import (
 )
 
 from lib.http_defaults import DEFAULT_TIMEOUT_S, USER_AGENT
+
+IPV4 = 4
+HTTPS_PORT = 443
 
 _log = logging.getLogger("llm_wiki.url_safety")
 
@@ -132,7 +136,7 @@ def _is_blocked_ssrf_ip(ip_str: str) -> bool:
         ip = ipaddress.ip_address(ip_str)
     except ValueError:
         return True
-    if ip.version == 4:
+    if ip.version == IPV4:
         if (
             ip.is_private
             or ip.is_loopback
@@ -189,7 +193,7 @@ def validate_https_api_host(
         port = parsed.port
     except ValueError as exc:
         raise SystemExit(f"{integration_name}: api_base_url has an invalid port.") from exc
-    if port and port != 443:
+    if port and port != HTTPS_PORT:
         return f"https://{host}:{port}"
     return f"https://{host}"
 
@@ -324,7 +328,7 @@ def safe_request(
                     _log.info("safe_fetch redirect hop=%s from=%r to=%r", hop, current, nxt)
                     current = validate_public_http_url(nxt, context=f"{context} (redirect)")
                     continue
-                if status and int(status) >= 400:
+                if status and int(status) >= HTTPStatus.BAD_REQUEST:
                     raise HTTPError(
                         current,
                         int(status),

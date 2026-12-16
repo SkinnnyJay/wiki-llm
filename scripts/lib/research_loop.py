@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -86,6 +87,58 @@ def _available_search_providers(cfg: dict) -> list[str]:
     return available
 
 
+def _provider_argv(
+    pid: str, query: str, count: int, out_dir: str, slug: str, brave_mode: str
+) -> list[str] | None:
+    """Ingest arguments for one search_multi provider, or None if the id is unknown."""
+    if pid == "brave":
+        out = f"{out_dir}brave_{brave_mode}_{slug}.md"
+        return [query, "--mode", brave_mode, "--count", str(count), "--out", out]
+    if pid == "perplexity":
+        return [query, "--out", f"{out_dir}perplexity_{slug}.md"]
+    if pid == "hackernews":
+        return ["--limit", str(min(count, 10)), "--out", f"{out_dir}hn_{slug}.md"]
+    return None
+
+
+def _run_providers(
+    ingest: Callable[[str, list[str]], int],
+    planned: list[tuple[str, list[str] | None]],
+    delay: float,
+) -> int:
+    """Ingest from each provider and return the last non-zero exit code, or 0."""
+    failed = 0
+    for pid, argv in planned:
+        if argv is None:
+            print(f"  unknown provider {pid!r}", file=sys.stderr)
+            failed = 1
+            continue
+        try:
+            code = ingest(pid, argv)
+            if code != 0:
+                failed = code
+        except SystemExit as e:
+            print(f"  {pid}: {e}", file=sys.stderr)
+            failed = 1
+        if delay:
+            time.sleep(delay)
+    return failed
+
+
+def _fetch_batch(
+    ingest: Callable[[list[str]], int], urls: list[str], base_out: str, delay: float
+) -> int:
+    """Fetch each URL and return the last non-zero exit code, or 0."""
+    failed = 0
+    for i, u in enumerate(urls):
+        code = ingest([u, "--out", f"{base_out}-{i}.md"])
+        if code != 0:
+            failed = code
+        if delay and i < len(urls) - 1:
+            time.sleep(delay)
+    return failed
+
+
 def run_research_loop(
     vault: Path,
     cfg: dict[str, Any],
@@ -153,13 +206,13 @@ def run_research_loop(
                     continue
                 base_out = str(t.get("output_prefix") or "research/fetch")
                 batch = [u.strip() for u in urls if isinstance(u, str) and u.strip()][:max_n]
-                for i, u in enumerate(batch):
-                    out = f"{base_out}-{i}.md"
-                    code = _run_task_ingest(vault, cfg, "url", [u, "--out", out], force_adapter)
-                    if code != 0:
-                        exit_code = code
-                    if delay and i < len(batch) - 1:
-                        time.sleep(delay)
+                failed = _fetch_batch(
+                    lambda argv: _run_task_ingest(vault, cfg, "url", argv, force_adapter),
+                    batch,
+                    base_out,
+                    delay,
+                )
+                exit_code = failed or exit_code
 
             elif source == "brave_search":
                 query = str(t.get("query") or "")
@@ -217,38 +270,18 @@ def run_research_loop(
                 slug = query.lower().replace(" ", "_")[:40]
 
                 print(f"search_multi: dispatching {len(providers)} providers for: {query!r}")
-                for pid in providers:
-                    if pid == "brave":
-                        mode = str(t.get("brave_mode") or "llm-context")
-                        out = f"{prefix}/brave_{mode}_{slug}.md"
-                        argv = [
-                            query,
-                            "--mode",
-                            mode,
-                            "--count",
-                            str(count),
-                            "--out",
-                            out,
-                        ]
-                    elif pid == "perplexity":
-                        out = f"{prefix}/perplexity_{slug}.md"
-                        argv = [query, "--out", out]
-                    elif pid == "hackernews":
-                        out = f"{prefix}/hn_{slug}.md"
-                        argv = ["--limit", str(min(count, 10)), "--out", out]
-                    else:
-                        print(f"  unknown provider {pid!r}", file=sys.stderr)
-                        exit_code = 1
-                        continue
-                    try:
-                        code = _run_task_ingest(vault, cfg, pid, argv, force_adapter)
-                        if code != 0:
-                            exit_code = code
-                    except SystemExit as e:
-                        print(f"  {pid}: {e}", file=sys.stderr)
-                        exit_code = 1
-                    if delay:
-                        time.sleep(delay)
+                brave_mode = str(t.get("brave_mode") or "llm-context")
+                out_dir = f"{prefix}/"
+                planned = [
+                    (pid, _provider_argv(pid, query, count, out_dir, slug, brave_mode))
+                    for pid in providers
+                ]
+                failed = _run_providers(
+                    lambda pid, argv: _run_task_ingest(vault, cfg, pid, argv, force_adapter),
+                    planned,
+                    delay,
+                )
+                exit_code = failed or exit_code
 
             else:
                 print(

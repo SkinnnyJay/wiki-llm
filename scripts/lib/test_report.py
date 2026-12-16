@@ -15,10 +15,13 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
+from http import HTTPStatus
 from pathlib import Path
 
 from lib.paths import plugin_root
 from lib.sitegen import _simple_frontmatter
+
+ARGV_WITH_SUBCOMMAND = 2
 
 
 @dataclass
@@ -92,7 +95,7 @@ def _classify_argv(argv: list[str], *, network: bool) -> tuple[str, str]:
     if not argv:
         return "skip", "empty argv"
     a0 = argv[0]
-    if a0 == "ingest" and len(argv) >= 2:
+    if a0 == "ingest" and len(argv) >= ARGV_WITH_SUBCOMMAND:
         if argv[1] == "--list":
             return "run", ""
         if argv[1] == "file":
@@ -108,13 +111,13 @@ def _classify_argv(argv: list[str], *, network: bool) -> tuple[str, str]:
             return ("run", "") if network else ("network", f"ingest {argv[1]} needs --network")
     if a0 == "deps":
         return "skip", "optional PDF/Vision deps — run manually: llm-wiki deps check"
-    if a0 == "integrations" and len(argv) >= 2 and argv[1] == "validate":
+    if a0 == "integrations" and len(argv) >= ARGV_WITH_SUBCOMMAND and argv[1] == "validate":
         return "skip", "exits 1 if any adapter lacks keys (expected in dev)"
     if a0 == "research-loop" and "--dry-run" not in argv:
         return "skip", "use research-loop --dry-run only in report"
     if a0 == "configure" and "-i" in argv:
         return "skip", "interactive configure"
-    if a0 == "integrations" and len(argv) >= 2 and argv[1] == "wizard":
+    if a0 == "integrations" and len(argv) >= ARGV_WITH_SUBCOMMAND and argv[1] == "wizard":
         return "skip", "interactive wizard"
     if a0 == "teardown" and "--purge" in argv:
         return "skip", "destructive teardown"
@@ -132,19 +135,23 @@ def _classify_argv(argv: list[str], *, network: bool) -> tuple[str, str]:
         "graph-knowledge",
     ):
         return "run", ""
-    if a0 == "integrations" and len(argv) >= 2 and argv[1] == "status":
+    if a0 == "integrations" and len(argv) >= ARGV_WITH_SUBCOMMAND and argv[1] == "status":
         return "run", ""
-    if a0 == "git" and len(argv) >= 2 and argv[1] in ("log", "lifecycle", "query"):
+    if (
+        a0 == "git"
+        and len(argv) >= ARGV_WITH_SUBCOMMAND
+        and argv[1] in ("log", "lifecycle", "query")
+    ):
         return "skip", "needs ≥1 git commit (fresh vault has none)"
-    if a0 == "git" and len(argv) >= 2 and argv[1] in ("status", "diff"):
+    if a0 == "git" and len(argv) >= ARGV_WITH_SUBCOMMAND and argv[1] in ("status", "diff"):
         return "run", ""
-    if a0 == "security" and len(argv) >= 2 and argv[1] == "scan":
+    if a0 == "security" and len(argv) >= ARGV_WITH_SUBCOMMAND and argv[1] == "scan":
         return "skip", "needs file path"
     if a0 == "raw":
         return "skip", "raw subcommand handled in vault flow"
     if a0 == "setup":
         return "skip", "setup handled in vault flow"
-    if a0 == "ingest" and len(argv) >= 2 and argv[1] not in ("--list", "file"):
+    if a0 == "ingest" and len(argv) >= ARGV_WITH_SUBCOMMAND and argv[1] not in ("--list", "file"):
         return ("run", "") if network else ("network", "ingest adapter may need network")
     return "skip", f"not allowlisted ({a0})"
 
@@ -412,7 +419,7 @@ def run_test_report(
                 "https://example.com", headers={"User-Agent": "llm-wiki-test-report"}
             )
             with urllib.request.urlopen(req, timeout=20) as resp:
-                ok = resp.status == 200
+                ok = resp.status == HTTPStatus.OK
             detail = ""
         except (urllib.error.URLError, OSError) as e:
             ok = False

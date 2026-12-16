@@ -11,6 +11,9 @@ from typing import Any
 from lib.config_loader import resolve_storage_path
 from lib.paths import plugin_root
 
+ISO_DATE_CHARS = 10
+DAYS_PER_WEEK = 7
+
 
 def _default_since_iso(days: int = 30) -> str:
     dt = datetime.now(timezone.utc) - timedelta(days=days)
@@ -171,7 +174,7 @@ def build_metrics_summary(
 
 def _bucket_label(ts: str, use_day: bool) -> str:
     """Normalize ISO ts to bucket key for charts."""
-    if not ts or len(ts) < 10:
+    if not ts or len(ts) < ISO_DATE_CHARS:
         return ts
     if use_day:
         return ts[:10]
@@ -199,7 +202,7 @@ def _build_timeline_series(
         span_days = max(1, (d1 - d0).days + 1)
     except ValueError:
         span_days = 30
-    use_day = span_days > 7
+    use_day = span_days > DAYS_PER_WEEK
 
     key_nums: dict[str, list[tuple[str, float]]] = {}
     for r in records:

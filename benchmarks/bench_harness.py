@@ -31,6 +31,12 @@ from lib.config_loader import DEFAULTS, deep_merge, save_config
 from lib.metrics import MetricsRecorder
 from lib.rank_fusion import reciprocal_rank_fusion
 
+SHORT_WORD_CHARS = 2
+RERANK_SKIP_MAX_PATHS = 5
+MIN_PATHS_TO_RERANK = 2
+MAX_TURN_FIELD_CHARS = 50000
+MAX_SESSION_LINES = 8000
+
 
 def dcg(relevances: list[float], k: int) -> float:
     score = 0.0
@@ -438,7 +444,9 @@ def _bench_doc_tokens(
     else:
         half = max(max_chars // 2 - 40, 400)
         chunk = body[:half] + "\n" + body[-half:]
-    return [w.lower() for w in re.findall(r"\w+", chunk, flags=re.UNICODE) if len(w) > 2]
+    return [
+        w.lower() for w in re.findall(r"\w+", chunk, flags=re.UNICODE) if len(w) > SHORT_WORD_CHARS
+    ]
 
 
 def tfidf_corpus_rank_from_tokens(
@@ -454,7 +462,11 @@ def tfidf_corpus_rank_from_tokens(
         for t in set(toks):
             df[t] = df.get(t, 0) + 1
     n_docs = len(all_paths)
-    q_words = [w.lower() for w in re.findall(r"\w+", question, flags=re.UNICODE) if len(w) > 2]
+    q_words = [
+        w.lower()
+        for w in re.findall(r"\w+", question, flags=re.UNICODE)
+        if len(w) > SHORT_WORD_CHARS
+    ]
     if not q_words:
         return all_paths
     q_freq = Counter(q_words)
@@ -538,7 +550,7 @@ def prf_or_rrf_paths(
                 end = raw.find("\n---\n", 3)
                 if end != -1:
                     raw = raw[end + 5 :]
-            words = [w.lower() for w in re.findall(r"\w+", raw) if len(w) > 2]
+            words = [w.lower() for w in re.findall(r"\w+", raw) if len(w) > SHORT_WORD_CHARS]
             words = [w for w in words if w not in _PRF_SKIP]
         freq = Counter(words)
         extra = [w for w, _ in freq.most_common(16)]
@@ -614,9 +626,13 @@ def refine_head_lexical_overlap(
     Re-score only the first `head` paths by question↔document word overlap (ties
     preserve original order). Keeps BM25/RRF tail intact.
     """
-    if len(paths) <= 5:
+    if len(paths) <= RERANK_SKIP_MAX_PATHS:
         return paths
-    q_words = {w.lower() for w in re.findall(r"\w+", question, flags=re.UNICODE) if len(w) > 2}
+    q_words = {
+        w.lower()
+        for w in re.findall(r"\w+", question, flags=re.UNICODE)
+        if len(w) > SHORT_WORD_CHARS
+    }
     if not q_words:
         return paths
     head = min(head, len(paths))
@@ -634,7 +650,9 @@ def refine_head_lexical_overlap(
             if end != -1:
                 raw = raw[end + 5 :]
         low = raw.lower()
-        doc_words = {w for w in re.findall(r"\w+", low, flags=re.UNICODE) if len(w) > 2}
+        doc_words = {
+            w for w in re.findall(r"\w+", low, flags=re.UNICODE) if len(w) > SHORT_WORD_CHARS
+        }
         overlap = len(q_words & doc_words)
         substr = sum(1 for w in q_words if w in low)
         score = float(overlap) * 2.0 + float(substr) * 0.05
@@ -700,7 +718,7 @@ def fuse_paths_rrf_lexical(
     Pure lexical re-ordering can hurt recall; blending preserves strong BM25 hits
     while surfacing sessions that match many question terms.
     """
-    if len(paths) < 2:
+    if len(paths) < MIN_PATHS_TO_RERANK:
         return paths
     lex_order = rerank_paths_lexical(question, list(paths), vault, max_paths=len(paths))
     return reciprocal_rank_fusion([paths, lex_order], k=rrf_k)
@@ -717,7 +735,11 @@ def lexical_overlap_score_path(
     Single-path lexical score (same formula as ``rerank_paths_lexical``) for
     adaptive / diagnostic use without reordering the full list.
     """
-    q_words = {w.lower() for w in re.findall(r"\w+", question, flags=re.UNICODE) if len(w) > 2}
+    q_words = {
+        w.lower()
+        for w in re.findall(r"\w+", question, flags=re.UNICODE)
+        if len(w) > SHORT_WORD_CHARS
+    }
     if not q_words:
         return 0.0
     p = vault / rel
@@ -731,7 +753,7 @@ def lexical_overlap_score_path(
         if end != -1:
             body = body[end + 5 :]
     low = body.lower()
-    words_in = {w for w in re.findall(r"\w+", low, flags=re.UNICODE) if len(w) > 2}
+    words_in = {w for w in re.findall(r"\w+", low, flags=re.UNICODE) if len(w) > SHORT_WORD_CHARS}
     overlap = len(q_words & words_in)
     substr_hits = sum(1 for w in q_words if w in low)
     return float(overlap) * 3.0 + float(substr_hits) * 0.15
@@ -765,7 +787,7 @@ def compute_rerank_confidence(
     """
     if not paths:
         return 0.0
-    if len(paths) < 2:
+    if len(paths) < MIN_PATHS_TO_RERANK:
         return 0.0
     head_n = max(1, min(int(head), len(paths)))
     max_h = max(
@@ -837,7 +859,11 @@ def rerank_paths_lexical(
     """
     if not paths:
         return paths
-    q_words = {w.lower() for w in re.findall(r"\w+", question, flags=re.UNICODE) if len(w) > 2}
+    q_words = {
+        w.lower()
+        for w in re.findall(r"\w+", question, flags=re.UNICODE)
+        if len(w) > SHORT_WORD_CHARS
+    }
     if not q_words:
         return paths
     scored: list[tuple[float, int, str]] = []
@@ -853,7 +879,9 @@ def rerank_paths_lexical(
             if end != -1:
                 body = body[end + 5 :]
         low = body.lower()
-        words_in = {w for w in re.findall(r"\w+", low, flags=re.UNICODE) if len(w) > 2}
+        words_in = {
+            w for w in re.findall(r"\w+", low, flags=re.UNICODE) if len(w) > SHORT_WORD_CHARS
+        }
         overlap = len(q_words & words_in)
         substr_hits = sum(1 for w in q_words if w in low)
         score = float(overlap) * 3.0 + float(substr_hits) * 0.15
@@ -1189,7 +1217,7 @@ def _claude_stream_json_collect_text(lines: list[str]) -> str:
                     chunks.append(c.strip())
         for key in ("text", "result", "content"):
             v = d.get(key)
-            if isinstance(v, str) and v.strip() and len(v) < 50000:
+            if isinstance(v, str) and v.strip() and len(v) < MAX_TURN_FIELD_CHARS:
                 chunks.append(v.strip())
     return "\n".join(chunks).strip()
 
@@ -1263,7 +1291,7 @@ class _ClaudeStreamWorker:
                 text = _claude_stream_json_collect_text(out_lines)
                 if text and re.search(r"\b\d+\b", text):
                     return text
-                if len(out_lines) > 8000:
+                if len(out_lines) > MAX_SESSION_LINES:
                     break
             text = _claude_stream_json_collect_text(out_lines)
             if text.strip():

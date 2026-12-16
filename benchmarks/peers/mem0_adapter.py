@@ -8,6 +8,8 @@ from typing import Any
 from benchmarks.bench_harness import session_markdown_body
 from benchmarks.peers.base import PeerCapabilities, PeerHealth, PeerQueryResult
 
+MIN_ROUNDTRIP_REPLY_CHARS = 10
+
 
 class Mem0PeerAdapter:
     peer_id = "mem0"
@@ -125,7 +127,7 @@ class Mem0PeerAdapter:
                 rows2 = _extract_rows(r2)
                 if rows2:
                     t0 = str(rows2[0].get("memory") or "")
-                    roundtrip_ok = len(t0) > 10 and (
+                    roundtrip_ok = len(t0) > MIN_ROUNDTRIP_REPLY_CHARS and (
                         bodies[first][:80] in t0 or t0[:80] in bodies[first]
                     )
             except Exception:

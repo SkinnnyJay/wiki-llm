@@ -81,6 +81,21 @@ def scenario_name(path: Path) -> str:
     return stem.rsplit("-", 1)[0] or stem
 
 
+def _bash_step(block: object) -> dict | None:
+    """The replay step for an llm-wiki Bash tool call, or None for other blocks."""
+    if not isinstance(block, dict) or block.get("type") != "tool_use":
+        return None
+    inp = block.get("input") or {}
+    if block.get("name", "") != "Bash" or not isinstance(inp, dict):
+        return None
+    cmd = inp.get("command") or ""
+    if not _looks_like_llm_wiki_bash(cmd):
+        return None
+    argv = _split_llm_wiki_argv(cmd)
+    target: dict = {"argv": argv} if argv else {"command": cmd}
+    return {**target, "expect_exit_0": True, "stdout_contains": []}
+
+
 def extract_from_recording(path: Path) -> dict:
     steps: list[dict] = []
 
@@ -97,33 +112,9 @@ def extract_from_recording(path: Path) -> dict:
             content = msg.get("content") or msg.get("delta", {})
             if isinstance(content, list):
                 for block in content:
-                    if not isinstance(block, dict):
-                        continue
-                    if block.get("type") != "tool_use":
-                        continue
-                    name = block.get("name", "")
-                    inp = block.get("input") or {}
-                    if name == "Bash" and isinstance(inp, dict):
-                        cmd = inp.get("command") or ""
-                        if _looks_like_llm_wiki_bash(cmd):
-                            argv = _split_llm_wiki_argv(cmd)
-                            if argv:
-                                step: dict = {
-                                    "argv": argv,
-                                    "expect_exit_0": True,
-                                    "stdout_contains": [],
-                                }
-                                steps.append(step)
-                            else:
-                                steps.append(
-                                    {
-                                        "command": cmd,
-                                        "expect_exit_0": True,
-                                        "stdout_contains": [],
-                                    }
-                                )
-        if obj.get("type") == "content_block_delta":
-            pass
+                    step = _bash_step(block)
+                    if step:
+                        steps.append(step)
 
     deduped: list[dict] = []
     for s in steps:

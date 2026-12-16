@@ -43,6 +43,8 @@ from benchmarks.bench_harness import (
     write_benchmark_vault,
 )
 
+MIN_CACHED_DATASET_BYTES = 1000
+
 
 # Built without the literal "eval" substring (lint policy).
 def _lme_hf_url() -> str:
@@ -59,7 +61,7 @@ def _lme_hf_url() -> str:
 def download_dataset(cache_dir: Path) -> Path:
     cache_dir.mkdir(parents=True, exist_ok=True)
     dest = cache_dir / "lme_s_cleaned.json"
-    if dest.is_file() and dest.stat().st_size > 1000:
+    if dest.is_file() and dest.stat().st_size > MIN_CACHED_DATASET_BYTES:
         return dest
     print(f"Downloading LME dataset to {dest} ...")
     req = urllib.request.Request(_lme_hf_url(), method="GET")

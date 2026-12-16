@@ -18,6 +18,10 @@ from typing import Any, Protocol
 from lib.config_loader import DEFAULTS, resolve_storage_path
 from lib.rank_fusion import reciprocal_rank_fusion
 
+SHORT_WORD_CHARS = 2
+MIN_PICKED_TERMS = 2
+MAX_ROUTE_LEVEL = 3
+
 _log = logging.getLogger("llm_wiki.search")
 
 
@@ -203,7 +207,7 @@ def build_fts_and_query(question: str, *, max_terms: int = 4) -> str | None:
     words: list[str] = []
     for w in re.findall(r"\w+", question, flags=re.UNICODE):
         lw = w.lower()
-        if len(lw) <= 2 or lw in _QUERY_STOPWORDS:
+        if len(lw) <= SHORT_WORD_CHARS or lw in _QUERY_STOPWORDS:
             continue
         words.append(lw)
     seen: set[str] = set()
@@ -214,7 +218,7 @@ def build_fts_and_query(question: str, *, max_terms: int = 4) -> str | None:
             uniq.append(w)
     uniq.sort(key=len, reverse=True)
     picked = uniq[:max_terms]
-    if len(picked) < 2:
+    if len(picked) < MIN_PICKED_TERMS:
         return None
     return " AND ".join(picked)
 
@@ -281,7 +285,7 @@ def _sanitize_journal_mode(value: object) -> str:
 
 
 def _sanitize_synchronous(value: object) -> str | int:
-    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 3:
+    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= MAX_ROUTE_LEVEL:
         return value
     s = str(value).lower().strip()
     if s in _ALLOWED_SYNCHRONOUS_STR:
@@ -513,7 +517,7 @@ class FTS5SearchBackend:
                 return []
             terms = (row["title"] or "") + " " + (row["tags"] or "")
         terms = re.sub(r"[^\w\s]", " ", terms)
-        words = [w for w in terms.split() if len(w) > 2][:10]
+        words = [w for w in terms.split() if len(w) > SHORT_WORD_CHARS][:10]
         if not words:
             return []
         fts_query = " OR ".join(words)

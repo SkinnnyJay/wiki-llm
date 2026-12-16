@@ -90,6 +90,22 @@ def _cluster_metadata(
     return node_cluster, summaries
 
 
+def _curated_edges(wiki_dir: Path, index: dict) -> list[dict]:
+    edges: list[dict] = []
+    if not wiki_dir.exists():
+        return edges
+    for tag, paths in index.items():
+        for candidate in [wiki_dir / f"{tag}.md", wiki_dir / "topics" / f"{tag}.md"]:
+            if candidate.exists():
+                wiki_id = candidate.relative_to(wiki_dir).as_posix()
+                edges.extend(
+                    {"source": raw_path, "target": wiki_id, "kind": "curated_by"}
+                    for raw_path in paths
+                )
+                break
+    return edges
+
+
 def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
     """
     Build extra nodes and edges from raw/.tags.json.
@@ -133,24 +149,7 @@ def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
                 edges.append({"source": a, "target": b, "kind": f"tag:{tag}"})
 
     if include_curated:
-        wiki_dir = vault / "wiki"
-        if wiki_dir.exists():
-            for tag, paths in index.items():
-                for candidate in [
-                    wiki_dir / f"{tag}.md",
-                    wiki_dir / "topics" / f"{tag}.md",
-                ]:
-                    if candidate.exists():
-                        wiki_id = candidate.relative_to(wiki_dir).as_posix()
-                        for raw_path in paths:
-                            edges.append(
-                                {
-                                    "source": raw_path,
-                                    "target": wiki_id,
-                                    "kind": "curated_by",
-                                }
-                            )
-                        break
+        edges.extend(_curated_edges(vault / "wiki", index))
 
     return raw_nodes, edges
 

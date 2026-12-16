@@ -6,6 +6,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+MIN_ANCHOR_CHARS = 10
+
 SCHEMA_EXEMPT_NAMES = frozenset(
     {
         "index.md",
@@ -154,7 +156,7 @@ def is_stale(
         return False
     anchor = fm.get("last_verified") or fm.get("updated")
     anchor_d: date | None = None
-    if isinstance(anchor, str) and len(anchor) >= 10:
+    if isinstance(anchor, str) and len(anchor) >= MIN_ANCHOR_CHARS:
         try:
             anchor_d = date.fromisoformat(anchor[:10])
         except ValueError:

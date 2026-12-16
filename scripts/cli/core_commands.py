@@ -20,6 +20,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import contextlib
+from http import HTTPStatus
 
 import lib.background_service as bgsvc
 from ingest import security as secscan
@@ -62,6 +63,8 @@ from cli.arguments import (
     required_text,
 )
 
+TOKEN_VISIBLE_CHARS = 8
+
 VIEWER_KIND = "viewer"
 #: Pre-record state file, kept only to detect and clean it up.
 LEGACY_VIEWER_PID_NAME = ".viewer-http.pid"
@@ -74,7 +77,9 @@ def _viewer_identity_matches(record: bgsvc.ServiceRecord) -> bool | None:
     url = f"http://{record.host}:{record.port}/{VIEWER_IDENTITY_NAME}"
     try:
         with cast(HTTPResponse, urlopen(url, timeout=bgsvc.PROBE_TIMEOUT_SECONDS)) as response:
-            return response.status == 200 and response.read().decode("utf-8") == record.token
+            return (
+                response.status == HTTPStatus.OK and response.read().decode("utf-8") == record.token
+            )
     except (HTTPError, ValueError):
         return False
     except OSError:
@@ -1075,7 +1080,11 @@ def cmd_integrations(args: argparse.Namespace) -> int:
                     print(f"               {hint}")
                 raw_setting = settings_env.get(env_var, "")
                 cur_in_settings = raw_setting if isinstance(raw_setting, str) else ""
-                masked = f"{cur_in_settings[:8]}…" if len(cur_in_settings) > 8 else cur_in_settings
+                masked = (
+                    f"{cur_in_settings[:TOKEN_VISIBLE_CHARS]}…"
+                    if len(cur_in_settings) > TOKEN_VISIBLE_CHARS
+                    else cur_in_settings
+                )
                 prompt = (
                     f"               Enter {env_var}{' [' + masked + ']' if masked else ''} "
                     "(blank to skip): "

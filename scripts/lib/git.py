@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+LOG_FIELD_COUNT = 4
+
 _LIFECYCLE_ORDER = ("ingest", "prepare", "wiki", "build", "graph", "research", "config")
 
 
@@ -198,7 +200,7 @@ def git_log_json(
     rows: list[dict[str, str]] = []
     for line in p.stdout.strip().splitlines():
         parts = line.split("\x1f")
-        if len(parts) >= 4:
+        if len(parts) >= LOG_FIELD_COUNT:
             rows.append(
                 {
                     "hash": parts[0],

@@ -7,6 +7,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+PATH_PAIR_PARTS = 2
+
 
 def _git(vault: Path, *args: str) -> tuple[int, str]:
     try:
@@ -52,7 +54,7 @@ def wiki_paths_changed(vault: Path, since: str = "HEAD~1") -> dict[str, Any]:
             if not line:
                 continue
             parts = line.split("\t", 1)
-            if len(parts) == 2:
+            if len(parts) == PATH_PAIR_PARTS:
                 changed.append({"status": parts[0], "path": parts[1]})
             else:
                 changed.append({"status": "?", "path": line})

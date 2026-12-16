@@ -26,6 +26,8 @@ from cli.arguments import (
     required_text,
 )
 
+MIN_ROWS_TO_COMPARE = 2
+
 
 def cmd_kg(args: argparse.Namespace) -> int:
     from lib.knowledge_graph import get_kg_backend
@@ -662,7 +664,7 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         from lib.metrics_report import iter_benchmark_lme_snapshots
 
         rows = iter_benchmark_lme_snapshots(vault, cfg, limit=500)
-        if len(rows) < 2:
+        if len(rows) < MIN_ROWS_TO_COMPARE:
             print(
                 "Need at least two benchmark.lme.recall_at_5 records in metrics JSONL.",
                 file=sys.stderr,

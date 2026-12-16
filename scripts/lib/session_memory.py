@@ -11,6 +11,8 @@ from typing import Any
 
 from lib.search import SearchResult, get_search_backend
 
+MAX_PREVIEW_CHARS = 500
+
 _ROUNDS_MARKER = "<!-- llm-wiki-memory:rounds -->"
 _FM_END = re.compile(r"^---\s*$", re.MULTILINE)
 _SECTION_COMPACT = "## Compact summary"
@@ -233,7 +235,7 @@ def memory_log_round(
     mem_root.mkdir(parents=True, exist_ok=True)
     path = mem_root / f"{sid}.md"
     preview = (message_preview or "").strip()
-    if len(preview) > 500:
+    if len(preview) > MAX_PREVIEW_CHARS:
         preview = preview[:497] + "..."
     now = _utc_now()
     if path.is_file():

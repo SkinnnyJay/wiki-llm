@@ -10,6 +10,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+MIN_CACHED_DATASET_BYTES = 1000
+
 _REPO = Path(__file__).resolve().parent.parent
 _SCRIPTS = _REPO / "scripts"
 if str(_SCRIPTS) not in sys.path:
@@ -23,7 +25,7 @@ _LOCOMO_URL = "https://raw.githubusercontent.com/snap-research/locomo/main/data/
 def download_locomo(cache_dir: Path) -> Path:
     cache_dir.mkdir(parents=True, exist_ok=True)
     dest = cache_dir / "locomo10.json"
-    if dest.is_file() and dest.stat().st_size > 1000:
+    if dest.is_file() and dest.stat().st_size > MIN_CACHED_DATASET_BYTES:
         return dest
     print(f"Downloading LoCoMo dataset to {dest} ...")
     req = urllib.request.Request(_LOCOMO_URL, method="GET")
