@@ -4,10 +4,14 @@ import sys
 from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, ClassVar
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from lib.paths import raw_destination
-from lib.url_safety import validate_public_http_url
+from lib.url_safety import (
+    DEFAULT_MAX_REDIRECTS,
+    REDIRECT_STATUS_CODES,
+    validate_public_http_url,
+)
 
 from ingest.adapters.url import _strip_html
 from ingest.base import Adapter, AdapterMeta, IngestResult
@@ -20,6 +24,69 @@ def _playwright_import_ok() -> bool:
     except ImportError:
         return False
     return True
+
+
+def _is_allowed(url: str) -> bool:
+    try:
+        validate_public_http_url(url, context="ingest playwright")
+    except SystemExit as exc:
+        print(f"playwright: blocked request: {exc}", file=sys.stderr)
+        return False
+    return True
+
+
+class _RequestGuard:
+    """Check every HTTP request, including each redirect hop, before it is sent.
+
+    Chromium does not hand redirected requests back to route handlers, so each
+    response is fetched with redirects off and every Location is checked here.
+    WebSocket traffic is not covered.
+    """
+
+    def __init__(self) -> None:
+        self._redirect: str | None = None
+
+    def handle(self, route: Any) -> None:
+        request = route.request
+        url: str = request.url
+        for _ in range(DEFAULT_MAX_REDIRECTS + 1):
+            if not _is_allowed(url):
+                break
+            try:
+                response = route.fetch(url=url, max_redirects=0)
+            except Exception as exc:  # playwright is optional, so its Error type is too
+                print(f"playwright: request failed: {url!r}: {exc}", file=sys.stderr)
+                break
+            location = response.headers.get("location")
+            if response.status not in REDIRECT_STATUS_CODES or not location:
+                route.fulfill(response=response)
+                return
+            if request.method not in ("GET", "HEAD"):
+                break
+            url = urljoin(url, location)
+            if request.is_navigation_request() and request.frame.parent_frame is None:
+                # Navigate again from outside so the page gets the right base URL.
+                if not _is_allowed(url):
+                    break
+                self._redirect = url
+                route.fulfill(status=200, content_type="text/html", body="")
+                return
+        route.abort()
+
+    def navigate(self, page: Any, url: str) -> str:
+        """Load ``url`` and return the address the page ended on."""
+        for _ in range(DEFAULT_MAX_REDIRECTS + 1):
+            self._redirect = None
+            try:
+                page.goto(url, wait_until="domcontentloaded")
+            except Exception as exc:
+                raise SystemExit(f"ingest playwright: could not load {url!r}: {exc}") from exc
+            if self._redirect is None:
+                final_url = page.url or url
+                validate_public_http_url(final_url, context="ingest playwright (final URL)")
+                return final_url
+            url = self._redirect
+        raise SystemExit(f"ingest playwright: too many redirects (max {DEFAULT_MAX_REDIRECTS})")
 
 
 class PlaywrightAdapter(Adapter):
@@ -75,12 +142,12 @@ class PlaywrightAdapter(Adapter):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True)
             try:
-                page = browser.new_page()
+                context = browser.new_context(service_workers="block")
+                guard = _RequestGuard()
+                context.route("**/*", guard.handle)
+                page = context.new_page()
                 page.set_default_timeout(timeout_ms)
-                page.goto(ns.url, wait_until="domcontentloaded")
-                final_url = page.url or ns.url
-                # Re-validate after redirects Chromium may have followed.
-                validate_public_http_url(final_url, context="ingest playwright (final URL)")
+                final_url = guard.navigate(page, ns.url)
                 title = (page.title() or "").strip() or "Source"
                 html = page.content()
             finally:

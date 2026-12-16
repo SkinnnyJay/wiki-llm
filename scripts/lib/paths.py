@@ -39,6 +39,8 @@ def raw_destination(vault: Path, relative: Path | str) -> Path:
     if rel.is_absolute():
         raise SystemExit("--out must be a relative path under llm-wiki/raw/ (absolute paths are not allowed)")
     raw_root = (vault / "raw").resolve()
+    if not raw_root.is_relative_to(vault.resolve()):
+        raise SystemExit(f"raw/ is a symlink that leaves the vault ({raw_root}); nothing written")
     raw_root.mkdir(parents=True, exist_ok=True)
     dest = resolve_under(raw_root, rel, allow_absolute=False)
     if dest is None:

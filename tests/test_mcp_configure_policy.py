@@ -91,3 +91,13 @@ def test_deny_description_is_generated_from_the_rules() -> None:
         assert f"{ns}.*" in desc
     for exact in ("memory.dir", "benchmark.data_cache_dir", "benchmark.results_dir"):
         assert exact in desc
+
+
+@pytest.mark.parametrize("key", ["memory", "benchmark", "memory.dir.x", "benchmark.results_dir.x"])
+def test_parents_and_children_of_protected_keys_are_denied(key: str) -> None:
+    assert configure_key_allowed(key, []) is False
+
+
+@pytest.mark.parametrize("key", ["memory.max_sessions", "benchmark.limit", "memorybank"])
+def test_siblings_of_protected_keys_stay_writable(key: str) -> None:
+    assert configure_key_allowed(key, []) is True

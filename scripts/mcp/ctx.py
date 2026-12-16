@@ -169,7 +169,14 @@ def mcp_cfg() -> McpConfig:
 def configure_key_allowed(key: str, rules: list[Any]) -> bool:
     """Allowlist for wiki_configure (fail closed for trust/path knobs)."""
     key = (key or "").strip()
-    is_sensitive = any(_key_matches(r, key) for r in _CONFIGURE_DENY_RULES)
+    # Writing a parent ("memory") or a child ("memory.dir.x") of a protected key
+    # replaces its value just as writing the key itself does.
+    is_sensitive = any(
+        _key_matches(r, key)
+        or r.startswith(f"{key}.")
+        or key.startswith(f"{r.rstrip('.')}.")
+        for r in _CONFIGURE_DENY_RULES
+    )
     if not rules:
         return not is_sensitive
     for r in rules:

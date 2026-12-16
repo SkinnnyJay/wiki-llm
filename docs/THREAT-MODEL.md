@@ -46,7 +46,7 @@ flowchart LR
 1. Path arguments never escape the vault via `..` or absolute paths.
 2. Ingest URL fetch validates **every** hop (redirect chain) in `safe_fetch`.
 3. After connect, `safe_fetch` **re-validates the peer IP** and **fails closed** if the peer cannot be read (override only with `LLM_WIKI_SAFE_FETCH_ALLOW_MISSING_PEER=1`).
-4. Playwright ingest re-validates the **final page URL** after Chromium navigation (not only the request URL).
+4. Playwright ingest validates every HTTP request, including each redirect hop, before sending it, and blocks service workers. WebSocket traffic is not checked.
 5. `tools_mode=read_only` never applies deterministic autofix or other writers.
 6. Empty `mcp.configure_allowlist` denies prefixes `mcp.` / `security.` / `ingestion_security.` / `storage.` / `hooks.` and exact path-bearing keys (`memory.dir`, `benchmark.data_cache_dir`, `benchmark.results_dir`, and the bare namespace keys). Non-empty allowlist is an explicit allow-only list.
 7. Stdio and SSE MCP both bind `LLM_WIKI_VAULT` to the CLI-resolved vault before tool handlers run.
@@ -69,7 +69,7 @@ flowchart LR
 | HTTP MCP on non-loopback without TLS | `sse_require_loopback`, token, operator firewall |
 | Concurrent writers under ThreadingHTTPServer | File locks on KG/config/index writes |
 | Firecrawl cloud/CLI follows redirects independently | Preflight with `safe_fetch`; residual trusted-third-party risk — operator accepts Firecrawl’s network path |
-| Playwright JS redirects to private IP | Final-URL `validate_public_http_url` after `page.goto` |
+| Playwright JS or HTTP redirects to private IP | Per-request `validate_public_http_url` before sending; no peer-IP check, so DNS rebinding and WebSockets remain |
 | Configure pointing dirs outside vault | Path-bearing key denylist when allowlist empty; `resolve_under` for remaining path sinks |
 
 ## Related docs

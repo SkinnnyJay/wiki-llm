@@ -41,6 +41,9 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `git log`, `git lifecycle` and `git query` handle a vault repository with no commits instead of raising a traceback.
 - `graph --out` help names the real default, `<vault>/.tmp/llm-wiki-graph`.
 
+- MCP `wiki_configure` no longer changes protected keys through a parent (`memory`) or child (`memory.dir.x`) key.
+- Playwright ingest checks each request and redirect before it is sent, not only the final URL.
+- Ingest refuses a `raw/` symlink that leaves the vault before writing anything.
 ## [0.3.0] — 2026-07-28
 
 First public release. It adds application security, `doctor` and onboarding, installable packaging, MCP protocol negotiation and the optional `apps/web`, on top of the CLI, ingest adapters, skills, agents, hooks, vault template, static viewer and D3 graph from earlier unreleased versions.
