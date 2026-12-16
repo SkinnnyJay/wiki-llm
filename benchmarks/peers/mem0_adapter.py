@@ -32,13 +32,12 @@ class Mem0PeerAdapter:
                 reason="mem0ai not installed",
                 detail="pip install mem0ai (see requirements-optional.txt)",
             )
-        if not os.environ.get("OPENAI_API_KEY"):
-            if not os.environ.get("MEM0_API_KEY"):
-                return PeerHealth(
-                    ok=False,
-                    reason="missing OPENAI_API_KEY",
-                    detail="mem0 OSS embeddings typically need OPENAI_API_KEY in the environment",
-                )
+        if not os.environ.get("OPENAI_API_KEY") and not os.environ.get("MEM0_API_KEY"):
+            return PeerHealth(
+                ok=False,
+                reason="missing OPENAI_API_KEY",
+                detail="mem0 OSS embeddings typically need OPENAI_API_KEY in the environment",
+            )
         return PeerHealth(ok=True)
 
     def capabilities(self) -> PeerCapabilities:
@@ -69,7 +68,7 @@ class Mem0PeerAdapter:
         memory = self._get_memory()
         bench_uid = f"lme_q_{run_idx:05d}"
         bodies: dict[str, str] = {}
-        for sid, sess, date in zip(session_ids, sessions, dates):
+        for sid, sess, date in zip(session_ids, sessions, dates, strict=False):
             body = session_markdown_body(sess, include_assistant=True)
             bodies[sid] = body
             memory.add(

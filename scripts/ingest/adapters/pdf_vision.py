@@ -243,6 +243,8 @@ class PdfVisionAdapter(Adapter):
 
         return IngestResult(
             output_path=dest,
-            message=f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via Claude Vision)",
+            message=(
+                f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via Claude Vision)"
+            ),
             commit_body=commit_body,
         )

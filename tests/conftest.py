@@ -201,7 +201,8 @@ def claude_runner() -> Any:
     prompt (``--add-dir`` otherwise consumes the prompt as another directory).
 
     **Plugin loading:** passes ``--plugin-dir`` with the repo root (current Claude Code CLI).
-    For a persistent install instead, use **README** / **WORKFLOWS.md** (marketplace + ``/plugin install``).
+    For a persistent install instead, use **README** / **WORKFLOWS.md** (marketplace +
+    ``/plugin install``).
 
     **Settings sources:** default ``--setting-sources=project`` so we do **not** merge
     ``~/.claude/settings.json`` (its ``env`` block often injects ``ANTHROPIC_API_KEY``,
@@ -241,7 +242,8 @@ def claude_runner() -> Any:
         if bare:
             cmd.append("--bare")
         else:
-            # Default ``project`` only: user and local settings often carry ANTHROPIC_API_KEY (API billing).
+            # Default ``project`` only: user and local settings often carry ANTHROPIC_API_KEY
+            # (API billing).
             # Override: ``CLAUDE_RUNNER_SETTING_SOURCES=user,project,local``.
             ss = os.environ.get("CLAUDE_RUNNER_SETTING_SOURCES", "project").strip()
             if ss:

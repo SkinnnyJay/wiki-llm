@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from lib.search import (  # noqa: E402
+from lib.search import (
     FALLBACK_BACKEND,
     VALID_BACKENDS,
     BackendSelection,
@@ -94,7 +94,7 @@ def test_broken_chromadb_is_distinguished_from_missing(
 
 
 def test_valid_backends_is_the_single_vocabulary() -> None:
-    assert VALID_BACKENDS == {"fts5", "grep", "chromadb", "hybrid"}
+    assert {"fts5", "grep", "chromadb", "hybrid"} == VALID_BACKENDS
     assert set(FALLBACK_BACKEND) <= VALID_BACKENDS
     assert set(FALLBACK_BACKEND.values()) <= VALID_BACKENDS
 

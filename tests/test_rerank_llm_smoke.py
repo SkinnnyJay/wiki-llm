@@ -44,7 +44,10 @@ def _tiny_vault(tmp_path: Path) -> tuple[Path, list[str], str]:
         encoding="utf-8",
     )
     (raw / "s2.md").write_text(
-        "---\ntitle: B\n---\n\nUser: My favorite sport is tennis and I play weekly.\nAssistant: Nice.\n",
+        (
+            "---\ntitle: B\n---\n\nUser: My favorite sport is tennis and I play "
+            "weekly.\nAssistant: Nice.\n"
+        ),
         encoding="utf-8",
     )
     paths = ["raw/bench/s1.md", "raw/bench/s2.md"]

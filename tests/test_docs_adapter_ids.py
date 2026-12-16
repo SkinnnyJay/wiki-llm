@@ -18,7 +18,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from ingest.registry import adapter_map  # noqa: E402
+from ingest.registry import adapter_map
 
 _FENCE = re.compile(r"^```")
 _INGEST = re.compile(r"\bllm-wiki\s+ingest\s+([A-Za-z0-9][A-Za-z0-9._-]*)")

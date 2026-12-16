@@ -7,6 +7,7 @@ record that resolves to one of five explicit states.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import signal
@@ -88,10 +89,8 @@ def write_record(vault: Path, record: ServiceRecord) -> Path:
 
 
 def remove_record(vault: Path, kind: ServiceKind) -> None:
-    try:
+    with contextlib.suppress(OSError):
         record_path(vault, kind).unlink()
-    except OSError:
-        pass
 
 
 def pid_is_running(pid: int) -> bool:
@@ -217,7 +216,10 @@ def make_record(
 
 def describe(state: ServiceState) -> str:
     if state.status == "running" and state.record:
-        return f"already running (PID {state.record.pid}) at http://{state.record.host}:{state.record.port}/"
+        return (
+            f"already running (PID {state.record.pid}) at "
+            f"http://{state.record.host}:{state.record.port}/"
+        )
     if state.detail:
         return state.detail
     return state.status.replace("_", " ")

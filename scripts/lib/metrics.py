@@ -47,7 +47,7 @@ def _parse_metric_record(line: str) -> dict[str, object] | None:
     return _mapping_or_empty(value) or None
 
 
-def iter_metric_records(path: Path) -> "Iterator[tuple[str, dict[str, object] | None]]":
+def iter_metric_records(path: Path) -> Iterator[tuple[str, dict[str, object] | None]]:
     """Yield ``(raw_line, parsed_or_None)`` for each non-blank line.
 
     ``clear()`` needs the raw text so it can preserve lines it could not parse,

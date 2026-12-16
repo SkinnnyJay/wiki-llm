@@ -104,7 +104,8 @@ def git_log(
 
 
 def lifecycle_prefixes(cfg: dict[str, Any]) -> list[tuple[str, str]]:
-    """Return (phase_id, prefix_substring) for classifying commit subjects. Ingest uses snapshot_message_prefix if phase missing."""
+    """Return (phase_id, prefix_substring) for classifying commit subjects. Ingest uses
+    snapshot_message_prefix if phase missing."""
     g = cfg.get("git") or {}
     raw = ((g.get("lifecycle") or {}).get("phases")) or {}
     out: list[tuple[str, str]] = []

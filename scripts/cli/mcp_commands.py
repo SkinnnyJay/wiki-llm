@@ -9,12 +9,15 @@ import socket
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
 
 SCRIPT_DIR = Path(__file__).resolve().parent.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
+
+import contextlib
 
 import lib.background_service as bgsvc
 from lib.config_loader import load_config
@@ -43,7 +46,7 @@ def mcp_host_of(args: argparse.Namespace) -> str | None:
 MCP_KIND = "mcp-http"
 
 
-def _report_mcp_state(state: "bgsvc.ServiceState", url: str) -> int | None:
+def _report_mcp_state(state: bgsvc.ServiceState, url: str) -> int | None:
     """Return an exit code when the state is already decided, else None.
 
     A bound port alone does not prove identity: it may be a foreign process or our
@@ -86,6 +89,59 @@ def _terminate_child_process(
         proc.kill()
 
 
+@contextlib.contextmanager
+def _start_lock(lock_path: Path) -> Iterator[None]:
+    with open(lock_path, "a+", encoding="utf-8") as lock_fd:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                while True:
+                    try:
+                        lock_fd.seek(0)
+                        msvcrt.locking(lock_fd.fileno(), msvcrt.LK_LOCK, 1)
+                        break
+                    except OSError:
+                        time.sleep(MCP_LOCK_RETRY_SECONDS)
+            else:
+                import fcntl
+
+                fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX)
+            yield
+        finally:
+            if sys.platform == "win32":
+                import msvcrt
+
+                with contextlib.suppress(OSError):
+                    lock_fd.seek(0)
+                    msvcrt.locking(lock_fd.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                with contextlib.suppress(OSError):
+                    fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
+
+
+def _spawn_logged(
+    cmd: list[str], root: Path, env: dict[str, str], log_path: Path
+) -> subprocess.Popen:
+    with open(log_path, "ab", buffering=0) as log_file:
+        popen_kw: dict = {
+            "cwd": str(root),
+            "env": env,
+            "stdin": subprocess.DEVNULL,
+            "stdout": log_file,
+            "stderr": subprocess.STDOUT,
+        }
+        if sys.platform == "win32":
+            popen_kw["creationflags"] = getattr(
+                subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+            ) | getattr(subprocess, "DETACHED_PROCESS", 0)
+        else:
+            popen_kw["start_new_session"] = True
+        return subprocess.Popen(cmd, **popen_kw)
+
+
 def _mcp_start_background(args: argparse.Namespace) -> int:
     """
     Ensure the HTTP (SSE) MCP listener is running: if nothing is bound on the
@@ -110,23 +166,7 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
     if decided is not None:
         return decided
 
-    lock_path = vault / ".mcp-sse-start.lock"
-    lock_fd = open(lock_path, "a+", encoding="utf-8")
-    try:
-        if sys.platform == "win32":
-            import msvcrt
-
-            while True:
-                try:
-                    lock_fd.seek(0)
-                    msvcrt.locking(lock_fd.fileno(), msvcrt.LK_LOCK, 1)
-                    break
-                except OSError:
-                    time.sleep(MCP_LOCK_RETRY_SECONDS)
-        else:
-            import fcntl
-
-            fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX)
+    with _start_lock(vault / ".mcp-sse-start.lock"):
         state = bgsvc.resolve_state(vault, MCP_KIND, host=host, port=port)
         decided = _report_mcp_state(state, url)
         if decided is not None:
@@ -152,25 +192,9 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
             host,
         ]
 
-        log_file = open(log_path, "ab", buffering=0)
-        popen_kw: dict = {
-            "cwd": str(root),
-            "env": env,
-            "stdin": subprocess.DEVNULL,
-            "stdout": log_file,
-            "stderr": subprocess.STDOUT,
-        }
-        if sys.platform == "win32":
-            popen_kw["creationflags"] = getattr(
-                subprocess, "CREATE_NEW_PROCESS_GROUP", 0
-            ) | getattr(subprocess, "DETACHED_PROCESS", 0)
-        else:
-            popen_kw["start_new_session"] = True
-
         try:
-            proc = subprocess.Popen(cmd, **popen_kw)
+            proc = _spawn_logged(cmd, root, env, log_path)
         except OSError as e:
-            log_file.close()
             print(f"Failed to start MCP: {e}", file=sys.stderr)
             return 1
 
@@ -193,7 +217,6 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
                 print(f"Log: {log_path}")
                 return 0
             if proc.poll() is not None:
-                log_file.close()
                 print(
                     f"MCP server exited immediately (exit code {proc.returncode}). See {log_path}",
                     file=sys.stderr,
@@ -207,25 +230,7 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         _terminate_child_process(proc)
-        log_file.close()
         return 1
-    finally:
-        if sys.platform == "win32":
-            import msvcrt
-
-            try:
-                lock_fd.seek(0)
-                msvcrt.locking(lock_fd.fileno(), msvcrt.LK_UNLCK, 1)
-            except OSError:
-                pass
-        else:
-            import fcntl
-
-            try:
-                fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
-            except OSError:
-                pass
-        lock_fd.close()
 
 
 def cmd_mcp(args: argparse.Namespace) -> int:

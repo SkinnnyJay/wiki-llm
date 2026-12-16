@@ -47,7 +47,8 @@ def traverse_bfs_triples(
 
 
 def find_tunnels_triples(triples: list[dict[str, Any]], room: str) -> list[dict[str, Any]]:
-    """Return active triples that touch ``room`` as subject or object (palace tunnel / room bridge)."""
+    """Return active triples that touch ``room`` as subject or object (palace tunnel / room
+    bridge)."""
     r = room.strip()
     if not r:
         return []

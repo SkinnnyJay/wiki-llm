@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from ingest.pdf_policy import (  # noqa: E402
+from ingest.pdf_policy import (
     COST_FALLBACK_ADAPTER,
     VISION_USD_PER_PAGE,
     PdfChoice,

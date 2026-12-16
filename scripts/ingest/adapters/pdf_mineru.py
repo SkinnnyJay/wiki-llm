@@ -115,7 +115,9 @@ class PdfMineruAdapter(Adapter):
 
     META: ClassVar[AdapterMeta] = AdapterMeta(
         setup_hint=(
-            "python3 -m venv .venv-mineru && .venv-mineru/bin/pip install uv && .venv-mineru/bin/uv pip install --python .venv-mineru/bin/python 'mineru[all]'"
+            "python3 -m venv .venv-mineru && .venv-mineru/bin/pip install uv && "
+            ".venv-mineru/bin/uv pip install --python .venv-mineru/bin/python "
+            "'mineru[all]'"
         ),
         requires=("mineru[all] (isolated .venv-mineru)",),
         notes=(
@@ -162,6 +164,9 @@ class PdfMineruAdapter(Adapter):
 
         return IngestResult(
             output_path=dest,
-            message=f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via MinerU/{ns.backend})",
+            message=(
+                f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via "
+                f"MinerU/{ns.backend})"
+            ),
             commit_body=commit_body,
         )

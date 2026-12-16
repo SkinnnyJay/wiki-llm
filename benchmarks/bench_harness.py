@@ -16,10 +16,11 @@ import time
 import urllib.error
 import urllib.request
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 _SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 if str(_SCRIPTS) not in sys.path:
@@ -162,7 +163,7 @@ def write_benchmark_vault(
     """
     (vault / subdir).mkdir(parents=True, exist_ok=True)
     path_to_sid: dict[str, str] = {}
-    for session, sid, date in zip(sessions, session_ids, dates):
+    for session, sid, date in zip(sessions, session_ids, dates, strict=False):
         body = session_markdown_body(session, include_assistant=True)
         compressed = compressor.compress(body, metadata={"session_id": sid, "date": date})
         safe = _sanitize_id(sid)
@@ -429,10 +430,7 @@ def _bench_doc_tokens(
         return []
     if full.startswith("---"):
         end = full.find("\n---\n", 3)
-        if end != -1:
-            body = full[end + 5 :]
-        else:
-            body = full
+        body = full[end + 5 :] if end != -1 else full
     else:
         body = full
     if len(body) <= max_chars or not head_tail:
@@ -897,10 +895,14 @@ def _llm_rerank_prompt(question: str, n: int, sessions_text: str, *, max_picks: 
     return (
         f"Question: {question}\n\n"
         f"You have {n} chat session excerpts labeled Document 1 … Document {n}. "
-        f"Each excerpt may show only the start and end of a long session; facts may appear anywhere.\n"
-        f"Pick the up to {max_picks} documents whose content is most likely to contain the information needed "
-        f"to answer the question (including time references, names, events, preferences, or counts). "
-        f"If the question is about a specific entity, date, or prior statement, prefer documents that "
+        f"Each excerpt may show only the start and end of a long session; facts may appear \
+anywhere.\n"
+        f"Pick the up to {max_picks} documents whose content is most likely to contain the \
+information needed "
+        f"to answer the question (including time references, names, events, preferences, or \
+counts). "
+        f"If the question is about a specific entity, date, or prior statement, prefer \
+documents that "
         f"mention them explicitly over generic or tangentially related chats. "
         f"If several sessions are relevant, rank the most informative first.\n"
         f"Reply with ONLY comma-separated integers (document indices), best match first, "
@@ -1769,7 +1771,8 @@ def append_repo_benchmark_runs_jsonl(
     summary: dict[str, Any],
     vault: Path,
 ) -> Path | None:
-    """Append one chart-friendly line under repo docs/memory/benchmarks/metrics/runs.jsonl when enabled."""
+    """Append one chart-friendly line under repo docs/memory/benchmarks/metrics/runs.jsonl when
+    enabled."""
     bcfg = cfg.get("benchmark") or {}
     if not bcfg.get("append_repo_runs_jsonl", False):
         return None

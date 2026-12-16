@@ -42,7 +42,7 @@ def _pytest_ini_markers() -> dict[str, str]:
 def _smoke_test_parser() -> argparse.ArgumentParser:
     """The real ``smoke-test`` subparser out of ``build_parser()``."""
     parser = build_parser()
-    subactions = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]  # noqa: SLF001
+    subactions = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
     assert subactions, "build_parser() has no subcommands"
     choices = subactions[0].choices
     assert "smoke-test" in choices, "build_parser() has no smoke-test subcommand"
@@ -50,7 +50,7 @@ def _smoke_test_parser() -> argparse.ArgumentParser:
 
 
 def _smoke_test_option_strings() -> set[str]:
-    return {opt for action in _smoke_test_parser()._actions for opt in action.option_strings}  # noqa: SLF001
+    return {opt for action in _smoke_test_parser()._actions for opt in action.option_strings}
 
 
 def test_tiers_are_unique() -> None:
@@ -220,7 +220,10 @@ def test_rerank_smoke_is_in_the_cost_banner() -> None:
 
     lines = cost_notice_lines("llm-wiki smoke-test: ", {"RUN_RERANK_SMOKE": "1"})
     assert lines == [
-        "llm-wiki smoke-test: RUN_RERANK_SMOKE=1 — benchmark rerank; paid Anthropic API and/or Claude CLI usage."
+        (
+            "llm-wiki smoke-test: RUN_RERANK_SMOKE=1 — benchmark rerank; paid Anthropic API "
+            "and/or Claude CLI usage."
+        )
     ]
 
 

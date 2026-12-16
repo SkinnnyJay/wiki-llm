@@ -1,4 +1,5 @@
-"""Executable integration report: CLI, vault flow, command docs, skill frontmatter — tabular output."""
+"""Executable integration report: CLI, vault flow, command docs, skill frontmatter — tabular
+output."""
 
 from __future__ import annotations
 

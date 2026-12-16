@@ -25,8 +25,9 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, NamedTuple
+from typing import NamedTuple
 
 MARKER_START = "<!-- BEGIN AGENTS_SHARED -->"
 MARKER_END = "<!-- END AGENTS_SHARED -->"

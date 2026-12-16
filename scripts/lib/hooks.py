@@ -49,7 +49,8 @@ def maybe_play_sound(cfg: dict[str, Any], event: str) -> None:
             print(
                 "hooks.sound: command blocked — first element must be an absolute path to an "
                 "executable, or a known player name (e.g. afplay). "
-                "Set hooks.sound.allow_arbitrary_command to true only if you fully trust config.json.",
+                "Set hooks.sound.allow_arbitrary_command to true only if you fully trust \
+config.json.",
                 file=sys.stderr,
             )
             return

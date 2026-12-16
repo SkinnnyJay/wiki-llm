@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from mcp.ctx import (  # noqa: E402
+from mcp.ctx import (
     configure_deny_description,
     configure_key_allowed,
     configure_restart_required,

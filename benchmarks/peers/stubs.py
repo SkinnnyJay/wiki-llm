@@ -26,7 +26,10 @@ class ExternalCmdPeerAdapter:
             return PeerHealth(
                 ok=False,
                 reason=f"{self._env_var} not set",
-                detail=f"export {self._env_var}='path/to/script' to run this peer via JSON stdin/stdout",
+                detail=(
+                    f"export {self._env_var}='path/to/script' to run this peer via JSON "
+                    "stdin/stdout"
+                ),
             )
         return PeerHealth(ok=True)
 

@@ -25,13 +25,12 @@ def _looks_like_llm_wiki_bash(cmd: str) -> bool:
     s = cmd.strip()
     if "llm-wiki" in s or "llm_wiki.py" in s:
         return True
-    if re.search(r"python3?\s+.*llm_wiki\.py", s):
-        return True
-    return False
+    return bool(re.search(r"python3?\s+.*llm_wiki\.py", s))
 
 
 def _split_llm_wiki_argv(cmd: str) -> list[str] | None:
-    """If cmd is a simple `llm-wiki sub ...` or `python ... llm_wiki.py sub ...`, return argv after script."""
+    """If cmd is a simple `llm-wiki sub ...` or `python ... llm_wiki.py sub ...`, return argv
+    after script."""
     s = cmd.strip()
     if s.startswith("cd ") and "&&" in s:
         parts = s.split("&&")

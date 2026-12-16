@@ -95,14 +95,13 @@ def run_sse_server(
     cfg = load_config(vault)
     mcp_cfg = cfg.get("mcp") or {}
     require_lo = bool(mcp_cfg.get("sse_require_loopback", True))
-    if require_lo:
-        if not is_loopback_host(host):
-            print(
-                f"mcp.sse_require_loopback is true but host {host!r} is not loopback. "
-                "Set mcp.sse_require_loopback to false only with firewall/TLS/proxy.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
+    if require_lo and not is_loopback_host(host):
+        print(
+            f"mcp.sse_require_loopback is true but host {host!r} is not loopback. "
+            "Set mcp.sse_require_loopback to false only with firewall/TLS/proxy.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     auth_token = str(mcp_cfg.get("sse_token") or "").strip()
     allow_empty = bool(mcp_cfg.get("sse_allow_empty_token", False))

@@ -11,7 +11,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from mcp.tools_registry import TOOLS  # noqa: I001,E402
+from mcp.tools_registry import TOOLS
 
 
 def _no_arg_tools() -> list[str]:

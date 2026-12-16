@@ -89,7 +89,7 @@ class PeerAdapter(Protocol):
         n_fetch: int,
         run_idx: int,
         run_cache: Any,
-    ) -> "PeerQueryResult":
+    ) -> PeerQueryResult:
         """
         Index the haystack for one LME question, then search.
 

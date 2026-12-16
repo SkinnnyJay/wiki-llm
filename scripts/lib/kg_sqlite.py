@@ -160,7 +160,10 @@ class SQLiteKG:
         t0 = time.monotonic()
         with self._conn() as conn:
             rows = conn.execute(
-                "SELECT id, s, p, o, valid_from, valid_until, source FROM triples WHERE s = ? OR o = ?",
+                (
+                    "SELECT id, s, p, o, valid_from, valid_until, source FROM triples WHERE "
+                    "s = ? OR o = ?"
+                ),
                 (entity, entity),
             ).fetchall()
         results: list[dict[str, Any]] = []

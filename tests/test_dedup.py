@@ -14,7 +14,10 @@ from ingest.dedup import (
 
 
 def test_strip_removes_llm_wiki_keys_from_combined_frontmatter():
-    body = "---\ntitle: Auth\nllm_wiki_tags: [auth]\nllm_wiki_content_hash: sha256:abc\n---\n\n# Auth\n\nContent."
+    body = (
+        "---\ntitle: Auth\nllm_wiki_tags: [auth]\nllm_wiki_content_hash: "
+        "sha256:abc\n---\n\n# Auth\n\nContent."
+    )
     result = strip_llm_wiki_keys(body)
     assert "llm_wiki_tags" not in result
     assert "llm_wiki_content_hash" not in result

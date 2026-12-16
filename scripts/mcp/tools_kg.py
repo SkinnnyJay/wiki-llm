@@ -99,7 +99,10 @@ def tool_wiki_kg_add(
             return {
                 "success": False,
                 "conflicts": conflicts,
-                "hint": "Existing triple(s) with same subject+predicate but different object; invalidate or adjust.",
+                "hint": (
+                    "Existing triple(s) with same subject+predicate but different object; "
+                    "invalidate or adjust."
+                ),
             }
     try:
         tid = get_kg().add_triple(

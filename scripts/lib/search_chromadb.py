@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 import time
 from pathlib import Path
@@ -76,10 +77,8 @@ class ChromaDBSearchBackend:
     def reindex(self) -> dict[str, Any]:
         t0 = time.monotonic()
         files = _walk_vault_md(self._vault)
-        try:
+        with contextlib.suppress(Exception):
             self._client.delete_collection(self._collection_name)
-        except Exception:
-            pass
         self._collection = self._client.get_or_create_collection(
             name=self._collection_name,
             metadata={"hnsw:space": self._distance_function},

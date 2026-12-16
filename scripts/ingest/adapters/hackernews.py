@@ -69,14 +69,19 @@ class HackerNewsAdapter(Adapter):
             "item",
             nargs="?",
             default=None,
-            help="Optional HN item id or item page URL (fetch this item only; omit for top stories)",
+            help=(
+                "Optional HN item id or item page URL (fetch this item only; omit for top stories)"
+            ),
         )
         p.add_argument("--limit", type=int, default=10)
         p.add_argument(
             "--depth",
             choices=("stories", "comments"),
             default="stories",
-            help="stories: titles only; comments: one HTTP request per top-level comment (slow; progress on stderr)",
+            help=(
+                "stories: titles only; comments: one HTTP request per top-level comment "
+                "(slow; progress on stderr)"
+            ),
         )
         p.add_argument(
             "--comment-limit",
@@ -106,7 +111,10 @@ class HackerNewsAdapter(Adapter):
             ids = _get_json(f"{HN_API}/topstories.json")[: ns.limit]
             lines = [
                 "# Hacker News top stories\n",
-                f"Count: {len(ids)} (from topstories.json — see adapter notes; may differ from website order)\n",
+                (
+                    f"Count: {len(ids)} (from topstories.json — see adapter notes; may differ "
+                    "from website order)\n"
+                ),
                 f"Depth: {ns.depth}\n\n---\n\n",
             ]
         total = len(ids)
@@ -123,7 +131,8 @@ class HackerNewsAdapter(Adapter):
             title = item.get("title") or "(no title)"
             url = item.get("url") or f"https://news.ycombinator.com/item?id={i}"
             lines.append(
-                f"## {title}\n\n- **id:** {i}\n- **url:** {url}\n- **score:** {item.get('score')}\n\n"
+                f"## {title}\n\n- **id:** {i}\n- **url:** {url}\n- **score:** "
+                f"{item.get('score')}\n\n"
             )
             if item.get("text"):
                 body = (item.get("text") or "").replace("<p>", "\n").replace("</p>", "\n")
@@ -154,5 +163,5 @@ class HackerNewsAdapter(Adapter):
         return emit_raw(
             vault,
             dest.relative_to(vault / "raw"),
-            RawEmission(body="\n".join(lines), source=str("hacker-news"), backend="hn-firebase"),
+            RawEmission(body="\n".join(lines), source="hacker-news", backend="hn-firebase"),
         )

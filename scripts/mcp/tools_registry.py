@@ -54,7 +54,10 @@ from mcp.tools_write import (
 
 TOOLS: dict[str, dict[str, Any]] = {
     "wiki_wake_up": {
-        "description": "Load L0+L1 context blob — persona, topics, recent activity. Call this on session start.",
+        "description": (
+            "Load L0+L1 context blob — persona, topics, recent activity. Call this on "
+            "session start."
+        ),
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_wake_up,
         "mutates": False,
@@ -66,7 +69,9 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": False,
     },
     "wiki_doctor": {
-        "description": "Diagnose vault health (same report as `llm-wiki doctor`; does not apply fixes).",
+        "description": (
+            "Diagnose vault health (same report as `llm-wiki doctor`; does not apply fixes)."
+        ),
         "input_schema": {"type": "object", "properties": {}},
         "handler": tool_wiki_doctor,
         "mutates": False,
@@ -111,7 +116,9 @@ TOOLS: dict[str, dict[str, Any]] = {
                 },
                 "max_chars": {
                     "type": "integer",
-                    "description": "Truncate body (0 = use mcp.read_page_max_chars; both 0 = full file)",
+                    "description": (
+                        "Truncate body (0 = use mcp.read_page_max_chars; both 0 = full file)"
+                    ),
                 },
             },
             "required": ["path"],
@@ -132,7 +139,10 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": False,
     },
     "wiki_search": {
-        "description": "Search vault content. FTS5/BM25 by default, ChromaDB if configured. Returns ranked results with snippets.",
+        "description": (
+            "Search vault content. FTS5/BM25 by default, ChromaDB if configured. Returns "
+            "ranked results with snippets."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -147,7 +157,10 @@ TOOLS: dict[str, dict[str, Any]] = {
                 },
                 "wing": {
                     "type": "string",
-                    "description": "Optional palace-style scope: project/person (frontmatter wing / llm_wiki_wing)",
+                    "description": (
+                        "Optional palace-style scope: project/person (frontmatter wing / "
+                        "llm_wiki_wing)"
+                    ),
                 },
                 "room": {
                     "type": "string",
@@ -182,7 +195,10 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": False,
     },
     "wiki_kg_query": {
-        "description": "Query entity relationships from the knowledge graph. Returns current facts for an entity.",
+        "description": (
+            "Query entity relationships from the knowledge graph. Returns current facts for "
+            "an entity."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -218,7 +234,10 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": False,
     },
     "wiki_check_duplicate": {
-        "description": "Content-hash duplicate check (same as ingest dedup). Pass raw markdown body or vault-relative path.",
+        "description": (
+            "Content-hash duplicate check (same as ingest dedup). Pass raw markdown body or "
+            "vault-relative path."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -303,7 +322,10 @@ TOOLS: dict[str, dict[str, Any]] = {
     },
     "wiki_ingest": {
         "gate": "ingest_enabled",
-        "description": "Trigger an ingest adapter (url, file, pdf, youtube, etc.) and run post-ingest pipeline (CLI parity).",
+        "description": (
+            "Trigger an ingest adapter (url, file, pdf, youtube, etc.) and run post-ingest "
+            "pipeline (CLI parity)."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -322,11 +344,17 @@ TOOLS: dict[str, dict[str, Any]] = {
                 },
                 "force": {
                     "type": "boolean",
-                    "description": "Bypass integration enable check and dedup/security gates where applicable (matches CLI --force)",
+                    "description": (
+                        "Bypass integration enable check and dedup/security gates where "
+                        "applicable (matches CLI --force)"
+                    ),
                 },
                 "force_security": {
                     "type": "boolean",
-                    "description": "Run security scan even when ingest security is disabled (CLI --force-security)",
+                    "description": (
+                        "Run security scan even when ingest security is disabled (CLI "
+                        "--force-security)"
+                    ),
                 },
             },
             "required": ["adapter", "source"],
@@ -335,7 +363,10 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": True,
     },
     "wiki_raw_validate": {
-        "description": "Validate a raw/ file for structural issues (optional autofix, same rules as CLI raw validate).",
+        "description": (
+            "Validate a raw/ file for structural issues (optional autofix, same rules as CLI "
+            "raw validate)."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -360,7 +391,10 @@ TOOLS: dict[str, dict[str, Any]] = {
             "properties": {
                 "if_stale": {
                     "type": "boolean",
-                    "description": "If true, skip build when viewer output is already up to date (CLI --if-stale)",
+                    "description": (
+                        "If true, skip build when viewer output is already up to date (CLI "
+                        "--if-stale)"
+                    ),
                 }
             },
         },
@@ -403,14 +437,19 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": False,
     },
     "wiki_graph_build": {
-        "description": "Build D3 link/knowledge graph bundle (HTML) under output dir. Distinct from wiki_graph JSON export.",
+        "description": (
+            "Build D3 link/knowledge graph bundle (HTML) under output dir. Distinct from "
+            "wiki_graph JSON export."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
                 "mode": {"type": "string", "description": "links | knowledge"},
                 "out": {
                     "type": "string",
-                    "description": "Output directory (default: .tmp/llm-wiki-graph under the vault)",
+                    "description": (
+                        "Output directory (default: .tmp/llm-wiki-graph under the vault)"
+                    ),
                 },
             },
         },
@@ -503,7 +542,9 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": True,
     },
     "wiki_kg_add": {
-        "description": "Add a fact triple to the knowledge graph. E.g. ('team', 'decided_to_use', 'GraphQL').",
+        "description": (
+            "Add a fact triple to the knowledge graph. E.g. ('team', 'decided_to_use', 'GraphQL')."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -555,7 +596,9 @@ TOOLS: dict[str, dict[str, Any]] = {
         "mutates": True,
     },
     "memory_save": {
-        "description": "Update session memory (raw/memory/<id>.md). Prefer: llm-wiki memory save --current …",
+        "description": (
+            "Update session memory (raw/memory/<id>.md). Prefer: llm-wiki memory save --current …"
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -667,7 +710,10 @@ TOOLS: dict[str, dict[str, Any]] = {
     },
     "wiki_benchmark_run": {
         "gate": "benchmark_tool_enabled",
-        "description": "Run retrieval benchmark (LME / LoCoMo / ConvoMem) with vault config. CLI: llm-wiki benchmark run …",
+        "description": (
+            "Run retrieval benchmark (LME / LoCoMo / ConvoMem) with vault config. CLI: "
+            "llm-wiki benchmark run …"
+        ),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -689,7 +735,10 @@ TOOLS: dict[str, dict[str, Any]] = {
                 },
                 "use_llm": {
                     "type": "boolean",
-                    "description": "Set LLM_WIKI_BENCHMARK_LLM=1 for this run (rerank per benchmark.search.rerank_llm)",
+                    "description": (
+                        "Set LLM_WIKI_BENCHMARK_LLM=1 for this run (rerank per "
+                        "benchmark.search.rerank_llm)"
+                    ),
                 },
                 "top_k": {
                     "type": "integer",
@@ -697,20 +746,29 @@ TOOLS: dict[str, dict[str, Any]] = {
                 },
                 "data_path": {
                     "type": "string",
-                    "description": "Optional dataset path (must be under vault or benchmark cache dir)",
+                    "description": (
+                        "Optional dataset path (must be under vault or benchmark cache dir)"
+                    ),
                 },
                 "no_metrics": {
                     "type": "boolean",
-                    "description": "If true, disable auto_record_metrics for this run (CLI --no-metrics)",
+                    "description": (
+                        "If true, disable auto_record_metrics for this run (CLI --no-metrics)"
+                    ),
                 },
                 "peers": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Optional peer ids (mem0, mempalace, claude-mem, supermemory) for LME; same LongMemEval JSON as vault LME",
+                    "description": (
+                        "Optional peer ids (mem0, mempalace, claude-mem, supermemory) for "
+                        "LME; same LongMemEval JSON as vault LME"
+                    ),
                 },
                 "strict_peers": {
                     "type": "boolean",
-                    "description": "Fail if any peer cannot run (CLI --strict-peers / benchmark.peers.strict)",
+                    "description": (
+                        "Fail if any peer cannot run (CLI --strict-peers / benchmark.peers.strict)"
+                    ),
                 },
             },
         },

@@ -368,7 +368,8 @@ class FTS5SearchBackend:
 
     @contextmanager
     def _conn(self):
-        """Yield a thread-local connection; commit on success, rollback on error (same as sqlite3.Connection CM)."""
+        """Yield a thread-local connection; commit on success, rollback on error (same as
+        sqlite3.Connection CM)."""
         conn = self._get_pooled_connection()
         try:
             yield conn

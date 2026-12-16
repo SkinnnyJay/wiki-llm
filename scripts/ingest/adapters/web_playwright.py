@@ -188,7 +188,8 @@ class PlaywrightAdapter(Adapter):
 
         if not _playwright_import_ok():
             raise SystemExit(
-                "Playwright is not installed. Run: pip install playwright && playwright install chromium"
+                "Playwright is not installed. Run: pip install playwright && playwright "
+                "install chromium"
             )
 
         from playwright.sync_api import sync_playwright

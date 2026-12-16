@@ -53,7 +53,8 @@ SKILL_EVALS: list[dict[str, Any]] = [
         "skill": "wiki-query",
         "prompt": (
             "You are in the llm-wiki vault. Answer in 2 sentences: what do we know about "
-            "authentication or OAuth? You must cite at least one path under wiki/ (e.g. wiki/auth.md)."
+            "authentication or OAuth? You must cite at least one path under wiki/ (e.g. \
+wiki/auth.md)."
         ),
         "timeout": 120,
         "check_output": ["wiki/"],
@@ -151,7 +152,8 @@ SKILL_EVALS: list[dict[str, Any]] = [
     {
         "skill": "wiki-upgrade",
         "prompt": (
-            "Reply with UPGRADE and one short phrase about updating the llm-wiki plugin repo (git pull)."
+            "Reply with UPGRADE and one short phrase about updating the llm-wiki plugin "
+            "repo (git pull)."
         ),
         "timeout": 60,
         "check_output": ["upgrade"],
@@ -176,7 +178,8 @@ SKILL_EVALS: list[dict[str, Any]] = [
     {
         "skill": "wiki-setup",
         "prompt": (
-            "Reply SETUP and answer yes or no: does `llm-wiki setup --defaults` skip the interactive wizard?"
+            "Reply SETUP and answer yes or no: does `llm-wiki setup --defaults` skip the "
+            "interactive wizard?"
         ),
         "timeout": 60,
         "check_output": ["setup"],

@@ -187,7 +187,10 @@ def _arg_parser() -> ArgumentParser:
         "--block-correction-prompt",
         default=None,
         metavar="PROMPT",
-        help="Custom LLM prompt for output correction (requires --use-llm); passed via env, not argv.",
+        help=(
+            "Custom LLM prompt for output correction (requires --use-llm); passed via env, "
+            "not argv."
+        ),
     )
     return p
 
@@ -263,6 +266,9 @@ class PdfMarkerAdapter(Adapter):
 
         return IngestResult(
             output_path=dest,
-            message=f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via Marker/Surya{llm_note})",
+            message=(
+                f"Wrote {dest.relative_to(vault)} ({format_pages(pages)} pages via "
+                f"Marker/Surya{llm_note})"
+            ),
             commit_body=commit_body,
         )

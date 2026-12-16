@@ -13,10 +13,10 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from cli.core_commands import _adapters_needing_keys, _integration_env  # noqa: E402
-from ingest.base import AdapterMeta  # noqa: E402
-from ingest.config import integration_config  # noqa: E402
-from ingest.registry import adapter_map  # noqa: E402
+from cli.core_commands import _adapters_needing_keys, _integration_env
+from ingest.base import AdapterMeta
+from ingest.config import integration_config
+from ingest.registry import adapter_map
 
 ADAPTER_IDS = sorted(adapter_map())
 VAULT_CONFIGS = [

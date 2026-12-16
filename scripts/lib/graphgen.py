@@ -158,7 +158,8 @@ def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
 def build_graph_bundle(vault: Path, cfg: dict[str, Any], out_dir: Path, mode: str) -> Path:
     """
     Write graph-data.json + static D3 assets to out_dir.
-    mode: \"links\" — force layout by connectivity only; \"knowledge\" — color by connected component (link cluster).
+    mode: \"links\" — force layout by connectivity only; \"knowledge\" — color by connected
+    component (link cluster).
     """
     if mode not in ("links", "knowledge"):
         raise ValueError(mode)

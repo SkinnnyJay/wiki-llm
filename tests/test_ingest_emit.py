@@ -12,8 +12,8 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from ingest.emit import EmptyIngestError, RawEmission, emit_raw  # noqa: E402
-from ingest.registry import adapter_map  # noqa: E402
+from ingest.emit import EmptyIngestError, RawEmission, emit_raw
+from ingest.registry import adapter_map
 
 
 @pytest.fixture

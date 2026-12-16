@@ -1,4 +1,5 @@
-"""Optional tests that touch the network. Enable with RUN_NETWORK_TESTS=1 or smoke-test --network."""
+"""Optional tests that touch the network. Enable with RUN_NETWORK_TESTS=1 or smoke-test
+--network."""
 
 from __future__ import annotations
 

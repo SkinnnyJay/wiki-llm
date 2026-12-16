@@ -19,6 +19,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import contextlib
+
 import lib.background_service as bgsvc
 from ingest import security as secscan
 from ingest.config import integration_config
@@ -81,10 +83,8 @@ def _viewer_identity_matches(record: bgsvc.ServiceRecord) -> bool | None:
 
 def _clear_viewer_files(og_dir: Path) -> None:
     for path in (og_dir / LEGACY_VIEWER_PID_NAME, og_dir / VIEWER_IDENTITY_NAME):
-        try:
+        with contextlib.suppress(OSError):
             path.unlink()
-        except OSError:
-            pass
 
 
 def _viewer_state(vault: Path, port: int) -> bgsvc.ServiceState:
@@ -261,7 +261,8 @@ def _setup_wizard(vault: Path, cfg: dict) -> None:
     print()
     print("  The MCP server gives AI agents direct access to your wiki")
     print(
-        "  through MCP tools: search, knowledge graph, ingest, validate, memory, metrics, benchmarks."
+        "  through MCP tools: search, knowledge graph, ingest, validate, memory, "
+        "metrics, benchmarks."
     )
     print("  Without it, agents must shell out to the CLI for every operation.")
     print()
@@ -357,10 +358,8 @@ def cmd_setup(args: argparse.Namespace) -> int:
         cfg = load_config(vault)
 
     if cfg.get("git", {}).get("init_on_setup"):
-        try:
+        with contextlib.suppress(vgit.GitDisabledError):
             print(vgit.git_init(vault, cfg))
-        except vgit.GitDisabledError:
-            pass
     print(f"Scaffolded vault at {vault}")
     print("\nNext: add hooks for automatic Memory Stack updates.")
     print(f"  See: {plugin_root() / 'hooks' / 'README.md'}")
@@ -841,7 +840,10 @@ def cmd_raw_finish(args: argparse.Namespace) -> int:
     ok, path, applied = _raw_validate_run(vault, rel, options.autofix)
     if not ok:
         print(
-            "raw finish: fix structural issues or edit the file (e.g. wiki-raw-prepare), then retry.",
+            (
+                "raw finish: fix structural issues or edit the file (e.g. wiki-raw-prepare), "
+                "then retry."
+            ),
             file=sys.stderr,
         )
         return 1
@@ -1074,7 +1076,10 @@ def cmd_integrations(args: argparse.Namespace) -> int:
                 raw_setting = settings_env.get(env_var, "")
                 cur_in_settings = raw_setting if isinstance(raw_setting, str) else ""
                 masked = f"{cur_in_settings[:8]}…" if len(cur_in_settings) > 8 else cur_in_settings
-                prompt = f"               Enter {env_var}{' [' + masked + ']' if masked else ''} (blank to skip): "
+                prompt = (
+                    f"               Enter {env_var}{' [' + masked + ']' if masked else ''} "
+                    "(blank to skip): "
+                )
                 try:
                     val = input(prompt).strip()
                 except EOFError:
@@ -1150,7 +1155,10 @@ def cmd_git(args: argparse.Namespace) -> int:
                 pfx = vgit.prefix_for_phase(cfg, options.phase)
                 if not pfx:
                     print(
-                        f"Unknown lifecycle phase {options.phase!r}. Configure git.lifecycle.phases in config.json.",
+                        (
+                            f"Unknown lifecycle phase {options.phase!r}. Configure "
+                            "git.lifecycle.phases in config.json."
+                        ),
                         file=sys.stderr,
                     )
                     return 1

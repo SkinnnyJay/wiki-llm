@@ -1,4 +1,5 @@
-"""Static viewer smoke: build-site → local HTTP → Playwright loads index (opt-in: RUN_BROWSER_TESTS=1)."""
+"""Static viewer smoke: build-site → local HTTP → Playwright loads index (opt-in:
+RUN_BROWSER_TESTS=1)."""
 
 from __future__ import annotations
 

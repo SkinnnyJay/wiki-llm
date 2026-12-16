@@ -13,13 +13,13 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from lib.config_loader import DEFAULTS, deep_merge  # noqa: E402
-from lib.metrics import (  # noqa: E402
+from lib.config_loader import DEFAULTS, deep_merge
+from lib.metrics import (
     MetricsRecorder,
     iter_metric_records,
     read_metric_records,
 )
-from lib.metrics_report import load_metrics_records  # noqa: E402
+from lib.metrics_report import load_metrics_records
 
 HOSTILE = (
     "\n".join(

@@ -34,7 +34,7 @@ def download_locomo(cache_dir: Path) -> Path:
 
 def _session_numbers(conv: dict[str, Any]) -> list[int]:
     nums: set[int] = set()
-    for k in conv.keys():
+    for k in conv:
         m = re.match(r"session_(\d+)$", k)
         if m:
             nums.add(int(m.group(1)))

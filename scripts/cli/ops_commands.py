@@ -13,6 +13,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import contextlib
+
 from lib.config_loader import DEFAULTS, load_config, save_config
 from lib.paths import plugin_root, resolve_vault
 
@@ -134,7 +136,8 @@ def cmd_kg(args: argparse.Namespace) -> int:
             print("Knowledge graph is disabled in config.json.", file=sys.stderr)
             return 1
         print(
-            f"Rebuilt: {result.get('added', 0)} triples added, {result.get('total_triples', 0)} total, {result.get('entities', 0)} entities"
+            f"Rebuilt: {result.get('added', 0)} triples added, "
+            f"{result.get('total_triples', 0)} total, {result.get('entities', 0)} entities"
         )
         return 0
 
@@ -380,10 +383,8 @@ def cmd_metrics(args: argparse.Namespace) -> int:
         try:
             value = int(raw_value)
         except ValueError:
-            try:
+            with contextlib.suppress(ValueError):
                 value = float(raw_value)
-            except ValueError:
-                pass
         meta = None
         if options.meta:
             try:
@@ -755,7 +756,8 @@ def cmd_interactive_configure() -> int:
     mcp_cur = (cfg.get("mcp") or {}).get("enabled", True)
     v = (
         input(
-            f"  MCP server — agents query the wiki via MCP tools (y/n) [{'y' if mcp_cur else 'n'}]: "
+            "  MCP server — agents query the wiki via MCP tools (y/n) "
+            f"[{'y' if mcp_cur else 'n'}]: "
         )
         .strip()
         .lower()
@@ -765,7 +767,8 @@ def cmd_interactive_configure() -> int:
 
     sb_cur = (cfg.get("mcp") or {}).get("search_backend", "fts5")
     print(
-        "  Search backend: fts5 (ranked) | grep (simple) | chromadb (semantic) | hybrid (FTS+Chroma RRF)"
+        "  Search backend: fts5 (ranked) | grep (simple) | chromadb (semantic) | hybrid "
+        "(FTS+Chroma RRF)"
     )
     sb = input(f"  Search backend [{sb_cur}]: ").strip().lower()
     if sb in ("fts5", "grep", "chromadb", "hybrid"):

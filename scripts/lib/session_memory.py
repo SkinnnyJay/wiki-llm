@@ -126,10 +126,7 @@ def _match_session_filter(
     if not session_id:
         return True
     parts = [p.strip() for p in session_id.split(",") if p.strip()]
-    for pat in parts:
-        if fnmatch.fnmatch(stem, pat) or stem == pat:
-            return True
-    return False
+    return any(fnmatch.fnmatch(stem, pat) or stem == pat for pat in parts)
 
 
 def _fm_tags(fm: dict[str, str]) -> list[str]:
@@ -344,7 +341,8 @@ def memory_prune(
     keep: int | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Delete session memory files. Requires at least one of: older_than_days, keep, or session_id."""
+    """Delete session memory files. Requires at least one of: older_than_days, keep, or
+    session_id."""
     mem_root = memory_dir(vault, cfg)
     if not mem_root.is_dir():
         return {"deleted": [], "dry_run": dry_run}

@@ -12,9 +12,9 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from lib.config_loader import DEFAULTS  # noqa: E402
-from mcp.registry import build_active_tools  # noqa: E402
-from mcp.tools_registry import READ_ONLY_TOOL_NAMES, TOOLS  # noqa: E402,I001
+from lib.config_loader import DEFAULTS
+from mcp.registry import build_active_tools
+from mcp.tools_registry import READ_ONLY_TOOL_NAMES, TOOLS
 
 GATED = {n: s["gate"] for n, s in TOOLS.items() if s.get("gate")}
 
@@ -25,7 +25,7 @@ def test_every_tool_declares_whether_it_mutates() -> None:
 
 
 def test_read_only_set_is_derived_not_hand_written() -> None:
-    assert READ_ONLY_TOOL_NAMES == frozenset(n for n, s in TOOLS.items() if not s["mutates"])
+    assert frozenset(n for n, s in TOOLS.items() if not s["mutates"]) == READ_ONLY_TOOL_NAMES
     assert isinstance(READ_ONLY_TOOL_NAMES, frozenset)
 
 

@@ -94,7 +94,8 @@ def _html_report(rows: list[dict[str, Any]], best: dict[str, Any] | None) -> str
     best_line = ""
     if best:
         best_line = (
-            f"<p><strong>Best</strong>: R@5={best.get('recall_at_5')} failures={best.get('failures')} "
+            f"<p><strong>Best</strong>: R@5={best.get('recall_at_5')} \
+failures={best.get('failures')} "
             f"<code>{json.dumps(best.get('trial', {}))}</code></p>"
         )
     rows_json = json.dumps(rows, default=str)
@@ -120,7 +121,9 @@ code {{ font-size: 11px; word-break: break-all; }}
 <canvas id="c1"></canvas>
 <canvas id="c2"></canvas>
 <h2>Runs</h2>
-<table id="tbl"><thead><tr><th>#</th><th>R@5</th><th>fail</th><th>elapsed_s</th><th>best_row</th><th>trial</th></tr></thead><tbody></tbody></table>
+<table id="tbl"><thead><tr>\
+<th>#</th><th>R@5</th><th>fail</th><th>elapsed_s</th><th>best_row</th><th>trial</th></tr>\
+</thead><tbody></tbody></table>
 <script>
 const ROWS = {rows_json};
 const L = {lab}, R5 = {r5}, F = {fl};
@@ -145,9 +148,11 @@ ROWS.forEach((r, i) => {{
   const t3 = document.createElement('td'); t3.textContent = String(s.elapsed_s ?? '');
   const t4 = document.createElement('td'); t4.textContent = r.best_so_far ? 'yes' : '';
   const t5 = document.createElement('td');
-  const code = document.createElement('code'); code.textContent = JSON.stringify(r.trial || {{}}).slice(0, 400);
+  const code = document.createElement('code'); code.textContent = JSON.stringify(r.trial || \
+{{}}).slice(0, 400);
   t5.appendChild(code);
-  tr.appendChild(t); tr.appendChild(t1); tr.appendChild(t2); tr.appendChild(t3); tr.appendChild(t4); tr.appendChild(t5);
+  tr.appendChild(t); tr.appendChild(t1); tr.appendChild(t2); tr.appendChild(t3); \
+tr.appendChild(t4); tr.appendChild(t5);
   tb.appendChild(tr);
 }});
 </script>
@@ -276,10 +281,7 @@ def main() -> int:
             summary = result.get("summary", {})
             wall = time.monotonic() - t0
             improved = False
-            if best_summary is None:
-                improved = True
-            else:
-                improved = _is_better(summary, best_summary)
+            improved = True if best_summary is None else _is_better(summary, best_summary)
 
             if improved:
                 best_summary = dict(summary)

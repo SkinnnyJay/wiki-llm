@@ -47,7 +47,7 @@ def _real_cli_subcommands() -> set[str]:
 
     parser = build_parser()
     names: set[str] = set()
-    for action in parser._subparsers._group_actions:  # noqa: SLF001 - argparse has no public API
+    for action in parser._subparsers._group_actions:
         names |= set(getattr(action, "choices", {}) or {})
     return names
 

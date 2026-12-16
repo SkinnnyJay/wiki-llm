@@ -31,11 +31,11 @@ reportExplicitAny = "none"
 reportMissingImports = "warning"
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py310"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I"]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF100"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/*.py" = ["E402"]

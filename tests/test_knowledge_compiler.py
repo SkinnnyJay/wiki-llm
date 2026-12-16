@@ -37,7 +37,10 @@ def vault(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     (v / "wiki" / "topic.md").write_text(
-        "---\ntitle: Topic\nupdated: 2026-07-01\nsources:\n  - raw/a.md\nconfidence: 0.9\n---\n# Topic\n\nSee [[index]].\n",
+        (
+            "---\ntitle: Topic\nupdated: 2026-07-01\nsources:\n  - raw/a.md\nconfidence: "
+            "0.9\n---\n# Topic\n\nSee [[index]].\n"
+        ),
         encoding="utf-8",
     )
     (v / "raw" / "a.md").write_text("# a\n", encoding="utf-8")

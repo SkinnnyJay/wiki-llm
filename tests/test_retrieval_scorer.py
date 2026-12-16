@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from benchmarks.bench_harness import RetrievalScorer  # noqa: E402
+from benchmarks.bench_harness import RetrievalScorer
 
 CORPUS = ["s0", "s1", "s2"]
 

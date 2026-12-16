@@ -355,7 +355,8 @@ def tool_wiki_benchmark_run(
     """
     Run a retrieval benchmark (LME, LoCoMo, ConvoMem) using the vault's config.
     Set use_llm true to set LLM_WIKI_BENCHMARK_LLM=1 for this run (API or CLI rerank per config).
-    data_path: optional dataset file/dir; must be under the vault or benchmark cache (see CLI --data).
+    data_path: optional dataset file/dir; must be under the vault or benchmark cache (see CLI
+    --data).
     """
     if not vault_ok():
         return no_vault()
@@ -391,10 +392,7 @@ def tool_wiki_benchmark_run(
             cache = Path(
                 os.path.expanduser(bcfg.get("data_cache_dir", "~/.cache/llm-wiki-benchmarks"))
             )
-            if data_resolved is None:
-                lme_data = download_dataset(cache)
-            else:
-                lme_data = data_resolved
+            lme_data = download_dataset(cache) if data_resolved is None else data_resolved
             peer_ids = [str(x) for x in (peers or []) if str(x).strip()]
             if peer_ids:
                 from benchmarks.peer_lme import run_lme_peers

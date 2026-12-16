@@ -85,7 +85,10 @@ def _add_build_site_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument(
         "--stop-serving",
         action="store_true",
-        help="Stop background HTTP server started with --serve-background (record: <vault>/.tmp/viewer.json)",
+        help=(
+            "Stop background HTTP server started with --serve-background (record: "
+            "<vault>/.tmp/viewer.json)"
+        ),
     )
 
 
@@ -225,7 +228,10 @@ def build_parser() -> argparse.ArgumentParser:
     pdoctor.add_argument(
         "--fix",
         action="store_true",
-        help="Create missing vault/raw/wiki directories, add missing config defaults, and repair safe blank values",
+        help=(
+            "Create missing vault/raw/wiki directories, add missing config defaults, and "
+            "repair safe blank values"
+        ),
     )
     pdoctor.set_defaults(func=cmd_doctor)
 
@@ -390,7 +396,10 @@ def build_parser() -> argparse.ArgumentParser:
     praw_rec.set_defaults(func=cmd_raw_record)
     praw_fin = praw_sub.add_parser(
         "finish",
-        help="Autofix + validate, append preparation log, git commit with [prepare] (requires git.enabled)",
+        help=(
+            "Autofix + validate, append preparation log, git commit with [prepare] (requires "
+            "git.enabled)"
+        ),
     )
     praw_fin.add_argument("path", help="Path relative to raw/, e.g. pdfs/issue.md")
     praw_fin.add_argument(
@@ -458,7 +467,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     pst = sub.add_parser(
         "smoke-test",
-        help="Run full pytest suite (contracts, CLI help, vault flow, E2E, hooks, MCP stdio, golden replay, adapters) from plugin root",
+        help=(
+            "Run full pytest suite (contracts, CLI help, vault flow, E2E, hooks, MCP stdio, "
+            "golden replay, adapters) from plugin root"
+        ),
     )
     pst.add_argument("-v", "--verbose", action="store_true", help="pytest -v")
     add_tier_flags(pst)
@@ -481,7 +493,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     ptr = sub.add_parser(
         "test-report",
-        help="Run executable CLI/doc checks and print a PASS/FAIL table (skills: frontmatter only; no LLM)",
+        help=(
+            "Run executable CLI/doc checks and print a PASS/FAIL table (skills: frontmatter "
+            "only; no LLM)"
+        ),
     )
     ptr.add_argument(
         "--network",
@@ -691,13 +706,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--backend",
         dest="benchmark_backend",
         default=None,
-        help="Search backend: fts5, grep, chromadb, hybrid, or all (default: config benchmark.search.backend)",
+        help=(
+            "Search backend: fts5, grep, chromadb, hybrid, or all (default: config "
+            "benchmark.search.backend)"
+        ),
     )
     pbench_run.add_argument(
         "--compress",
         dest="benchmark_compress",
         default=None,
-        help="Compressor: raw, steno, prune, extract, compact, or all (default: config benchmark.compress_method)",
+        help=(
+            "Compressor: raw, steno, prune, extract, compact, or all (default: config "
+            "benchmark.compress_method)"
+        ),
     )
     pbench_run.add_argument(
         "--limit",
@@ -740,7 +761,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--strict-peers",
         dest="benchmark_strict_peers",
         action="store_true",
-        help="Fail if any selected peer cannot run or throws during LME (also benchmark.peers.strict).",
+        help=(
+            "Fail if any selected peer cannot run or throws during LME (also "
+            "benchmark.peers.strict)."
+        ),
     )
 
     pbench_report = pbench_sub.add_parser("report", help="Print benchmark metric records")

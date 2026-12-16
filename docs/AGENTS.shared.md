@@ -9,6 +9,7 @@ CI runs these from the repo root (tools: `pip install -r requirements-dev.txt` i
 ```bash
 python3 scripts/llm_wiki.py check --plugin-repo
 ruff check scripts tests benchmarks
+ruff format --check scripts tests benchmarks
 basedpyright scripts benchmarks
 python3 -m pytest tests/              # one file: python3 -m pytest tests/test_dedup.py
 ```

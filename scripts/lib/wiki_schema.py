@@ -126,9 +126,12 @@ def validate_page_schema(
                 issues.append(f"confidence out of range [0,1]: {conf}")
         except (TypeError, ValueError):
             issues.append(f"confidence not a number: {conf}")
-    if "review_required" in fm and not isinstance(fm["review_required"], bool):
-        if str(fm["review_required"]).lower() not in ("true", "false", "1", "0"):
-            issues.append("review_required must be boolean")
+    if (
+        "review_required" in fm
+        and not isinstance(fm["review_required"], bool)
+        and str(fm["review_required"]).lower() not in ("true", "false", "1", "0")
+    ):
+        issues.append("review_required must be boolean")
     return issues
 
 

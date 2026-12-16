@@ -16,7 +16,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from lib.config_loader import DEFAULTS  # noqa: E402
+from lib.config_loader import DEFAULTS
 
 TEMPLATE = REPO / "templates" / "llm-wiki" / "config.json"
 EXAMPLE = REPO / "examples" / "minimal-vault" / "config.json"
@@ -25,7 +25,10 @@ INTENTIONAL_OVERRIDES: dict[tuple[str, str], str] = {
     (
         "llm-wiki",
         "git.enabled",
-    ): "interactive `setup` opts the user into git; an embedded consumer resolving DEFAULTS should not get git side effects",
+    ): (
+        "interactive `setup` opts the user into git; an embedded consumer resolving DEFAULTS "
+        "should not get git side effects"
+    ),
     ("llm-wiki", "git.init_on_setup"): "same rationale as git.enabled",
     (
         "minimal-vault",

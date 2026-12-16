@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from ingest.adapters._venv_engine import (  # noqa: E402
+from ingest.adapters._venv_engine import (
     VenvEngine,
     engine_env,
     engine_preflight,

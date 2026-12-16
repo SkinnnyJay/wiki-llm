@@ -95,7 +95,9 @@ TIERS: tuple[Tier, ...] = (
         env="RUN_NETWORK_TESTS",
         flag="--network",
         label="Network tests",
-        help="Enable network tests (sets RUN_NETWORK_TESTS=1 for tests marked @pytest.mark.network)",
+        help=(
+            "Enable network tests (sets RUN_NETWORK_TESTS=1 for tests marked @pytest.mark.network)"
+        ),
         notice="RUN_NETWORK_TESTS=1 — external HTTPS/network may be used.",
     ),
     Tier(
@@ -112,7 +114,10 @@ TIERS: tuple[Tier, ...] = (
         env="RUN_CODEX_SKILL_EVALS",
         flag="--codex",
         label="Codex skill evals",
-        help="Enable Codex CLI skill evals (sets RUN_CODEX_SKILL_EVALS=1; @pytest.mark.codex_skill_eval)",
+        help=(
+            "Enable Codex CLI skill evals (sets RUN_CODEX_SKILL_EVALS=1; "
+            "@pytest.mark.codex_skill_eval)"
+        ),
         notice="RUN_CODEX_SKILL_EVALS=1 — Codex CLI; API usage may apply.",
         requires_exe=("codex",),
     ),
@@ -121,7 +126,9 @@ TIERS: tuple[Tier, ...] = (
         env="RUN_BROWSER_TESTS",
         flag="--browser",
         label="Browser tests",
-        help="Enable Playwright viewer smoke tests (sets RUN_BROWSER_TESTS=1; @pytest.mark.browser)",
+        help=(
+            "Enable Playwright viewer smoke tests (sets RUN_BROWSER_TESTS=1; @pytest.mark.browser)"
+        ),
         notice="RUN_BROWSER_TESTS=1 — Playwright (local browser; not an LLM).",
         requires_module=("playwright",),
     ),
@@ -130,7 +137,10 @@ TIERS: tuple[Tier, ...] = (
         env="RUN_RERANK_SMOKE",
         flag="--rerank-smoke",
         label="Rerank LLM smoke tests",
-        help="Enable benchmark LLM rerank smoke tests (sets RUN_RERANK_SMOKE=1; @pytest.mark.rerank_smoke)",
+        help=(
+            "Enable benchmark LLM rerank smoke tests (sets RUN_RERANK_SMOKE=1; "
+            "@pytest.mark.rerank_smoke)"
+        ),
         notice="RUN_RERANK_SMOKE=1 — benchmark rerank; paid Anthropic API and/or Claude CLI usage.",
     ),
 )
@@ -138,7 +148,10 @@ TIERS: tuple[Tier, ...] = (
 EXTRA_COST_NOTICES: tuple[tuple[str, str], ...] = (
     (
         "RUN_MINIMAL_SKILL_EVALS",
-        "RUN_MINIMAL_SKILL_EVALS=1 — only core wiki-query/wiki-status/wiki-session-memory skill evals.",
+        (
+            "RUN_MINIMAL_SKILL_EVALS=1 — only core "
+            "wiki-query/wiki-status/wiki-session-memory skill evals."
+        ),
     ),
 )
 
@@ -160,7 +173,10 @@ def gate_tier(tier: Tier, env: Mapping[str, str] | None = None) -> tuple[str, st
             "fail",
             f"{tier.env}=1 enables @pytest.mark.{tier.marker}, but this tier cannot run: "
             + "; ".join(missing)
-            + f". An enabled tier must not pass by skipping — install the requirement or unset {tier.env}.",
+            + (
+                ". An enabled tier must not pass by skipping — install the requirement or "
+                f"unset {tier.env}."
+            ),
         )
     return None
 

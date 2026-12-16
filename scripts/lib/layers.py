@@ -110,8 +110,10 @@ def update_claude_md(vault: Path, cfg: dict[str, Any]) -> None:
         "## Memory Stack\n\n"
         "<!-- Auto-updated by: llm-wiki wake-up --update-claude -->\n"
         f"{blob}\n"
-        "**L2 (on-demand)** Open wiki/ pages for the active tag/topic; use `wing`/`room` in frontmatter to narrow scope.\n"
-        "**L3 (on-demand)** Full vault search (`llm-wiki` search / MCP `wiki_search`) when L2 is insufficient.\n"
+        "**L2 (on-demand)** Open wiki/ pages for the active tag/topic; use `wing`/`room` in \
+frontmatter to narrow scope.\n"
+        "**L3 (on-demand)** Full vault search (`llm-wiki` search / MCP `wiki_search`) when L2 \
+is insufficient.\n"
     )
 
     text = claude_md.read_text(encoding="utf-8")

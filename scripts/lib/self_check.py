@@ -73,10 +73,12 @@ def cmd_check(args) -> int:
     for tier in TIERS:
         print(f"{'  llm-wiki smoke-test ' + tier.flag:<34} # also run {tier.label} ({tier.env}=1)")
     print(
-        "  llm-wiki test-report             # executable CLI + vault + doc harvest (PASS/FAIL table)"
+        "  llm-wiki test-report             # executable CLI + vault + doc harvest "
+        "(PASS/FAIL table)"
     )
     print(
-        "  Each commands/*.md and skills/*/SKILL.md has a ## Smoke check section (CLI + agent prompt)."
+        "  Each commands/*.md and skills/*/SKILL.md has a ## Smoke check section (CLI + "
+        "agent prompt)."
     )
     return 1 if errs else 0
 

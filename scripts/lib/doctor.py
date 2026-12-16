@@ -219,7 +219,7 @@ def doctor_report(vault: Path, *, fix: bool = False) -> dict[str, Any]:
                     issues=n_issues,
                 )
             )
-        except Exception as exc:  # noqa: BLE001 — doctor must not crash
+        except Exception as exc:
             checks.append(_check("lint", "warn", f"lint failed: {exc}"))
 
         claims_path = vault / "outputs" / "claims.json"
@@ -261,7 +261,7 @@ def doctor_report(vault: Path, *, fix: bool = False) -> dict[str, Any]:
                         count=len(conflicts),
                     )
                 )
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 checks.append(_check("kg.conflicts", "warn", f"unavailable: {exc}"))
         else:
             checks.append(_check("kg.conflicts", "ok", "knowledge graph disabled"))

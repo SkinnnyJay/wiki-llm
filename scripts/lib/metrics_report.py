@@ -157,7 +157,8 @@ def build_metrics_summary(
     for row in agg["rows"]:
         if row.get("numeric"):
             lines.append(
-                f"| {row['key']} | {row['count']} | {row['avg']} | {row['p50']} | {row['p90']} | {row['p99']} |"
+                f"| {row['key']} | {row['count']} | {row['avg']} | {row['p50']} | "
+                f"{row['p90']} | {row['p99']} |"
             )
         else:
             lines.append(f"| {row['key']} | {row['count']} | — | — | — | — |")
@@ -204,9 +205,8 @@ def _build_timeline_series(
     for r in records:
         k = str(r.get("key", "?"))
         v = _to_float(r.get("value"))
-        if v is None:
-            if numeric_keys_only:
-                continue
+        if v is None and numeric_keys_only:
+            continue
         ts = r.get("ts", "")
         if not ts:
             continue

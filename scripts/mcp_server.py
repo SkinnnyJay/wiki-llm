@@ -3,7 +3,8 @@
 llm-wiki MCP Server — stdio JSON-RPC transport (zero external deps).
 
 Install:
-  claude mcp add llm-wiki -- python3 /path/to/wiki-llm/scripts/mcp_server.py [--vault /path/to/vault]
+  claude mcp add llm-wiki -- python3 /path/to/wiki-llm/scripts/mcp_server.py [--vault
+  /path/to/vault]
 
 Exposes vault read, write, search, and knowledge-graph tools over MCP.
 

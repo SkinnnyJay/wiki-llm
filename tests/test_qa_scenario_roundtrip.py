@@ -12,8 +12,8 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from qa_extract_fixture import scenario_name  # noqa: E402
-from qa_record import RECORD_SCENARIOS, recording_path  # noqa: E402
+from qa_extract_fixture import scenario_name
+from qa_record import RECORD_SCENARIOS, recording_path
 
 TS = "20260822T101112Z"
 

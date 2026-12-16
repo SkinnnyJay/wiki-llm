@@ -3,7 +3,8 @@
 One **named test per skill** (e.g. ``test_claude_skill_wiki_query``) so pass/fail is obvious in
 ``pytest -v``. Failures are appended to ``.tmp/logs/skills_evals.md`` (gitignored).
 
-Scenarios: ``skill_eval_cases.skill_eval_cases_for_run()`` (shared with ``test_skill_evals_codex.py``).
+Scenarios: ``skill_eval_cases.skill_eval_cases_for_run()`` (shared with
+``test_skill_evals_codex.py``).
 """
 
 from __future__ import annotations

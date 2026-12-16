@@ -25,10 +25,7 @@ class FileAdapter(Adapter):
         src = ns.path.resolve()
         if not src.is_file():
             raise SystemExit(f"Not a file: {src}")
-        if ns.out:
-            dest = raw_destination(vault, ns.out)
-        else:
-            dest = raw_destination(vault, Path(src.name))
+        dest = raw_destination(vault, ns.out) if ns.out else raw_destination(vault, Path(src.name))
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest)
         return IngestResult(dest, f"Copied to {dest.relative_to(vault)}")

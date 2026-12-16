@@ -47,7 +47,10 @@ def test_peer_bridge_does_not_interpret_shell_control_operators(
     bridge_code = 'import json; print(json.dumps({"ranked_session_ids": ["S0"]}))'
     monkeypatch.setenv(
         "SUPERMEMORY_BENCH_CMD",
-        f"{shlex.quote(sys.executable)} -c {shlex.quote(bridge_code)} ; touch {shlex.quote(str(marker))}",
+        (
+            f"{shlex.quote(sys.executable)} -c {shlex.quote(bridge_code)} ; touch "
+            f"{shlex.quote(str(marker))}"
+        ),
     )
     adapter = get_peer_adapter("supermemory", cfg=DEFAULTS)
 

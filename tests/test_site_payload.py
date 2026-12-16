@@ -12,8 +12,8 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from lib.config_loader import DEFAULTS, deep_merge  # noqa: E402
-from lib.sitegen import collect_wiki, wiki_data_meta  # noqa: E402
+from lib.config_loader import DEFAULTS, deep_merge
+from lib.sitegen import collect_wiki, wiki_data_meta
 
 APP_JS = REPO / "templates" / "site" / "app.js"
 

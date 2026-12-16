@@ -386,10 +386,7 @@ def run_lme(
                 paths = list(paths_before_llm)
                 model = rl.get("model", "claude-sonnet-4-6")
                 cli_argv = rl.get("cli_argv")
-                if isinstance(cli_argv, list):
-                    cli_list = [str(x) for x in cli_argv]
-                else:
-                    cli_list = None
+                cli_list = [str(x) for x in cli_argv] if isinstance(cli_argv, list) else None
                 dbg = bool((cfg_run.get("benchmark") or {}).get("debug_rerank")) or str(
                     os.environ.get("LLM_WIKI_BENCHMARK_DEBUG_RERANK", "")
                 ).lower() in ("1", "true", "yes")
@@ -403,10 +400,7 @@ def run_lme(
             elif llm_invoked:
                 model = rl.get("model", "claude-sonnet-4-6")
                 cli_argv = rl.get("cli_argv")
-                if isinstance(cli_argv, list):
-                    cli_list = [str(x) for x in cli_argv]
-                else:
-                    cli_list = None
+                cli_list = [str(x) for x in cli_argv] if isinstance(cli_argv, list) else None
                 dbg = bool((cfg_run.get("benchmark") or {}).get("debug_rerank")) or str(
                     os.environ.get("LLM_WIKI_BENCHMARK_DEBUG_RERANK", "")
                 ).lower() in ("1", "true", "yes")
@@ -511,7 +505,7 @@ def run_lme(
         if pending_parallel:
             with concurrent.futures.ThreadPoolExecutor(max_workers=parallel_workers) as ex:
                 new_paths_list = list(ex.map(_parallel_rerank_one, pending_parallel))
-            for row, np in zip(pending_parallel, new_paths_list):
+            for row, np in zip(pending_parallel, new_paths_list, strict=False):
                 rows[row["idx"]]["paths"] = np
         if parallel_pool is not None:
             parallel_pool.close()
@@ -659,7 +653,8 @@ def format_lme_failures_analysis(summary: dict[str, Any], *, max_question_chars:
     if bc:
         lines.append("buckets: " + ", ".join(f"{k}={v}" for k, v in sorted(bc.items())))
     lines.append(
-        f"gold_in_pool_pre_llm: {summary.get('gold_in_pool_pre_llm_count')}/{summary.get('failure_count')}"
+        "gold_in_pool_pre_llm: "
+        f"{summary.get('gold_in_pool_pre_llm_count')}/{summary.get('failure_count')}"
     )
     lines.append(f"llm_invoked: {summary.get('llm_invoked_count')}/{summary.get('failure_count')}")
     lines.append(f"llm_adaptive_skip (on miss rows): {summary.get('llm_adaptive_skip_count')}")

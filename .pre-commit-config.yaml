@@ -5,7 +5,9 @@ repos:
     hooks:
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]
-        files: ^(scripts|tests)/
+        files: ^(scripts|tests|benchmarks)/
+      - id: ruff-format
+        files: ^(scripts|tests|benchmarks)/
   - repo: local
     hooks:
       - id: compileall

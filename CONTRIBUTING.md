@@ -18,6 +18,7 @@ CI ([`tests.yml`](.github/workflows/tests.yml)) runs these on Python 3.12 and 3.
 ```bash
 python3 scripts/llm_wiki.py check --plugin-repo   # agent docs in sync, scripts/ compiles
 ruff check scripts tests benchmarks
+ruff format --check scripts tests benchmarks
 basedpyright scripts benchmarks
 PYTHONPATH="$PWD/scripts" python3 -m pytest tests/
 ```

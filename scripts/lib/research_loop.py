@@ -202,7 +202,10 @@ def run_research_loop(
                     providers = providers_raw
                 else:
                     print(
-                        f"task {tid}: search_multi 'providers' must be a list of ids (or omit for auto)",
+                        (
+                            f"task {tid}: search_multi 'providers' must be a list of ids (or "
+                            "omit for auto)"
+                        ),
                         file=sys.stderr,
                     )
                     exit_code = 1

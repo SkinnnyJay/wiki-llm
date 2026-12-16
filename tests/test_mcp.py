@@ -45,11 +45,13 @@ def vault(tmp_path):
     (v / "wiki").mkdir()
     (v / "wiki" / "index.md").write_text("# Welcome\nThis is the index.\n")
     (v / "wiki" / "auth.md").write_text(
-        "---\ntitle: Authentication\nllm_wiki_tags: [auth, security]\n---\n# Auth\nWe use [[oauth]] for login.\n"
+        "---\ntitle: Authentication\nllm_wiki_tags: [auth, security]\n---\n# Auth\nWe "
+        "use [[oauth]] for login.\n"
     )
     (v / "raw").mkdir()
     (v / "raw" / "notes.md").write_text(
-        "---\ntitle: Meeting Notes\nllm_wiki_tags: [meetings]\n---\n# Sprint Planning\nDiscussed auth migration.\n"
+        "---\ntitle: Meeting Notes\nllm_wiki_tags: [meetings]\n---\n# Sprint "
+        "Planning\nDiscussed auth migration.\n"
     )
     (v / "CLAUDE.md").write_text("# Vault rules\n")
     return v
@@ -456,7 +458,8 @@ class TestMCPServer:
         assert data["search_backend_fallback"] is True
 
     def test_tool_call_status_hybrid_fallback_when_chromadb_missing(self, tmp_path):
-        """When chromadb is not installed but config asks for hybrid, status reports fts5 fallback."""
+        """When chromadb is not installed but config asks for hybrid, status reports fts5
+        fallback."""
         if importlib.util.find_spec("chromadb") is not None:
             pytest.skip("chromadb installed; hybrid would use Chroma")
         v = tmp_path / "llm-wiki"

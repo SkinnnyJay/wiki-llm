@@ -34,7 +34,7 @@ def test_detect_tags_source_is_auto():
 def test_merge_manual_overrides():
     result = merge_tags(auto=["auth"], manual=["billing"], llm=[])
     assert "billing" in result.tags
-    assert "auto+manual" == result.source
+    assert result.source == "auto+manual"
 
 
 def test_merge_source_sorted():

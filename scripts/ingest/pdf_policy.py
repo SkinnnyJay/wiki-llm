@@ -59,6 +59,9 @@ def resolve_pdf_adapter(
     if est > float(max_cost):
         return PdfChoice(
             COST_FALLBACK_ADAPTER,
-            f"estimated ${est:.2f} for {pages} page(s) exceeds pdf.max_cost_usd=${float(max_cost):.2f}",
+            (
+                f"estimated ${est:.2f} for {pages} page(s) exceeds "
+                f"pdf.max_cost_usd=${float(max_cost):.2f}"
+            ),
         )
     return PdfChoice(chosen)

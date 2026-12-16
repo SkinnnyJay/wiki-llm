@@ -40,7 +40,9 @@ jobs:
       - name: Plugin repo checks (agent docs + compileall)
         run: python scripts/llm_wiki.py check --plugin-repo
       - name: Lint Python (Ruff)
-        run: ruff check scripts tests benchmarks
+        run: |
+          ruff check scripts tests benchmarks
+          ruff format --check scripts tests benchmarks
       - name: Typecheck Python (basedpyright)
         run: basedpyright scripts benchmarks
       - name: Run pytest

@@ -15,8 +15,8 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-import mcp_server as ms  # noqa: E402
-from mcp import ctx  # noqa: E402
+import mcp_server as ms
+from mcp import ctx
 
 
 @pytest.fixture

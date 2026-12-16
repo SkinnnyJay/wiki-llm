@@ -6,7 +6,8 @@ Usage (from plugin repo root):
   python3 scripts/qa_record.py --all
 
 Requires: claude on PATH and a working Claude Code login (subscription/OAuth by default; API keys
-stripped from the subprocess env unless --bare or --keep-anthropic-env). Writes to tests/fixtures/recordings/ (gitignored).
+stripped from the subprocess env unless --bare or --keep-anthropic-env). Writes to
+tests/fixtures/recordings/ (gitignored).
 Next: python3 scripts/qa_extract_fixture.py tests/fixtures/recordings/<file>.jsonl
 """
 
@@ -189,7 +190,10 @@ def main() -> int:
     ap.add_argument(
         "--bare",
         action="store_true",
-        help="Pass --bare to claude (API key only; disables OAuth/keychain — not for subscription auth)",
+        help=(
+            "Pass --bare to claude (API key only; disables OAuth/keychain — not for "
+            "subscription auth)"
+        ),
     )
     ap.add_argument(
         "--no-max-budget",

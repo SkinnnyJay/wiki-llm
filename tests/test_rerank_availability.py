@@ -12,8 +12,8 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from benchmarks.bench_harness import rerank_backend_available  # noqa: E402
-from benchmarks.lme_bench import _classify_lme_failure  # noqa: E402
+from benchmarks.bench_harness import rerank_backend_available
+from benchmarks.lme_bench import _classify_lme_failure
 
 
 @pytest.mark.parametrize("invoke", ["claude_cli", "codex_cli"])

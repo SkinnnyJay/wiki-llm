@@ -14,8 +14,8 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from lib.kg_sqlite import SQLiteKG  # noqa: E402
-from lib.knowledge_graph import JSONFileKG  # noqa: E402
+from lib.kg_sqlite import SQLiteKG
+from lib.knowledge_graph import JSONFileKG
 
 BACKENDS = [("json", JSONFileKG), ("sqlite", SQLiteKG)]
 CFG = {"knowledge_graph": {}}
@@ -74,12 +74,11 @@ def test_sqlite_partial_index_forbids_two_open_versions(tmp_path: Path) -> None:
     """The invariant is declared by the schema, not just by imperative checks."""
     kg = _mk("sqlite", SQLiteKG, tmp_path)
     kg.add_triple("Alice", "works_at", "Acme")
-    with sqlite3.connect(kg._path) as conn:  # noqa: SLF001 - asserting the schema
-        with pytest.raises(sqlite3.IntegrityError):
-            conn.execute(
-                "INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)"
-                " SELECT id, fact_key, s, p, o, valid_from, NULL, source FROM triples"
-            )
+    with sqlite3.connect(kg._path) as conn, pytest.raises(sqlite3.IntegrityError):
+        conn.execute(
+            "INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)"
+            " SELECT id, fact_key, s, p, o, valid_from, NULL, source FROM triples"
+        )
 
 
 def test_legacy_v1_store_is_migrated_in_place(tmp_path: Path) -> None:
@@ -97,7 +96,8 @@ def test_legacy_v1_store_is_migrated_in_place(tmp_path: Path) -> None:
         "INSERT INTO triples VALUES ('abc','Alice','works_at','Acme','2026-01-01',NULL,'a.md')"
     )
     conn.execute(
-        "INSERT INTO triples VALUES ('def','Bob','works_at','Globex','2026-01-01','2026-02-01','a.md')"
+        "INSERT INTO triples VALUES "
+        "('def','Bob','works_at','Globex','2026-01-01','2026-02-01','a.md')"
     )
     conn.commit()
     conn.close()
