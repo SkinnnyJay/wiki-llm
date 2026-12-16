@@ -15,7 +15,7 @@ npx shadcn@latest add @ai-elements/reasoning --yes
 
 ## Prereqs
 
-- Node 22.12+
+- Node 22.13+
 - Claude Code installed and available to acpx (`acpx claude …` as in the acpx README)
 - `npx acpx@0.26.0` working on the machine that runs Next.js
 
