@@ -6,3 +6,15 @@ Those third-party projects remain subject to their own licenses and notices.
 docs/assets/logo.png carries C2PA content credentials that name a Google
 generative AI tool as its creator and record a SynthID watermark step. If you
 redistribute or modify that file, follow the terms of the tool that made it.
+
+Credits
+
+The workflow borrows from Andrej Karpathy's "LLM Wiki" gist, a simple pattern
+for turning sources into maintained notes:
+https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
+https://x.com/karpathy/status/2039805659525644595
+
+It also borrows ideas from MemPalace:
+https://github.com/milla-jovovich/mempalace
+https://t.co/tQaFQWWn4y
+https://x.com/bensig/status/2041229266432733356

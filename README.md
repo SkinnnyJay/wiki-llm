@@ -89,7 +89,7 @@ Opt-in tiers: `--network`, `--claude`, `--codex`, `--browser`, `--rerank-smoke`.
 | Configuration and environment | [docs/CONFIGURATION.md](docs/CONFIGURATION.md), [docs/ENV.md](docs/ENV.md) |
 | MCP, search backends, knowledge graph | [skills/references/mcp-and-kg.md](skills/references/mcp-and-kg.md) |
 | Benchmarks | [benchmarks/README.md](benchmarks/README.md) |
-| Background and credits | [docs/INSPIRATION.md](docs/INSPIRATION.md) |
+| Credits | [NOTICE](NOTICE) |
 | Contributing | [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md) |
 | Security | [SECURITY.md](SECURITY.md), [threat model](docs/THREAT-MODEL.md) |
 | Changes | [CHANGELOG.md](CHANGELOG.md) |

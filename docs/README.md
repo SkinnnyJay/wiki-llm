@@ -13,7 +13,7 @@ This folder holds the project documentation and the website. GitHub Pages serves
 - [ADAPTERS.md](./ADAPTERS.md): ingest adapters
 - [FILE-FORMATS.md](./FILE-FORMATS.md): page frontmatter and task files
 - [ARCHITECTURE.md](./ARCHITECTURE.md) and [THREAT-MODEL.md](./THREAT-MODEL.md)
-- [INSPIRATION.md](./INSPIRATION.md): background and credits
+- [NOTICE](../NOTICE): credits
 
 ## Website files
 
