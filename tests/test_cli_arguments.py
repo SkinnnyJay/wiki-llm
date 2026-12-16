@@ -508,7 +508,11 @@ class TestParserDestCollisions:
 
 
 @pytest.mark.parametrize("command", ["graph", "graph-knowledge"])
-def test_graph_out_help_names_the_vault_relative_default(command: str, capsys: pytest.CaptureFixture[str]) -> None:
+def test_graph_out_help_names_the_vault_relative_default(
+    command: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # argparse wraps at hyphens, so a narrow terminal would split "llm-wiki-graph".
+    monkeypatch.setenv("COLUMNS", "200")
     with pytest.raises(SystemExit):
         build_parser().parse_args([command, "--help"])
     text = " ".join(capsys.readouterr().out.split())
