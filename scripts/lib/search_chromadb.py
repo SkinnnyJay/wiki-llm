@@ -53,6 +53,16 @@ def _distance_function(value: object) -> str:
     return candidate if candidate in ALLOWED_DISTANCE_FUNCTIONS else DEFAULT_DISTANCE_FUNCTION
 
 
+def _in_scope(path: str, scope: str) -> bool:
+    if scope == "wiki":
+        return path.startswith("wiki/")
+    if scope == "raw":
+        return path.startswith("raw/")
+    if scope == "memory":
+        return "raw/memory/" in path
+    return True
+
+
 def _query_result(
     doc_id: str,
     meta: dict[str, Any],
@@ -62,11 +72,7 @@ def _query_result(
 ) -> SearchResult | None:
     """One Chroma hit as a result, or None when the filters exclude it."""
     path = str(meta.get("path") or doc_id)
-    if filters.scope == "wiki" and not path.startswith("wiki/"):
-        return None
-    if filters.scope == "raw" and not path.startswith("raw/"):
-        return None
-    if filters.scope == "memory" and "raw/memory/" not in path:
+    if not _in_scope(path, filters.scope):
         return None
     tags_s = str(meta.get("tags") or "")
     tag_list = [t.strip() for t in tags_s.split(",") if t.strip()]

@@ -59,19 +59,21 @@ def _invalid_scope(vault: Path, steps: list[Step], *, json_out: bool) -> dict[st
 
 def _step_detail(s: Step) -> str:
     name = s.get("step")
+    ran = not s.get("skipped")
+    detail = ""
     if name == "scope":
-        return f" raw={s.get('raw')} pages={s.get('page_count')}"
-    if name == "lint":
-        return f" issues={s.get('issues')} report={s.get('report')}"
-    if name == "claims":
-        return f" path={s.get('path')}"
-    if name == "stubs":
-        return f" count={s.get('count')}"
-    if name == "kg" and not s.get("skipped"):
-        return f" conflicts={s.get('conflicts')}"
-    if name == "site" and not s.get("skipped"):
-        return f" built={s.get('built')}"
-    return ""
+        detail = f" raw={s.get('raw')} pages={s.get('page_count')}"
+    elif name == "lint":
+        detail = f" issues={s.get('issues')} report={s.get('report')}"
+    elif name == "claims":
+        detail = f" path={s.get('path')}"
+    elif name == "stubs":
+        detail = f" count={s.get('count')}"
+    elif name == "kg" and ran:
+        detail = f" conflicts={s.get('conflicts')}"
+    elif name == "site" and ran:
+        detail = f" built={s.get('built')}"
+    return detail
 
 
 def _emit_result(result: dict[str, Any], *, json_out: bool) -> None:

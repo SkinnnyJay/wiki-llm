@@ -201,6 +201,13 @@ def _kg_update_stage(vault: Path, cfg: dict[str, Any]) -> None:
         print(f"KG: auto-update skipped: {e}", file=sys.stderr)
 
 
+def _vault_relative(path: Path, vault: Path) -> Path:
+    try:
+        return path.relative_to(vault)
+    except ValueError:
+        return path
+
+
 def post_ingest(vault: Path, cfg: dict[str, Any], output_path: Path, **options: Any) -> int:
     """
     Single-pass merged frontmatter pipeline. Returns shell exit code (0, 1, or 2).
@@ -243,10 +250,7 @@ def post_ingest(vault: Path, cfg: dict[str, Any], output_path: Path, **options: 
     tags: list[str] | None = None
     tags_source: str | None = None
     if tag_cfg.get("enabled", True):
-        try:
-            tag_path = output_path.relative_to(vault)
-        except ValueError:
-            tag_path = output_path
+        tag_path = _vault_relative(output_path, vault)
         tags, tags_source = _tagging_stage(cfg, tag_cfg, clean_body, tag_path, opts.manual_tags)
 
     fm_block = _build_llm_wiki_frontmatter(security_result, tags, tags_source, hash_str)
