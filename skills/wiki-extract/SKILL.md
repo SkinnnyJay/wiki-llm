@@ -9,6 +9,8 @@ argument-hint: "<source type or URL>"
 
 **Vault extractors** live as separate **`wiki-extract-*`** skills (frontmatter for discovery) plus matching **`skills/references/wiki-extract-*.md`** files (full procedures, commands, troubleshooting).
 
+The `wiki-extract-*` skills are user-invoked (`disable-model-invocation`); an agent that reaches one by routing reads its reference file and follows it.
+
 **Prefer orchestration skills first:** **wiki-research** and **wiki-research-web** already route URLs and intents to the right extractor. Use this index when you need the routing table without opening the research skills.
 
 ## Routing (intent / pattern → skill)
@@ -28,12 +30,12 @@ argument-hint: "<source type or URL>"
 
 ## Environment variables
 
-API keys and optional tools: **`docs/ENV.md`** and **`.env.example`**.
+API keys and optional tools: [`ENV.md`](../../docs/ENV.md) and [`.env.example`](../../.env.example).
 
 ## Related
 
 - **wiki-research** / **wiki-research-web** — primary routing and fetch orchestration
-- **`skills/wiki-research/references/approaches.md`** — URL-level decision tree
+- [`approaches.md`](../wiki-research/references/approaches.md) — URL-level decision tree
 
 ## Smoke check
 

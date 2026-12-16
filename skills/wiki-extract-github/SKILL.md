@@ -9,8 +9,6 @@ argument-hint: "<GitHub repo URL or owner/repo>"
 
 Full steps, commands, frontmatter templates, and troubleshooting: **[`skills/references/wiki-extract-github.md`](../references/wiki-extract-github.md)**.
 
-**Orchestration:** [`skills/wiki-extract/SKILL.md`](../wiki-extract/SKILL.md) (this index), plus **wiki-research** / **wiki-research-web** for URL routing.
-
 ## Smoke check
 
 See **Smoke check** in [`skills/references/wiki-extract-github.md`](../references/wiki-extract-github.md) for **CLI** and **Prompt** verification steps.

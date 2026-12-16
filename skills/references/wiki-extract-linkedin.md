@@ -9,6 +9,8 @@ Brings LinkedIn company pages, job listings, and posts into `raw/`, from public 
 
 Use only pages that are readable without logging in, or content the user exported or copied from their own session. If a page shows a login wall or blocks the fetch, stop there; do not try cached copies, mirrors, or other ways around it.
 
+**Contents:** Step 1 — Identify the URL type · Step 2 — Fetch the public page · Step 3 — Job listings · Step 4 — The user's own export (highest fidelity) · Step 5 — Supplement with better sources · Step 6 — Write to raw/ with frontmatter · Troubleshooting
+
 ---
 
 ## Step 1 — Identify the URL type
@@ -24,6 +26,8 @@ Use only pages that are readable without logging in, or content the user exporte
 ---
 
 ## Step 2 — Fetch the public page
+
+Firecrawl is disabled in a new vault. If `llm-wiki integrations status` does not show it enabled and ready, ask the user to enable it or use `llm-wiki ingest url` (no JavaScript rendering).
 
 ```bash
 COMPANY_SLUG="<company-name>"
@@ -151,5 +155,5 @@ fetched_date: YYYY-MM-DD
 ## Smoke check
 
 - **CLI:** Run `llm-wiki integrations status` from the project root.
-- **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
+- **Prompt (maintainer test, not a step of this procedure):** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

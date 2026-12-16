@@ -1,6 +1,6 @@
 ---
 name: wiki-extract-linkedin
-description: Extract LinkedIn profiles, jobs, and posts into raw/. Public pages or the user's own export only.
+description: Extract LinkedIn profiles, jobs and posts into raw/ from public pages or the user's own export only. Use for linkedin.com URLs.
 disable-model-invocation: true
 argument-hint: "<LinkedIn URL>"
 ---
@@ -10,8 +10,6 @@ argument-hint: "<LinkedIn URL>"
 **Compliance:** [`access-sources-disclaimer.md`](../references/access-sources-disclaimer.md)
 
 Full steps, commands, frontmatter templates, and troubleshooting: **[`skills/references/wiki-extract-linkedin.md`](../references/wiki-extract-linkedin.md)**.
-
-**Orchestration:** [`skills/wiki-extract/SKILL.md`](../wiki-extract/SKILL.md) (this index), plus **wiki-research** / **wiki-research-web** for URL routing.
 
 ## Smoke check
 

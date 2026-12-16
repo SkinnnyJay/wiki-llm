@@ -17,6 +17,6 @@ Used by **wiki-research-loop** batch tasks. For a **one-off research topic** (no
 The plugin does not schedule anything itself. For recurring passes:
 
 1. **Manual / slash:** `/llm-wiki:research-loop` or `llm-wiki research-loop`.
-2. **External cron / Launchd / CI:** invoke the CLI on a timer, e.g. `llm-wiki research-loop` from a checkout that has `research_loop.enabled` and tasks with `run: true`, or run `claude` with a one-line prompt that triggers **wiki-research-loop** / ingest flows.
+2. **External cron / Launchd / CI:** invoke the CLI on a timer, e.g. `llm-wiki research-loop` from a checkout that has `research_loop.enabled` and tasks with `run: true`, or run `claude -p "/llm-wiki:research-loop"` (the skill is user-invoked only, so name the command).
 
 Keep `max_items_per_run` conservative unless you control backoff.

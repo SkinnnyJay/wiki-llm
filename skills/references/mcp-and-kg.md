@@ -2,6 +2,8 @@
 
 Companion to **wiki-setup**, **wiki-status**, **wiki-query**, **wiki-ingest**, and **wiki-pipeline**. Reference this file instead of duplicating MCP/KG details in each skill.
 
+**Contents:** MCP implementation (stdlib server vs Python SDK) · CLI > MCP when local · MCP security model · Operational matrix (MCP tools) · Config keys · Search backends · Knowledge graph backends · CLI quick reference · KG auto-update after ingest · Status checks (for wiki-status) · Disambiguation: wikilink graph vs entity KG
+
 ---
 
 ## MCP implementation (stdlib server vs Python SDK)

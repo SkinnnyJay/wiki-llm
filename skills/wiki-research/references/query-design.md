@@ -2,6 +2,8 @@
 
 Use this reference when you need to turn a vague user request into a precise, executable query for each research modality.
 
+**Contents:** General Principles · Web (wiki-research-web) · Academic (wiki-research-academic) · Social (wiki-research-social) · Feeds (wiki-research-feeds) · News (wiki-research-news) · Deep Research (wiki-research-deep)
+
 ---
 
 ## General Principles
@@ -24,7 +26,7 @@ Use this reference when you need to turn a vague user request into a precise, ex
 - Filename slug: lowercase, hyphens, no query params. E.g. `hn-43012345.md` or `blog-post-title.md`.
 
 ```yaml
-# frontmatter to add
+# frontmatter keys to add (inside the block ingest already wrote)
 source_url: https://...
 fetched_date: YYYY-MM-DD
 adapter: firecrawl | firecrawl_rest | playwright | stdlib_url
@@ -93,9 +95,10 @@ llm-wiki ingest twitter --search "<keywords>" --limit 20
 
 **HN — thread by URL or item ID:**
 ```bash
-llm-wiki ingest hackernews https://news.ycombinator.com/item?id=<ID>
+# Pass --out: without it every fetch overwrites raw/research/hn-top.md
+llm-wiki ingest hackernews "https://news.ycombinator.com/item?id=<ID>" --out social/hn/<id>.md
 # Or just the ID:
-llm-wiki ingest hackernews <ID>
+llm-wiki ingest hackernews <ID> --out social/hn/<id>.md
 ```
 
 **HN — search (Algolia):**
@@ -125,7 +128,7 @@ posted_date: YYYY-MM-DD
 
 **Input:** OPML file path or list of feed URLs.
 
-**Fetch and parse** with the `url` adapter and Python's XML parser; the script is in `skills/wiki-research-feeds/SKILL.md`, Step 2.
+**Fetch and parse** with the `url` adapter and Python's XML parser; the script is in [`wiki-research-feeds`](../../wiki-research-feeds/SKILL.md), Step 2.
 
 **Filter strategy:**
 - Always apply a recency window: prefer last 24h–7d.
@@ -184,7 +187,7 @@ Deep research has no single query — it composes multiple modality queries.
 Given these sources: [list raw/ paths]
 Synthesize a comprehensive answer to: [research question]
 Include: key findings, contradictions, open questions, citations.
-Aim for 500–1500 words.
+Aim for 500–2000 words.
 ```
 
 See `synthesis.md` for the full merge workflow.

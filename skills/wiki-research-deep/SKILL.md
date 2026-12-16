@@ -1,28 +1,26 @@
 ---
 name: wiki-research-deep
-description: Multi-pass research — runs sub-skills in sequence, writes synthesis draft to outputs/, merges into wiki/ after review gate. For broad/complex topics.
+description: Run several research passes on a broad question, draft a cited synthesis in outputs/, and promote it to wiki/ after a review gate. Use for 'deep research', comprehensive overviews or topics needing 3+ sources. Not for narrow questions.
 user-invocable: false
 context: fork
 agent: research-runner
 effort: high
+background: false
 ---
 
 # Wiki research — deep
 
-Orchestrates a multi-pass research session for broad, complex, or high-stakes topics. Runs multiple sub-skills in sequence, collects evidence into `raw/`, writes an intermediate synthesis draft to `outputs/`, then merges into `wiki/` after a review gate.
+Collect evidence into `raw/` over several passes, draft a synthesis in `outputs/`, and promote it to `wiki/` after a review gate.
 
-Use this sub-skill when:
-- The topic requires 3+ independent sources or perspectives.
-- The user asks for "comprehensive", "deep research", "full overview", or "everything about X".
-- A single fetch would leave major gaps.
+This skill runs in a forked agent with no chat history and no way to ask the user mid-run. Where a step needs the user, record the question and return it to the caller.
 
 ---
 
 ## Step 1 — Scope the research question
 
-Restate the topic as a single precise research question. If `$ARGUMENTS` is vague, clarify with the user or infer from context.
+Restate the topic as a single precise research question. If `$ARGUMENTS` is vague, state the interpretation you chose in the plan.
 
-Example: "What is the current state of LLM reasoning benchmarks?" → precise question: "What benchmarks exist for evaluating LLM reasoning, what are their methodologies, and what are the leading model scores as of 2026?"
+Example: "What is the current state of LLM reasoning benchmarks?" → precise question: "What benchmarks exist for evaluating LLM reasoning, what are their methodologies, and what are the current leading model scores?"
 
 Define success criteria: what would "done" look like? (A wiki page with N sections? A synthesis covering X, Y, Z angles?)
 
@@ -30,7 +28,7 @@ Define success criteria: what would "done" look like? (A wiki page with N sectio
 
 ## Step 2 — Plan the research passes
 
-Decompose the question into 2–4 sub-questions, each mapped to a sub-skill:
+Decompose the question into 2–3 sub-questions, each mapped to a sub-skill (add a fourth only if the user asked for that breadth):
 
 | Sub-question | Sub-skill |
 |-------------|-----------|
@@ -87,7 +85,7 @@ Invoke wiki-research-news with recency query.
 Collect raw/ paths from output.
 ```
 
-After each pass, run `skills/wiki-research/references/source-eval.md` on new files. Drop sources that fail the minimum quality bar before synthesis.
+After each pass, run [`source-eval.md`](../wiki-research/references/source-eval.md) on new files. Drop sources that fail the minimum quality bar before synthesis.
 
 **Stop if you have enough:** If 2 passes provide sufficient coverage (5+ high-quality sources), skip remaining passes and proceed to synthesis. More passes ≠ better synthesis.
 
@@ -95,7 +93,7 @@ After each pass, run `skills/wiki-research/references/source-eval.md` on new fil
 
 ## Step 4 — Write intermediate synthesis draft
 
-Write to `outputs/research-<topic-slug>.md`. Follow `skills/wiki-research/references/synthesis.md` for structure.
+Write to `outputs/research-<topic-slug>.md`. Follow [`synthesis.md`](../wiki-research/references/synthesis.md) for structure.
 
 Template:
 ```markdown
@@ -163,7 +161,7 @@ Before promoting to `wiki/`, verify:
 
 If any check fails, fix the draft before proceeding. If uncertain about a claim, mark it `[UNVERIFIED]` and note the gap.
 
-Ask the user to review if:
+Leave the draft in `outputs/`, skip Step 6, and ask the caller to have the user review it if:
 - The synthesis involves contested claims.
 - The scope expanded significantly beyond the original question.
 - Sources strongly contradict each other without a clear resolution.
@@ -176,7 +174,7 @@ After the review gate passes:
 
 1. Copy or move the draft: `outputs/research-<slug>.md` → `wiki/topics/<slug>.md`
 2. Apply wiki formatting: add `[[wikilinks]]`, update `wiki/index.md`
-3. Split into hub and spoke pages if it exceeds about 2000 words (see `synthesis.md`)
+3. Split into hub and spoke pages if it exceeds about 2000 words (see [`synthesis.md`](../wiki-research/references/synthesis.md))
 4. Append `wiki/log.md`:
    ```
    ## [YYYY-MM-DD] deep-research | <topic>
@@ -190,14 +188,14 @@ After the review gate passes:
 
 ## Step 7 — Return to orchestrator
 
-Notify **wiki-research** that deep research is complete. The orchestrator's post-process step (Step 3) handles `wiki-ingest` and `wiki-maintainer` — do not call them again here.
+Return to **wiki-research** with the `raw/` paths, the draft path, the pages promoted and any open questions. Its post-process step runs `wiki-ingest` and `wiki-maintainer`, so do not call them here.
 
 ---
 
 ## Scope Control
 
 Deep research can expand indefinitely. Enforce these limits:
-- **Max 3 sub-skills per session** without user check-in.
+- **Max 3 passes** unless the request asked for more.
 - **Max 20 raw files total** across all passes.
 - **Max 2000 words** in the synthesis draft; split into hub+spokes if more is needed.
 - **Time budget**: if a pass is taking too long, skip it and note the gap.
@@ -206,21 +204,11 @@ Deep research can expand indefinitely. Enforce these limits:
 
 ## Done looks like
 
-- Research plan file under **`outputs/`** (when used); passes executed within scope limits; synthesis draft in **`outputs/`** with citations; review gate passed or user consulted.
+- Research plan file under **`outputs/`** (when used); passes executed within scope limits; synthesis draft in **`outputs/`** with citations; review gate passed, or draft returned for user review.
 - Promotion to **`wiki/`** (if any) updates **`wiki/index.md`** and **`wiki/log.md`**; orchestrator post-process not duplicated.
-
-## Related skills
-
-- **wiki-research** — orchestrator that invoked this skill
-- **wiki-research-web** — web pass
-- **wiki-research-academic** — academic pass
-- **wiki-research-social** — community pass
-- **wiki-research-news** — recency pass
-- `skills/wiki-research/references/synthesis.md` — synthesis structure guide
-- `skills/wiki-research/references/source-eval.md` — source quality scoring
 
 ## Smoke check
 
 - **CLI:** Run `llm-wiki integrations status` from the project root.
-- **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
+- **Prompt (maintainer test, not a step of this procedure):** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

@@ -8,6 +8,8 @@ Extracts structured product and pricing data from ecommerce and auction platform
 - "What does this sell for?", "find sold listings for X", "add this product to the wiki", "track prices for X".
 - Auction research: lot descriptions, hammer prices, bidding history.
 
+**Contents:** Step 1 — Identify the platform and URL type · Step 2 — Check adapter availability · Step 3 — Amazon · Step 4 — eBay · Step 5 — Etsy · Step 6 — Shopify · Step 7 — Auction houses · Step 8 — Write to raw/ with frontmatter · Troubleshooting
+
 ---
 
 ## Step 1 — Identify the platform and URL type
@@ -28,18 +30,13 @@ Extracts structured product and pricing data from ecommerce and auction platform
 
 ## Step 2 — Check adapter availability
 
+Firecrawl is disabled in a new vault. If `llm-wiki integrations status` does not show it enabled and ready, ask the user to enable it or use `llm-wiki ingest url` (no JavaScript rendering).
+
 ```bash
 llm-wiki integrations status
 ```
 
-Ecommerce pages are heavily JavaScript-rendered. **Firecrawl is strongly preferred**. stdlib fallback will often return empty or stub content.
-
-```
-Adapter priority for ecommerce:
-  1. Firecrawl CLI / REST  → handles JS rendering, best structured output
-  2. stdlib url            → works only for Shopify JSON API and eBay sold search
-  3. Direct API            → Amazon PA API (if configured), eBay Browse API
-```
+Ecommerce pages are heavily JavaScript-rendered, so use Firecrawl. The stdlib `url` adapter is enough for the Shopify JSON endpoints and sometimes eBay sold search; elsewhere it often returns a stub.
 
 ---
 
@@ -56,8 +53,6 @@ RAW_REL="products/${SLUG}"   # relative to raw/ — pass to --out
 llm-wiki ingest firecrawl "https://www.amazon.com/dp/${ASIN}" \
   --out "${RAW_REL}/listing.md"
 ```
-
-If `AMAZON_PA_API_KEY` is configured, you can use the [Amazon Product Advertising API](https://webservices.amazon.com/paapi5/documentation/) instead; no client script is included.
 
 ### Amazon search results (price survey)
 
@@ -199,7 +194,7 @@ Key fields to extract and record in frontmatter:
 
 ## Step 8 — Write to raw/ with frontmatter
 
-Add this frontmatter to the file the step above wrote (for example `raw/products/<platform>-<slug>/listing.md`):
+Add these keys to the frontmatter block `ingest` already wrote at the top of the file (for example `raw/products/<platform>-<slug>/listing.md`):
 
 ```yaml
 ---
@@ -231,11 +226,11 @@ fetched_date: YYYY-MM-DD
 
 | Symptom | Fix |
 |---------|-----|
-| Amazon returns CAPTCHA or robot check | Use Firecrawl; avoid rapid repeated requests |
+| Amazon returns CAPTCHA or robot check | The site is refusing automated access: stop, record it, and ask the user for their own copy |
 | eBay sold search returns current listings | Ensure `LH_Sold=1&LH_Complete=1` are both in the URL |
 | Etsy listing returns "page not found" | Listing may be sold out/inactive; check if it exists in browser |
 | Shopify `/products.json` returns 404 | Store may have disabled the API; use Firecrawl on the storefront |
-| Firecrawl returns < 200 words | Page may be geo-blocked or require login; try stdlib as fallback |
+| Firecrawl returns < 200 words | Geo-block or login wall: record it as unavailable and tell the user |
 | Auction lot shows "Sold: —" (no price) | Some houses hide hammer prices post-sale; check results archive separately |
 | Price extraction misses prices | Prices may be in non-USD format; adjust regex in `parse_ebay_sold.py` |
 
@@ -254,5 +249,5 @@ fetched_date: YYYY-MM-DD
 ## Smoke check
 
 - **CLI:** Run `llm-wiki integrations status` from the project root.
-- **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
+- **Prompt (maintainer test, not a step of this procedure):** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

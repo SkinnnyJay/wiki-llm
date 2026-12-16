@@ -1,20 +1,11 @@
 ---
 name: wiki-research
-description: Ad-hoc research orchestrator — classifies request, picks sub-skill, ingests, and merges into wiki/. Not wiki-research-loop (batch tasks).
-when_to_use: Use for ad-hoc research questions, topics, or URLs that need source selection, acquisition into raw/, and a curated wiki merge; use wiki-research-loop for recurring task files.
+description: Research a question, topic or set of URLs. Picks a fetch strategy, saves sources to raw/ and merges cited findings into wiki/.
+when_to_use: Use when ad-hoc research should end up in the wiki. Not for fetching one URL into raw/ without a merge (wiki-fetch) or batch runs from research-tasks.json (wiki-research-loop).
 argument-hint: "<topic, URL, or question>"
 ---
 
 # Wiki research (orchestrator)
-
-**Naming:** This skill is **wiki-research** (ad-hoc **topic**). Use **wiki-research-loop** only for recurring **batch** runs from `research_loop.tasks_file`.
-
-## When to use
-
-- User gives a **research question, topic, or URL** (not a predeclared JSON task list).
-- You need to discover the right fetch strategy, pull content into `raw/`, then merge into `wiki/`.
-
----
 
 ## Pre-flight check
 
@@ -47,7 +38,7 @@ else:
 
 **On `OK`:** Proceed directly to Step 1.
 
-See `skills/references/preflight.md` for the full pre-flight pattern and integration-specific checks.
+See [`preflight.md`](../references/preflight.md) for the full pre-flight pattern and integration-specific checks.
 
 ---
 
@@ -64,24 +55,24 @@ Read `$ARGUMENTS` (or the user's message) and assign a **primary modality**:
 | "news", "latest", "current events", "what happened" | news | **wiki-research-news** |
 | Broad topic needing multiple passes / "deep research" | deep | **wiki-research-deep** |
 | YouTube URL (`youtube.com`, `youtu.be`) | video | **wiki-extract-youtube** |
-| `.epub`, `.pdf`, `.mobi`, `.azw3`, local file path | ebook | **wiki-extract-ebook** |
-| GitHub, Wikipedia, newsletter, podcast, patent, shop, LinkedIn or Crunchbase URL | source-specific | the matching **wiki-extract-*** (table in **`skills/wiki-extract/SKILL.md`**) |
+| Local `.epub`, `.pdf`, `.mobi`, `.azw3`, `.djvu` file | ebook | **wiki-extract-ebook** |
+| GitHub, Wikipedia, newsletter, podcast, patent, shop, LinkedIn or Crunchbase URL | source-specific | the matching **wiki-extract-*** (table in [`wiki-extract`](../wiki-extract/SKILL.md)) |
 
-When ambiguous, default to **wiki-research-web** for URLs and **wiki-research-deep** for open-ended topics.
-
-Open `skills/wiki-research/references/approaches.md` to see the full dispatch table with example triggers.
+Check the specific rows before the generic URL row. When ambiguous, default to **wiki-research-web** for URLs and **wiki-research-deep** for open-ended topics.
 
 ---
 
 ## Step 2 — Dispatch to sub-skill
 
-Invoke the matched sub-skill and follow its instructions exactly. Pass the original `$ARGUMENTS` and any relevant context (vault paths, config) forward.
+Invoke the matched `wiki-research-*` sub-skill and follow it, passing on `$ARGUMENTS` and the vault context.
 
-Sub-skill reference files:
-- `skills/wiki-research/references/approaches.md` — full dispatch table and decision tree
-- `skills/wiki-research/references/query-design.md` — how to construct queries per modality
-- `skills/wiki-research/references/source-eval.md` — scoring, dedup, prompt-injection checks
-- `skills/wiki-research/references/synthesis.md` — merging multi-source findings into wiki pages
+The `wiki-extract-*` skills are user-invoked only (`disable-model-invocation`). When the route is an extractor, read [`../references/wiki-extract-<source>.md`](../references/) and follow it directly.
+
+Reference files, read when the step needs them:
+- [`approaches.md`](references/approaches.md): decision tree for unclear routing
+- [`query-design.md`](references/query-design.md): building queries per modality
+- [`source-eval.md`](references/source-eval.md): scoring, dedup, prompt-injection handling
+- [`synthesis.md`](references/synthesis.md): merging multi-source findings into wiki pages
 
 ---
 
@@ -121,25 +112,14 @@ Regardless of which sub-skill ran:
 
 ## Related skills
 
-- **wiki-research-web** — URL / web page fetching
-- **wiki-research-academic** — arXiv, DOI, Semantic Scholar
-- **wiki-research-social** — Twitter/X, Hacker News, Reddit
-- **wiki-research-feeds** — RSS / Atom / newsletters
-- **wiki-research-news** — current events via Perplexity or news APIs
-- **wiki-research-deep** — multi-pass, multi-source synthesis
-- **wiki-research-loop** — batch tasks from `research-tasks.json`
-- **wiki-extract-youtube** — YouTube transcripts and captions
-- **wiki-extract-ebook** — extract text from EPUB, PDF, MOBI, AZW3
-- **wiki-ingest** — merge `raw/` into `wiki/`
-- **wiki-maintainer** — index, cross-links, consistency
-- **wiki-raw-prepare** — clean structurally broken markdown in `raw/`
-- **wiki-session-memory** — recall past sessions on the topic (`raw/memory/`)
-- **wiki-fetch** — single-URL fetch without wiki merge (lightweight)
+- **wiki-ingest**, **wiki-maintainer**: merge `raw/` into `wiki/` and keep it consistent
+- **wiki-raw-prepare**: clean structurally broken markdown in `raw/`
+- **wiki-session-memory**: recall past sessions on the topic
 
-Optional: `skills/references/context-persona.md` and `persona.name` in `llm-wiki/config.json` (default **Gennie**).
+Optional: [`context-persona.md`](../references/context-persona.md) and `persona.name` in `llm-wiki/config.json` (default **Gennie**).
 
 ## Smoke check
 
 - **CLI:** Run `llm-wiki integrations status` from the project root.
-- **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
+- **Prompt (maintainer test, not a step of this procedure):** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

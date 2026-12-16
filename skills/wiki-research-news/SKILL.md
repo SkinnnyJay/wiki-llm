@@ -1,29 +1,27 @@
 ---
 name: wiki-research-news
-description: Research current events using Perplexity or news APIs and ingest into raw/news/. Invoked by wiki-research for recency-first queries.
+description: Find recent coverage with Perplexity, Brave or news sites and save it to raw/news/. Use inside wiki-research for 'latest', 'this week' or 'what happened' questions. Not for following specific feeds (wiki-research-feeds).
 user-invocable: false
 ---
 
 # Wiki research — news
 
-Fetches current-events content using Perplexity (primary) or news aggregators via Firecrawl (fallback) into `raw/news/`. Use this sub-skill when the user wants recent or time-sensitive information: "what happened with X", "latest news on Y", "this week in Z".
+Fetch current-events content into `raw/news/`.
 
 ---
 
 ## Step 1 — Check adapter availability
 
-**Priority 0 — Read the config first:**
 ```bash
 llm-wiki integrations status
 ```
 
-Open `llm-wiki/config.json` → `integrations` and build the enabled list. Only consider adapters where **`enabled: true`**; an adapter that uses a key also needs its `api_key_env` set.
+Check `llm-wiki/config.json` → `integrations`. Skip any adapter with `enabled: false`; an adapter that uses a key also needs its `api_key_env` set. `url` is enabled by default.
 
-Then use the first ready and enabled adapter:
+Use the first enabled and ready adapter:
 
 | Priority | Adapter | Config key | Condition |
 |----------|---------|------------|-----------|
-| 0 | **config check** | — | Read `llm-wiki/config.json`; build enabled list |
 | 1 | **Perplexity** | `integrations.perplexity` | `enabled: true` + `PERPLEXITY_API_KEY` set |
 | 2 | **Brave Search** | `integrations.brave` | `enabled: true` + `BRAVE_SEARCH_API_KEY` set — good for news in `news` mode |
 | 3 | **NewsAPI** | — | `NEWS_API_KEY` set (not in default config; add if needed) |
@@ -34,7 +32,7 @@ Then use the first ready and enabled adapter:
 
 ## Step 2 — Construct the query
 
-See `skills/wiki-research/references/query-design.md` — News section.
+See [`query-design.md`](../wiki-research/references/query-design.md), News section.
 
 **For Perplexity:**
 - Include the current year/month for recency grounding.
@@ -87,7 +85,8 @@ If Perplexity and Brave are unavailable and `NEWS_API_KEY` is set:
 
 ```bash
 # Top headlines for a topic
-curl "https://newsapi.org/v2/everything?q=<QUERY>&sortBy=publishedAt&pageSize=10&apiKey=$NEWS_API_KEY" \
+# Key in a header, so it does not appear in URLs or logs
+curl -H "X-Api-Key: $NEWS_API_KEY" "https://newsapi.org/v2/everything?q=<QUERY>&sortBy=publishedAt&pageSize=10" \
   | python3 -c "
 import json, sys
 data = json.load(sys.stdin)
@@ -121,6 +120,8 @@ llm-wiki ingest firecrawl "https://techcrunch.com/?s=<QUERY>" \
 
 ## Step 7 — Write frontmatter
 
+`ingest` already wrote a frontmatter block at the top of the file. Add these keys inside that block; a second `---` block is read as body text.
+
 ```yaml
 ---
 source_type: news
@@ -143,7 +144,7 @@ News sources typically score high on recency but variable on authority. Check:
 - Is the source a recognized outlet (tier 2) or unknown (tier 4–5)?
 - Is the content actual reporting or clickbait/speculation?
 
-Run through `skills/wiki-research/references/source-eval.md`.
+Run through [`source-eval.md`](../wiki-research/references/source-eval.md).
 
 Then return to **wiki-research** Step 3 (post-process).
 
@@ -162,22 +163,15 @@ Then return to **wiki-research** Step 3 (post-process).
 | Perplexity rate limit (429) | Wait 60s and retry |
 | Perplexity returns outdated info | Add current year to query; Perplexity may have knowledge cutoff |
 | `BRAVE_SEARCH_API_KEY` missing | `export BRAVE_SEARCH_API_KEY=...` or `llm-wiki integrations wizard` |
-| Brave returns no news results | Switch `--mode news` to `--mode web` or try Perplexity |
+| Brave file holds only the header, no results | Use `--mode web` or Perplexity |
 | NewsAPI returns paywalled articles | Fetch abstract only; note `[PAYWALLED]` in frontmatter |
 | Google News returns empty via Firecrawl | Try adding `&gl=US&ceid=US:en` to URL |
 | All adapters unavailable | Run `llm-wiki integrations wizard` to configure Perplexity or Brave |
 
 ---
 
-## Related skills
-
-- **wiki-research** — orchestrator that invoked this skill
-- **wiki-research-web** — for fetching full articles discovered in news results
-- **wiki-research-academic** — for citing papers referenced in news coverage
-- **wiki-research-social** — for HN/Twitter discussion of news items
-
 ## Smoke check
 
 - **CLI:** Run `llm-wiki integrations status` from the project root.
-- **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
+- **Prompt (maintainer test, not a step of this procedure):** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

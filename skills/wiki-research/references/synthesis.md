@@ -2,6 +2,8 @@
 
 Use this reference during the post-process phase of any research session, especially for **wiki-research-deep** or when 3+ raw files need to be combined into a coherent wiki page.
 
+**Contents:** When to Synthesize vs When to Stub · Synthesis Workflow · Deep Research Intermediate Draft · Updating Existing Pages · Quality Check Before Finishing
+
 ---
 
 ## When to Synthesize vs When to Stub
@@ -70,7 +72,7 @@ tags: [<relevant-tags>]
 - [[another-related-page]]
 ````
 
-**`llm-wiki compile --schema`** requires **`sources`** (or `llm_wiki_sources`). `validate --schema` and `lint --schema` require it only when `compile.require_sources` is `true` (default `false`). Prefer `confidence` and `last_verified` on every compiled page. Fields: `docs/FILE-FORMATS.md`.
+**`llm-wiki compile --schema`** requires **`sources`** (or `llm_wiki_sources`). `validate --schema` and `lint --schema` require it only when `compile.require_sources` is `true` (default `false`). Prefer `confidence` and `last_verified` on every compiled page. Fields: [`FILE-FORMATS.md`](../../../docs/FILE-FORMATS.md).
 
 ### 3. Resolve contradictions
 

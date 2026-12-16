@@ -1,12 +1,12 @@
 ---
 name: wiki-research-feeds
-description: Monitor RSS/Atom feeds or OPML lists and ingest recent items into raw/feeds/. Invoked by wiki-research for feed/newsletter research.
+description: Read RSS/Atom feeds or OPML lists and fetch recent items into raw/feeds/. Use inside wiki-research for feed URLs or following a set of sources. Not for one newsletter issue (wiki-extract-newsletter) or news search (wiki-research-news).
 user-invocable: false
 ---
 
 # Wiki research — feeds
 
-Fetches items from RSS/Atom feeds or OPML lists into `raw/feeds/`. Use this sub-skill when the input is a feed URL, OPML file, or the user wants to monitor a set of sources for recent content.
+Fetch items from RSS/Atom feeds or OPML lists into `raw/feeds/`.
 
 ---
 
@@ -69,9 +69,7 @@ cutoff = datetime.now(timezone.utc) - timedelta(days=7)
 
 Before fetching each item's full content:
 ```bash
-llm-wiki raw rebuild-index
-# Then check:
-grep -r "source_url: <ITEM_URL>" raw/feeds/
+grep -rF "<ITEM_URL>" <vault>/raw/feeds/ --include="*.md"
 ```
 
 Skip items already present in `raw/` (same URL).
@@ -113,6 +111,8 @@ Process feeds sequentially; do not parallelize (respect rate limits).
 
 ## Step 7 — Add frontmatter to each file
 
+`ingest` already wrote a frontmatter block at the top of the file. Add these keys inside that block; a second `---` block is read as body text.
+
 ```yaml
 ---
 source_type: feed
@@ -130,7 +130,7 @@ adapter: firecrawl | stdlib_url
 
 ## Step 8 — Evaluate and return to orchestrator
 
-Run each file through `skills/wiki-research/references/source-eval.md`. Feed items often need recency evaluation — skip low-relevance items rather than ingesting everything.
+Run each file through [`source-eval.md`](../wiki-research/references/source-eval.md). Feed items often need recency evaluation — skip low-relevance items rather than ingesting everything.
 
 Write a **digest summary** if requested:
 - Summarize all ingested items in `outputs/feeds-digest-<YYYY-MM-DD>.md`
@@ -157,15 +157,8 @@ Then return to **wiki-research** Step 3 (post-process).
 
 ---
 
-## Related skills
-
-- **wiki-research** — orchestrator that invoked this skill
-- **wiki-research-web** — for fetching full article content from feed item links
-- **wiki-research-news** — for general news queries (not feed-based monitoring)
-- **wiki-research-loop** — for recurring batch monitoring with research-tasks.json
-
 ## Smoke check
 
 - **CLI:** Run `llm-wiki integrations status` from the project root.
-- **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
+- **Prompt (maintainer test, not a step of this procedure):** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

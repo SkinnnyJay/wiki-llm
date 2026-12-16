@@ -2,6 +2,8 @@
 
 Include this check at the top of any skill that requires a configured vault. It takes < 5 seconds and prevents confusing failures mid-session.
 
+**Contents:** The Pattern (copy into any skill) · Lightweight Version (for quick skills) · State Flags Reference · Integration-specific Checks · How to Add Pre-flight to a Skill · Eval checkpoints (for long-running skills)
+
 ---
 
 ## The Pattern (copy into any skill)
@@ -107,9 +109,9 @@ Each skill knows which integrations it needs. Use this table to build the `requi
 
 | Skill | Required integrations |
 |-------|-----------------------|
-| wiki-research-web | `firecrawl` (or `brave`) |
+| wiki-research-web | none (stdlib `url` works; `firecrawl` or `playwright` for JavaScript pages) |
 | wiki-research-news | `perplexity` (or `brave`) |
-| wiki-research-social | `twitter` (for threads/search; zero-config for public tweets) |
+| wiki-research-social | `twitter` for any tweet (disabled in a new vault); none for HN and Reddit |
 | wiki-research-academic | none (arXiv is public) |
 | wiki-research-feeds | none (stdlib) |
 | wiki-extract-youtube | none (`yt-dlp` is a CLI tool, not an API key integration) |

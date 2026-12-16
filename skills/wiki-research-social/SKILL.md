@@ -1,12 +1,12 @@
 ---
 name: wiki-research-social
-description: Fetch Twitter/X threads, Hacker News discussions, or Reddit posts into raw/social/. Invoked by wiki-research for social/community content.
+description: Fetch Twitter/X tweets and threads, Hacker News discussions or Reddit posts into raw/social/. Use inside wiki-research for those URLs or community reaction to a topic. Not for research-tasks.json batches (wiki-research-loop).
 user-invocable: false
 ---
 
 # Wiki research — social
 
-Fetches social and community content (Twitter/X, Hacker News, Reddit) into `raw/social/`. Use this sub-skill when the input is a social URL or the user wants community discussion around a topic.
+Fetch social and community content into `raw/social/`.
 
 ---
 
@@ -22,6 +22,8 @@ Fetches social and community content (Twitter/X, Hacker News, Reddit) into `raw/
 ---
 
 ## Step 2 — Twitter/X
+
+A new vault ships `integrations.twitter.enabled: false`, so every command here, including a single public tweet, fails until the user enables it. The bird CLI package is marked deprecated on npm; if it is missing, use the single-tweet path.
 
 **Single tweet (zero-config, public):**
 ```bash
@@ -50,7 +52,8 @@ llm-wiki ingest twitter --user @<handle> --limit 50 \
   --out social/twitter/<YYYY-MM-DD>/<handle>-timeline.md
 ```
 
-**Required frontmatter:**
+**Required frontmatter.** `ingest` already wrote a frontmatter block at the top of the file. Add these keys inside that block; a second `---` block is read as body text.
+
 ```yaml
 source_type: social
 platform: twitter
@@ -83,7 +86,8 @@ curl "https://hn.algolia.com/api/v1/search?query=<QUERY>&tags=story&hitsPerPage=
 # Then fetch each thread ID individually
 ```
 
-**Required frontmatter:**
+**Required frontmatter.** `ingest` already wrote a frontmatter block at the top of the file. Add these keys inside that block; a second `---` block is read as body text.
+
 ```yaml
 source_type: social
 platform: hackernews
@@ -93,7 +97,7 @@ posted_date: YYYY-MM-DD
 score: <points>           # if available
 ```
 
-See `skills/wiki-research-loop/references/hn-example.md` for HN API ethics and rate limits.
+See [`hn-example.md`](../wiki-research-loop/references/hn-example.md) for HN API ethics and rate limits.
 
 ---
 
@@ -120,7 +124,8 @@ curl "https://old.reddit.com/r/<subreddit>/top.json?t=week&limit=10" \
   "import json,sys; [print(p['data']['url']) for p in json.load(sys.stdin)['data']['children']]"
 ```
 
-**Required frontmatter:**
+**Required frontmatter.** `ingest` already wrote a frontmatter block at the top of the file. Add these keys inside that block; a second `---` block is read as body text.
+
 ```yaml
 source_type: social
 platform: reddit
@@ -146,7 +151,7 @@ If found and the existing file is recent, skip and log `[SKIP] duplicate: raw/so
 
 ## Step 6 — Evaluate and return to orchestrator
 
-Run each file through `skills/wiki-research/references/source-eval.md`. Social content often scores lower on authority (tier 3) — this is expected; adjust expectations accordingly.
+Run each file through [`source-eval.md`](../wiki-research/references/source-eval.md). Social content often scores lower on authority (tier 3) — this is expected; adjust expectations accordingly.
 
 Then return to **wiki-research** Step 3 (post-process).
 
@@ -161,24 +166,18 @@ Then return to **wiki-research** Step 3 (post-process).
 
 | Symptom | Fix |
 |---------|-----|
-| fxTwitter returns empty | Tweet may be deleted; try Wayback Machine |
+| fxTwitter returns empty | Tweet is deleted or private; report it as unavailable |
 | bird CLI not found | `npm install -g @steipete/bird` or use `llm-wiki integrations wizard` |
-| `TWITTER_AUTH_TOKEN` missing | Sign in to X, copy auth token from browser devtools (Application → Cookies) |
+| `TWITTER_AUTH_TOKEN` missing | It is the user's X session cookie: ask them to export it in their shell; do not ask them to paste it into chat |
 | HN item 404 | Check item ID; item may have been flagged/deleted |
+| Reddit 403 or login page | Stop and record the post as unavailable |
 | Reddit 429 | Add `User-Agent` header; wait 10s between requests |
 | Reddit post is [removed] | Note as `[REMOVED]` in frontmatter; do not ingest placeholder text |
 
 ---
 
-## Related skills
-
-- **wiki-research** — orchestrator that invoked this skill
-- **wiki-research-web** — for general URLs discovered in social posts
-- **wiki-research-academic** — for papers linked in social threads
-- **wiki-research-loop** — batch HN/social monitoring via research-tasks.json
-
 ## Smoke check
 
 - **CLI:** Run `llm-wiki integrations status` from the project root.
-- **Prompt:** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
+- **Prompt (maintainer test, not a step of this procedure):** Invoke this skill by name in Claude Code; complete Step 1 only and confirm expected CLI or file output.
 

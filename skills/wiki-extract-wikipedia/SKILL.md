@@ -9,8 +9,6 @@ argument-hint: "<Wikipedia URL or article title>"
 
 Full steps, commands, frontmatter templates, and troubleshooting: **[`skills/references/wiki-extract-wikipedia.md`](../references/wiki-extract-wikipedia.md)**.
 
-**Orchestration:** [`skills/wiki-extract/SKILL.md`](../wiki-extract/SKILL.md) (this index), plus **wiki-research** / **wiki-research-web** for URL routing.
-
 ## Smoke check
 
 See **Smoke check** in [`skills/references/wiki-extract-wikipedia.md`](../references/wiki-extract-wikipedia.md) for **CLI** and **Prompt** verification steps.
