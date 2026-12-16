@@ -10,6 +10,7 @@ from typing import Any
 
 from lib.config_loader import resolve_storage_path
 from lib.search import (
+    SearchFilters,
     SearchResult,
     _parse_frontmatter,
     _tags_for_file,
@@ -50,6 +51,45 @@ def _positive_batch_size(value: object) -> int:
 def _distance_function(value: object) -> str:
     candidate = str(value).strip().lower()
     return candidate if candidate in ALLOWED_DISTANCE_FUNCTIONS else DEFAULT_DISTANCE_FUNCTION
+
+
+def _query_result(
+    doc_id: str,
+    meta: dict[str, Any],
+    document: str | None,
+    dist: float | None,
+    filters: SearchFilters,
+) -> SearchResult | None:
+    """One Chroma hit as a result, or None when the filters exclude it."""
+    path = str(meta.get("path") or doc_id)
+    if filters.scope == "wiki" and not path.startswith("wiki/"):
+        return None
+    if filters.scope == "raw" and not path.startswith("raw/"):
+        return None
+    if filters.scope == "memory" and "raw/memory/" not in path:
+        return None
+    tags_s = str(meta.get("tags") or "")
+    tag_list = [t.strip() for t in tags_s.split(",") if t.strip()]
+    if filters.tag and filters.tag not in tag_list:
+        return None
+    wmeta = str(meta.get("wing") or "")
+    rmeta = str(meta.get("room") or "")
+    if filters.wing and wmeta != filters.wing:
+        return None
+    if filters.room and rmeta != filters.room:
+        return None
+    title = str(meta.get("title") or Path(path).stem)
+    body_snip = (document or "").replace("\n", " ")[:MAX_SNIPPET_CHARS]
+    score = round(1.0 - float(dist), 4) if dist is not None else 0.5
+    return SearchResult(
+        path=path,
+        title=title,
+        snippet=body_snip + ("…" if len(body_snip) >= MAX_SNIPPET_CHARS else ""),
+        score=score,
+        tags=tag_list,
+        wing=wmeta,
+        room=rmeta,
+    )
 
 
 class ChromaDBSearchBackend:
@@ -130,19 +170,12 @@ class ChromaDBSearchBackend:
         except Exception:
             self.reindex()
 
-    def search(
-        self,
-        query: str,
-        *,
-        limit: int = 5,
-        tag: str | None = None,
-        scope: str = "all",
-        wing: str | None = None,
-        room: str | None = None,
-    ) -> list[SearchResult]:
+    def search(self, query: str, **options: Any) -> list[SearchResult]:
+        """``options`` are the ``SearchFilters`` fields."""
+        filters = SearchFilters(**options)
         t0 = time.monotonic()
         self._maybe_reindex_if_empty()
-        n_results = min(max(limit * 4, limit), 50)
+        n_results = min(max(filters.limit * 4, filters.limit), 50)
         res = self._collection.query(query_texts=[query], n_results=n_results)
         ids = res.get("ids") or [[]]
         docs = res.get("documents") or [[]]
@@ -155,47 +188,20 @@ class ChromaDBSearchBackend:
         row_metas = metas[0] if metas else []
         for i, doc_id in enumerate(row_ids):
             meta = row_metas[i] if i < len(row_metas) else {}
-            path = str(meta.get("path") or doc_id)
-            if scope == "wiki" and not path.startswith("wiki/"):
-                continue
-            if scope == "raw" and not path.startswith("raw/"):
-                continue
-            if scope == "memory" and "raw/memory/" not in path:
-                continue
-            tags_s = str(meta.get("tags") or "")
-            tag_list = [t.strip() for t in tags_s.split(",") if t.strip()]
-            if tag and tag not in tag_list:
-                continue
-            wmeta = str(meta.get("wing") or "")
-            rmeta = str(meta.get("room") or "")
-            if wing and wmeta != wing:
-                continue
-            if room and rmeta != room:
-                continue
-            title = str(meta.get("title") or Path(path).stem)
-            body_snip = (row_docs[i] if i < len(row_docs) else "") or ""
-            body_snip = body_snip.replace("\n", " ")[:MAX_SNIPPET_CHARS]
+            document = row_docs[i] if i < len(row_docs) else ""
             dist = row_dists[i] if i < len(row_dists) else None
-            score = round(1.0 - float(dist), 4) if dist is not None else 0.5
-            out.append(
-                SearchResult(
-                    path=path,
-                    title=title,
-                    snippet=body_snip + ("…" if len(body_snip) >= MAX_SNIPPET_CHARS else ""),
-                    score=score,
-                    tags=tag_list,
-                    wing=wmeta,
-                    room=rmeta,
-                )
-            )
-            if len(out) >= limit:
+            result = _query_result(doc_id, meta, document, dist, filters)
+            if result is None:
+                continue
+            out.append(result)
+            if len(out) >= filters.limit:
                 break
         if self._metrics:
             elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
             self._metrics.record(
                 "search.query_ms",
                 elapsed_ms,
-                meta={"query": query[:100], "results": len(out), "scope": scope},
+                meta={"query": query[:100], "results": len(out), "scope": filters.scope},
             )
         return out
 
