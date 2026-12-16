@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from lib.text_formats import DECODE_REPLACE, UTF8
+
 QUOTE_PAIR_CHARS = 2
 
 
@@ -42,7 +44,7 @@ def load_plugin_dotenv(
         if not path.is_file():
             continue
         try:
-            text = path.read_text(encoding="utf-8", errors="replace")
+            text = path.read_text(encoding=UTF8, errors=DECODE_REPLACE)
         except OSError:
             continue
         for line in text.splitlines():

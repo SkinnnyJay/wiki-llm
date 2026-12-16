@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from lib.config_keys import ENABLED, HOOKS
+
 _SOUND_CMD_ALLOWLIST = frozenset(
     {"afplay", "say", "aplay", "paplay", "ffplay", "speaker-test", "play"}
 )
@@ -19,10 +21,10 @@ def maybe_play_sound(cfg: dict[str, Any], event: str) -> None:
     If hooks.sound.enabled and hooks.sound.on_<event>, run hooks.sound.command.
     event: \"ingest\" | \"research_loop\"
     """
-    hooks = cfg.get("hooks") or {}
+    hooks = cfg.get(HOOKS) or {}
     sound = hooks.get("sound") or {}
     allow_any = bool(sound.get("allow_arbitrary_command"))
-    if not sound.get("enabled"):
+    if not sound.get(ENABLED):
         return
     on_key = f"on_{event}"
     if not sound.get(on_key, True):

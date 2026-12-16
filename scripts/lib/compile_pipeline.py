@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib.choices import CLAIMS, FAIL_LABEL, LINT, SITE, STUBS
 from lib.compile_steps import (
     Step,
     claims_step,
@@ -18,6 +19,8 @@ from lib.compile_steps import (
     stubs_step,
     validate_step,
 )
+from lib.config_keys import COMPILE, REQUIRE_SOURCES, SCHEMA_REQUIRED
+from lib.fields import CONFLICTS, COUNT, ERROR, ISSUES, PATH, SCOPE, SKIPPED, STEP
 
 
 @dataclass(frozen=True)
@@ -33,9 +36,9 @@ class CompileOptions:
 
 
 def _strict_config(cfg: dict[str, Any]) -> dict[str, Any]:
-    compile_cfg = dict(cfg.get("compile") or {})
-    compile_cfg["schema_required"] = True
-    compile_cfg["require_sources"] = True
+    compile_cfg = dict(cfg.get(COMPILE) or {})
+    compile_cfg[SCHEMA_REQUIRED] = True
+    compile_cfg[REQUIRE_SOURCES] = True
     return {**cfg, "compile": compile_cfg}
 
 
@@ -53,25 +56,25 @@ def _invalid_scope(vault: Path, steps: list[Step], *, json_out: bool) -> dict[st
         emit_json(result)
     else:
         print("compile: FAIL")
-        print(f"  [fail] scope {steps[-1]['error']}", file=sys.stderr)
+        print(f"  [fail] scope {steps[-1][ERROR]}", file=sys.stderr)
     return result
 
 
 def _step_detail(s: Step) -> str:
-    name = s.get("step")
-    ran = not s.get("skipped")
+    name = s.get(STEP)
+    ran = not s.get(SKIPPED)
     detail = ""
-    if name == "scope":
+    if name == SCOPE:
         detail = f" raw={s.get('raw')} pages={s.get('page_count')}"
-    elif name == "lint":
-        detail = f" issues={s.get('issues')} report={s.get('report')}"
-    elif name == "claims":
-        detail = f" path={s.get('path')}"
-    elif name == "stubs":
-        detail = f" count={s.get('count')}"
+    elif name == LINT:
+        detail = f" issues={s.get(ISSUES)} report={s.get('report')}"
+    elif name == CLAIMS:
+        detail = f" path={s.get(PATH)}"
+    elif name == STUBS:
+        detail = f" count={s.get(COUNT)}"
     elif name == "kg" and ran:
-        detail = f" conflicts={s.get('conflicts')}"
-    elif name == "site" and ran:
+        detail = f" conflicts={s.get(CONFLICTS)}"
+    elif name == SITE and ran:
         detail = f" built={s.get('built')}"
     return detail
 
@@ -83,10 +86,10 @@ def _emit_result(result: dict[str, Any], *, json_out: bool) -> None:
         emit_json(result)
         return
     exit_code = result["exit_code"]
-    status = "OK" if exit_code == 0 else "FAIL"
+    status = "OK" if exit_code == 0 else FAIL_LABEL
     print(f"compile: {status}")
     for s in result["steps"]:
-        print(f"  [{'ok' if s.get('ok') else 'fail'}] {s.get('step')}{_step_detail(s)}")
+        print(f"  [{'ok' if s.get('ok') else 'fail'}] {s.get(STEP)}{_step_detail(s)}")
     if exit_code != 0:
         print(result["hint"], file=sys.stderr)
 
@@ -98,7 +101,7 @@ def _gate_steps(
     only_pages: list[str] | None,
 ) -> tuple[list[Step], bool]:
     """Run the gates after scoping; return their records and whether any gate failed."""
-    compile_cfg = dict(cfg.get("compile") or {})
+    compile_cfg = dict(cfg.get(COMPILE) or {})
     lint = lint_step(vault, cfg, strict_schema=options.strict_schema, only_pages=only_pages)
     steps = [lint]
     claims = claims_step(vault)

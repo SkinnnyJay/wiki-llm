@@ -7,7 +7,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from lib.config_keys import METRICS_DB_KEY, PERSONA
 from lib.config_loader import resolve_storage_path
+from lib.fields import COUNT, FIRST_TS, KEY_COUNT, LAST_TS, NAME, NUMERIC, RECORD_COUNT, ROWS
+from lib.layout import TEMPLATES_DIR
 from lib.metrics_charts import (
     DAYS_PER_WEEK,
     ISO_DATE_CHARS,
@@ -16,6 +19,7 @@ from lib.metrics_charts import (
 )
 from lib.metrics_stats import aggregate_for_summary
 from lib.paths import plugin_root
+from lib.text_formats import DEFAULT_PERSONA_NAME, UTC_OFFSET_SUFFIX, UTF8
 
 __all__ = [
     "DAYS_PER_WEEK",
@@ -30,7 +34,7 @@ __all__ = [
 
 def _default_since_iso(days: int = 30) -> str:
     dt = datetime.now(timezone.utc) - timedelta(days=days)
-    return dt.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return dt.replace(microsecond=0).isoformat().replace(UTC_OFFSET_SUFFIX, "Z")
 
 
 def iter_benchmark_lme_snapshots(
@@ -59,7 +63,7 @@ def load_metrics_records(
     """Read metrics JSONL from storage path (works even when metrics.enabled is false)."""
     from lib.metrics import read_metric_records
 
-    path = resolve_storage_path(vault, cfg, "metrics_db")
+    path = resolve_storage_path(vault, cfg, METRICS_DB_KEY)
     if not path.is_file():
         return []
     return read_metric_records(path, key=key, since=since, limit=limit)
@@ -79,24 +83,24 @@ def build_metrics_summary(
     eff_since = since if since is not None else _default_since_iso(30)
     records = load_metrics_records(vault, cfg, since=eff_since, key=key)
     agg = aggregate_for_summary(records)
-    path = resolve_storage_path(vault, cfg, "metrics_db")
+    path = resolve_storage_path(vault, cfg, METRICS_DB_KEY)
     size_bytes = path.stat().st_size if path.is_file() else 0
 
     payload: dict[str, Any] = {
         "since": eff_since,
         "key_filter": key,
-        "record_count": agg["record_count"],
-        "key_count": agg["key_count"],
-        "first_ts": agg["first_ts"],
-        "last_ts": agg["last_ts"],
+        "record_count": agg[RECORD_COUNT],
+        "key_count": agg[KEY_COUNT],
+        "first_ts": agg[FIRST_TS],
+        "last_ts": agg[LAST_TS],
         "file_kb": round(size_bytes / 1024.0, 2),
-        "rows": agg["rows"],
+        "rows": agg[ROWS],
     }
     if as_json:
         return payload
 
-    if agg["first_ts"] and agg["last_ts"]:
-        title_range = f"{agg['first_ts'][:10]} to {agg['last_ts'][:10]}"
+    if agg[FIRST_TS] and agg[LAST_TS]:
+        title_range = f"{agg[FIRST_TS][:10]} to {agg[LAST_TS][:10]}"
     else:
         title_range = "no records"
     lines = [
@@ -105,17 +109,17 @@ def build_metrics_summary(
         "| Key | Count | Avg | P50 | P90 | P99 |",
         "|-----|------:|----:|----:|----:|----:|",
     ]
-    for row in agg["rows"]:
-        if row.get("numeric"):
+    for row in agg[ROWS]:
+        if row.get(NUMERIC):
             lines.append(
-                f"| {row['key']} | {row['count']} | {row['avg']} | {row['p50']} | "
+                f"| {row['key']} | {row[COUNT]} | {row['avg']} | {row['p50']} | "
                 f"{row['p90']} | {row['p99']} |"
             )
         else:
-            lines.append(f"| {row['key']} | {row['count']} | — | — | — | — |")
+            lines.append(f"| {row['key']} | {row[COUNT]} | — | — | — | — |")
     lines.append("")
     lines.append(
-        f"Records: {agg['record_count']} | File: {payload['file_kb']} KB | Keys: {agg['key_count']}"
+        f"Records: {agg[RECORD_COUNT]} | File: {payload['file_kb']} KB | Keys: {agg[KEY_COUNT]}"
     )
     return "\n".join(lines)
 
@@ -133,7 +137,7 @@ def _report_payload(
         "meta": meta,
         "timeline": {"labels": labels, "series": series},
         "distribution": {"labels": dist_labels, "counts": dist_counts},
-        "latency_bars": _latency_percentile_chart_data(agg["rows"]),
+        "latency_bars": _latency_percentile_chart_data(agg[ROWS]),
     }
 
 
@@ -152,30 +156,30 @@ def build_metrics_report(
     eff_since = since if since is not None else _default_since_iso(30)
     records = load_metrics_records(vault, cfg, since=eff_since, key=key)
     agg = aggregate_for_summary(records)
-    path = resolve_storage_path(vault, cfg, "metrics_db")
+    path = resolve_storage_path(vault, cfg, METRICS_DB_KEY)
     size_bytes = path.stat().st_size if path.is_file() else 0
 
     report_meta: dict[str, Any] = {
-        "persona_name": str((cfg.get("persona") or {}).get("name") or "Gennie"),
+        "persona_name": str((cfg.get(PERSONA) or {}).get(NAME) or DEFAULT_PERSONA_NAME),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "vault_path": str(vault.resolve()),
         "metrics_path": str(path),
         "since": eff_since,
         "key_filter": key,
-        "record_count": agg["record_count"],
-        "key_count": agg["key_count"],
-        "first_ts": agg["first_ts"],
-        "last_ts": agg["last_ts"],
+        "record_count": agg[RECORD_COUNT],
+        "key_count": agg[KEY_COUNT],
+        "first_ts": agg[FIRST_TS],
+        "last_ts": agg[LAST_TS],
         "size_bytes": size_bytes,
     }
     payload = _report_payload(report_meta, records, agg)
 
-    tpl_root = plugin_root() / "templates" / "metrics-report"
+    tpl_root = plugin_root() / TEMPLATES_DIR / "metrics-report"
     tpl_html = tpl_root / "index.html"
     if not tpl_html.is_file():
         raise FileNotFoundError(f"Missing metrics report template: {tpl_html}")
 
-    raw = tpl_html.read_text(encoding="utf-8")
+    raw = tpl_html.read_text(encoding=UTF8)
     json_blob = json.dumps(payload, ensure_ascii=False)
     if "__METRICS_DATA_JSON__" not in raw:
         raise ValueError("Template missing __METRICS_DATA_JSON__ placeholder")
@@ -183,5 +187,5 @@ def build_metrics_report(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "index.html"
-    out_path.write_text(html_out, encoding="utf-8")
+    out_path.write_text(html_out, encoding=UTF8)
     return out_path

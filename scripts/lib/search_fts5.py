@@ -11,7 +11,19 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from lib.choices import FTS5, MEMORY, SQLITE
+from lib.config_keys import (
+    BUSY_TIMEOUT,
+    CACHE_SIZE,
+    JOURNAL_MODE,
+    MMAP_SIZE,
+    PERFORMANCE,
+    SEARCH_DB_KEY,
+    SYNCHRONOUS,
+)
 from lib.config_loader import resolve_storage_path
+from lib.fields import PATH, ROOM, TAGS, TITLE, VALUE, WING
+from lib.layout import WIKI
 from lib.search_settings import (
     _INT32_MAX,
     _INT32_MIN,
@@ -50,27 +62,27 @@ _MATCH_SQL = (
 
 def _scoped_query(fts_query: str, filters: SearchFilters) -> str:
     """Narrow a MATCH expression by tag, palace position and vault area."""
-    for column, value in (("tags", filters.tag), ("wing", filters.wing), ("room", filters.room)):
+    for column, value in ((TAGS, filters.tag), (WING, filters.wing), (ROOM, filters.room)):
         if value:
             fts_query = f'{column}:"{_fts_quote_token(value)}" AND ({fts_query})'
-    if filters.scope == "wiki":
+    if filters.scope == WIKI:
         fts_query = f'path:"wiki/" AND ({fts_query})'
     elif filters.scope == "raw":
         fts_query = f'path:"raw/" AND ({fts_query})'
-    elif filters.scope == "memory":
+    elif filters.scope == MEMORY:
         fts_query = f'path:"raw/memory/" AND ({fts_query})'
     return fts_query
 
 
 def _result_from_row(row: sqlite3.Row) -> SearchResult:
     return SearchResult(
-        path=row["path"],
-        title=row["title"],
+        path=row[PATH],
+        title=row[TITLE],
         snippet=row["snip"] or "",
         score=round(-row["score"], 4),
-        tags=[t.strip() for t in (row["tags"] or "").split(",") if t.strip()],
-        wing=str(row["wing"] or ""),
-        room=str(row["room"] or ""),
+        tags=[t.strip() for t in (row[TAGS] or "").split(",") if t.strip()],
+        wing=str(row[WING] or ""),
+        room=str(row[ROOM] or ""),
     )
 
 
@@ -78,7 +90,7 @@ class FTS5SearchBackend:
     def __init__(self, vault: Path, cfg: dict[str, Any] | None = None):
         self._vault = vault
         self._cfg = cfg or {}
-        self._db_path = resolve_storage_path(vault, self._cfg, "search_db")
+        self._db_path = resolve_storage_path(vault, self._cfg, SEARCH_DB_KEY)
         self._load_pragmas()
         self._metrics: Any = None
         # One SQLite connection per OS thread; safe with ThreadingHTTPServer.
@@ -86,29 +98,29 @@ class FTS5SearchBackend:
         self._ensure_table()
 
     def _load_pragmas(self) -> None:
-        performance = _mapping_or_empty(self._cfg.get("performance"))
-        perf = _mapping_or_empty(performance.get("sqlite"))
+        performance = _mapping_or_empty(self._cfg.get(PERFORMANCE))
+        perf = _mapping_or_empty(performance.get(SQLITE))
         self._journal_mode = _sanitize_journal_mode(
-            perf.get("journal_mode", _SQLITE_PERF_DEFAULTS["journal_mode"])
+            perf.get(JOURNAL_MODE, _SQLITE_PERF_DEFAULTS[JOURNAL_MODE])
         )
         self._synchronous = _sanitize_synchronous(
-            perf.get("synchronous", _SQLITE_PERF_DEFAULTS["synchronous"])
+            perf.get(SYNCHRONOUS, _SQLITE_PERF_DEFAULTS[SYNCHRONOUS])
         )
         self._cache_size = _sanitize_int_pragma(
-            perf.get("cache_size", _SQLITE_PERF_DEFAULTS["cache_size"]),
-            int(_SQLITE_PERF_DEFAULTS["cache_size"]),
+            perf.get(CACHE_SIZE, _SQLITE_PERF_DEFAULTS[CACHE_SIZE]),
+            int(_SQLITE_PERF_DEFAULTS[CACHE_SIZE]),
             min_v=_INT32_MIN,
             max_v=_INT32_MAX,
         )
         self._mmap_size = _sanitize_int_pragma(
-            perf.get("mmap_size", _SQLITE_PERF_DEFAULTS["mmap_size"]),
-            int(_SQLITE_PERF_DEFAULTS["mmap_size"]),
+            perf.get(MMAP_SIZE, _SQLITE_PERF_DEFAULTS[MMAP_SIZE]),
+            int(_SQLITE_PERF_DEFAULTS[MMAP_SIZE]),
             min_v=0,
             max_v=2**40,
         )
         self._busy_timeout = _sanitize_int_pragma(
-            perf.get("busy_timeout", _SQLITE_PERF_DEFAULTS["busy_timeout"]),
-            int(_SQLITE_PERF_DEFAULTS["busy_timeout"]),
+            perf.get(BUSY_TIMEOUT, _SQLITE_PERF_DEFAULTS[BUSY_TIMEOUT]),
+            int(_SQLITE_PERF_DEFAULTS[BUSY_TIMEOUT]),
             min_v=0,
             max_v=_INT32_MAX,
         )
@@ -244,7 +256,7 @@ class FTS5SearchBackend:
             ).fetchone()
             if not row:
                 return []
-            terms = (row["title"] or "") + " " + (row["tags"] or "")
+            terms = (row[TITLE] or "") + " " + (row[TAGS] or "")
         terms = re.sub(r"[^\w\s]", " ", terms)
         words = [w for w in terms.split() if len(w) > SHORT_WORD_CHARS][:10]
         if not words:
@@ -253,13 +265,13 @@ class FTS5SearchBackend:
         return [r for r in self.search(fts_query, limit=limit + 1) if r.path != page_path][:limit]
 
     def index_status(self) -> dict[str, Any]:
-        info: dict[str, Any] = {"backend": "fts5", "db_path": str(self._db_path)}
+        info: dict[str, Any] = {"backend": FTS5, "db_path": str(self._db_path)}
         try:
             with self._conn() as conn:
                 row = conn.execute("SELECT count(*) FROM pages").fetchone()
                 info["indexed_pages"] = row[0]
                 for r in conn.execute("SELECT key, value FROM meta"):
-                    info[r["key"]] = r["value"]
+                    info[r["key"]] = r[VALUE]
         except Exception:
             info["indexed_pages"] = 0
         return info

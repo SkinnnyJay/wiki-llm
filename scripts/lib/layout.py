@@ -1,0 +1,32 @@
+"""File, directory and suffix names inside a vault or the plugin checkout."""
+
+from __future__ import annotations
+
+from typing import Final
+
+WIKI: Final = "wiki"
+WIKI_PREFIX: Final = "wiki/"
+RAW_PREFIX: Final = "raw/"
+MEMORY_REL_DIR: Final = "raw/memory"
+MEMORY_REL_PREFIX: Final = "raw/memory/"
+OUTPUTS_DIR: Final = "outputs"
+CONFIG_FILE: Final = "config.json"
+INDEX_FILE: Final = "index.md"
+LOG_FILE: Final = "log.md"
+CLAUDE_MD: Final = "CLAUDE.md"
+SHARED_AGENTS_DOC: Final = "AGENTS.shared.md"
+DOCS_DIR: Final = "docs"
+CLAIMS_FILE: Final = "claims.json"
+TAGS_INDEX_FILE: Final = ".tags.json"
+KG_JSON_FILE: Final = ".kg.json"
+KG_SQLITE_FILE: Final = ".kg.sqlite3"
+TEMPLATES_DIR: Final = "templates"
+GIT_DIR: Final = ".git"
+TMP_DIR: Final = ".tmp"
+JSON_SUFFIX: Final = ".json"
+MARKDOWN_GLOB: Final = "*.md"
+SCRIPTS_DIR: Final = "scripts"
+TESTS: Final = "tests"
+PROJECT_DIR: Final = "proj"
+PLUGIN_NAME: Final = "llm-wiki"
+PLUGIN_COMMAND_PREFIX: Final = "llm-wiki "

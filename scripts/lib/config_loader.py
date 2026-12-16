@@ -8,7 +8,16 @@ from pathlib import Path
 from typing import Any
 
 from lib.config_defaults import DEFAULTS
+from lib.config_keys import (
+    CHROMADB_DIR_KEY,
+    KG_DB_KEY,
+    KG_SQLITE_DB_KEY,
+    METRICS_DB_KEY,
+    SEARCH_DB_KEY,
+)
 from lib.config_types import StorageKey, storage_paths
+from lib.layout import CONFIG_FILE
+from lib.text_formats import UTF8
 
 
 def deep_merge(base: dict, extra: dict) -> dict:
@@ -51,10 +60,10 @@ def merge_missing_defaults(config: dict[str, Any]) -> list[str]:
 
 
 def load_config(vault: Path) -> dict[str, Any]:
-    path = vault / "config.json"
+    path = vault / CONFIG_FILE
     if not path.is_file():
         return deepcopy(DEFAULTS)
-    with path.open(encoding="utf-8") as f:
+    with path.open(encoding=UTF8) as f:
         data: object = json.load(f)  # pyright: ignore[reportAny] -- validated below
     if not isinstance(data, dict):
         return deepcopy(DEFAULTS)
@@ -83,7 +92,7 @@ def resolve_storage_path(vault: Path, cfg: dict[str, Any], key: StorageKey) -> P
 def storage_warnings(vault: Path, cfg: dict[str, Any]) -> list[str]:
     """Return warnings for storage paths that cannot be resolved under the vault."""
     out: list[str] = []
-    for key in ("search_db", "kg_db", "kg_sqlite_db", "chromadb_dir", "metrics_db"):
+    for key in (SEARCH_DB_KEY, KG_DB_KEY, KG_SQLITE_DB_KEY, CHROMADB_DIR_KEY, METRICS_DB_KEY):
         try:
             resolve_storage_path(vault, cfg, key)  # type: ignore[arg-type]
         except ValueError as e:
@@ -93,7 +102,7 @@ def storage_warnings(vault: Path, cfg: dict[str, Any]) -> list[str]:
 
 def save_config(vault: Path, cfg: dict[str, Any]) -> None:
     vault.mkdir(parents=True, exist_ok=True)
-    path = vault / "config.json"
-    with path.open("w", encoding="utf-8") as f:
+    path = vault / CONFIG_FILE
+    with path.open("w", encoding=UTF8) as f:
         json.dump(cfg, f, indent=2)
         f.write("\n")

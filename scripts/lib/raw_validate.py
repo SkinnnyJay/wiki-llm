@@ -5,7 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, TypedDict
 
+from lib.choices import MEMORY
+from lib.layout import MEMORY_REL_DIR, RAW_PREFIX
 from lib.raw_markdown import autofix_raw_markdown, raw_file_path, validate_raw_markdown
+from lib.text_formats import DECODE_REPLACE, UTF8
 
 
 class RawValidationResult(TypedDict):
@@ -24,14 +27,14 @@ class RawValidationResult(TypedDict):
 
 def normalize_raw_relpath(path_arg: str) -> str:
     s = path_arg.replace("\\", "/").strip().lstrip("/")
-    s = s.removeprefix("raw/")
+    s = s.removeprefix(RAW_PREFIX)
     return s
 
 
 def raw_memory_rel_prefix(cfg: dict[str, Any]) -> str:
-    mem_dir = (cfg.get("memory") or {}).get("dir", "raw/memory")
+    mem_dir = (cfg.get(MEMORY) or {}).get("dir", MEMORY_REL_DIR)
     mem_rel = str(Path(mem_dir).as_posix().replace("\\", "/")).strip("/")
-    mem_rel = mem_rel.removeprefix("raw/")
+    mem_rel = mem_rel.removeprefix(RAW_PREFIX)
     return mem_rel
 
 
@@ -42,7 +45,7 @@ def _rejected(rel: str, error: str, path: Path | None) -> RawValidationResult:
         "valid": False,
         "error": error,
         "rel": rel,
-        "path": f"raw/{rel}",
+        "path": f"{RAW_PREFIX}{rel}",
         "path_obj": path,
         "issues": [],
         "autofix_applied": [],
@@ -79,19 +82,19 @@ def validate_raw_file_result(
             "error": None,
             "skipped": "session memory",
             "rel": rel,
-            "path": f"raw/{rel}",
+            "path": f"{RAW_PREFIX}{rel}",
             "path_obj": path,
             "issues": [],
             "autofix_applied": [],
         }
 
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = path.read_text(encoding=UTF8, errors=DECODE_REPLACE)
     applied: list[str] = []
     if autofix:
         fixed, applied = autofix_raw_markdown(text)
         if applied:
-            path.write_text(fixed, encoding="utf-8")
-        text = path.read_text(encoding="utf-8", errors="replace")
+            path.write_text(fixed, encoding=UTF8)
+        text = path.read_text(encoding=UTF8, errors=DECODE_REPLACE)
     issues = validate_raw_markdown(text)
     ok = len(issues) == 0
     return {
@@ -99,7 +102,7 @@ def validate_raw_file_result(
         "valid": ok,
         "error": None,
         "rel": rel,
-        "path": f"raw/{rel}",
+        "path": f"{RAW_PREFIX}{rel}",
         "path_obj": path,
         "issues": issues,
         "autofix_applied": applied,

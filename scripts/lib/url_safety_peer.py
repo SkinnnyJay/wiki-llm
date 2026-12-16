@@ -7,6 +7,8 @@ import logging
 import os
 from typing import Protocol, runtime_checkable
 
+from lib.text_formats import TRUE_TEXT
+
 IPV4 = 4
 
 _log = logging.getLogger("llm_wiki.url_safety")
@@ -99,7 +101,7 @@ def _assert_peer_allowed(resp: _FetchResponse, *, context: str, url: str) -> Non
     if peer is None:
         allow_missing = os.environ.get(SAFE_FETCH_ALLOW_MISSING_PEER_ENV, "").strip().lower() in (
             "1",
-            "true",
+            TRUE_TEXT,
             "yes",
         )
         if allow_missing:

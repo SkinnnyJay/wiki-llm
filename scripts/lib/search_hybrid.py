@@ -6,6 +6,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from lib.choices import HYBRID
 from lib.rank_fusion import reciprocal_rank_fusion
 from lib.search_fts5 import FTS5SearchBackend
 from lib.search_settings import (
@@ -90,7 +91,7 @@ class HybridSearchBackend:
 
     def index_status(self) -> dict[str, Any]:
         return {
-            "backend": "hybrid",
+            "backend": HYBRID,
             "fts": self._fts.index_status(),
             "chromadb": self._chroma.index_status(),
         }
@@ -98,4 +99,4 @@ class HybridSearchBackend:
     def reindex(self) -> dict[str, Any]:
         fts_r = self._fts.reindex()
         chroma_r = self._chroma.reindex()
-        return {"backend": "hybrid", "fts": fts_r, "chromadb": chroma_r}
+        return {"backend": HYBRID, "fts": fts_r, "chromadb": chroma_r}

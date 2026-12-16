@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib.choices import CHROMADB, FTS5, GREP, HYBRID
+from lib.config_keys import SEARCH_BACKEND
 from lib.rank_fusion import reciprocal_rank_fusion
 from lib.search_fts5 import FTS5SearchBackend
 from lib.search_grep import GrepSearchBackend
@@ -58,9 +60,9 @@ __all__ = [
 ]
 
 
-FALLBACK_BACKEND: dict[str, str] = {"chromadb": "grep", "hybrid": "fts5"}
+FALLBACK_BACKEND: dict[str, str] = {"chromadb": GREP, "hybrid": FTS5}
 
-VALID_BACKENDS: frozenset[str] = frozenset({"fts5", "grep", "chromadb", "hybrid"})
+VALID_BACKENDS: frozenset[str] = frozenset({FTS5, GREP, CHROMADB, HYBRID})
 
 
 @dataclass(frozen=True)
@@ -79,7 +81,7 @@ class BackendSelection:
 
 
 def _fallback_backend(vault: Path, cfg: dict[str, Any], fallback: str) -> SearchBackend:
-    return GrepSearchBackend(vault) if fallback == "grep" else FTS5SearchBackend(vault, cfg)
+    return GrepSearchBackend(vault) if fallback == GREP else FTS5SearchBackend(vault, cfg)
 
 
 def _select_chroma_backend(
@@ -107,9 +109,9 @@ def _select_chroma_backend(
         )
         backend = _fallback_backend(vault, cfg, fallback)
         return backend, BackendSelection(requested, fallback, "chromadb-init-failed")
-    if requested == "chromadb":
-        return chroma, BackendSelection(requested, "chromadb")
-    return HybridSearchBackend(vault, cfg, chroma), BackendSelection(requested, "hybrid")
+    if requested == CHROMADB:
+        return chroma, BackendSelection(requested, CHROMADB)
+    return HybridSearchBackend(vault, cfg, chroma), BackendSelection(requested, HYBRID)
 
 
 def select_search_backend(
@@ -118,18 +120,18 @@ def select_search_backend(
     """Build the configured backend and report what actually happened."""
     log = logging.getLogger("llm_wiki.search")
     mcp = _mapping_or_empty(cfg.get("mcp"))
-    requested = str(mcp.get("search_backend", "fts5"))
+    requested = str(mcp.get(SEARCH_BACKEND, FTS5))
 
-    if requested in ("chromadb", "hybrid"):
+    if requested in (CHROMADB, HYBRID):
         return _select_chroma_backend(vault, cfg, requested, log)
 
-    if requested == "fts5":
-        return FTS5SearchBackend(vault, cfg), BackendSelection(requested, "fts5")
-    if requested == "grep":
-        return GrepSearchBackend(vault), BackendSelection(requested, "grep")
+    if requested == FTS5:
+        return FTS5SearchBackend(vault, cfg), BackendSelection(requested, FTS5)
+    if requested == GREP:
+        return GrepSearchBackend(vault), BackendSelection(requested, GREP)
 
     log.warning("unknown mcp.search_backend %r; using grep.", requested)
-    return GrepSearchBackend(vault), BackendSelection(requested, "grep", "unknown-backend")
+    return GrepSearchBackend(vault), BackendSelection(requested, GREP, "unknown-backend")
 
 
 def get_search_backend(vault: Path, cfg: dict[str, Any]) -> SearchBackend:

@@ -7,14 +7,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from lib.config_keys import KG_DB_KEY
 from lib.config_loader import resolve_storage_path
+from lib.fields import ENTITIES, TRIPLES
+from lib.layout import KG_JSON_FILE
 
-_KG_FILENAME = ".kg.json"
+_KG_FILENAME = KG_JSON_FILE
 
 
 def _kg_path(vault: Path, cfg: dict[str, Any] | None = None) -> Path:
     if cfg:
-        return resolve_storage_path(vault, cfg, "kg_db")
+        return resolve_storage_path(vault, cfg, KG_DB_KEY)
     return vault / _KG_FILENAME
 
 
@@ -27,11 +30,11 @@ def _load_kg(path: Path) -> dict[str, Any]:
         data = load_json_object(path, default_if_missing={"entities": {}, "triples": []})
     except CorruptIndexError:
         raise
-    if "entities" not in data:
-        data["entities"] = {}
-    if "triples" not in data:
-        data["triples"] = []
-    if not isinstance(data["entities"], dict) or not isinstance(data["triples"], list):
+    if ENTITIES not in data:
+        data[ENTITIES] = {}
+    if TRIPLES not in data:
+        data[TRIPLES] = []
+    if not isinstance(data[ENTITIES], dict) or not isinstance(data[TRIPLES], list):
         from lib.json_index import CorruptIndexError as CIE
         from lib.json_index import quarantine_corrupt
 

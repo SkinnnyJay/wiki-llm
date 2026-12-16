@@ -9,6 +9,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from lib.choices import GREP, MEMORY
+from lib.fields import PATH, TEXT, TYPE
+from lib.layout import MEMORY_REL_PREFIX, RAW_PREFIX, WIKI, WIKI_PREFIX
 from lib.search_text import (
     _parse_frontmatter,
     _tags_for_file,
@@ -17,6 +20,7 @@ from lib.search_text import (
     _wing_room_for_file,
 )
 from lib.search_types import SearchFilters, SearchResult
+from lib.text_formats import DECODE_REPLACE, UTF8
 
 
 def _rg_match_data(line: str) -> dict[str, Any] | None:
@@ -24,18 +28,18 @@ def _rg_match_data(line: str) -> dict[str, Any] | None:
         obj = json.loads(line)
     except json.JSONDecodeError:
         return None
-    if obj.get("type") != "match":
+    if obj.get(TYPE) != "match":
         return None
     return obj["data"]
 
 
 def _outside_scope(rel: str, scope: str) -> bool:
-    if scope == "wiki":
-        return not rel.startswith("wiki/")
+    if scope == WIKI:
+        return not rel.startswith(WIKI_PREFIX)
     if scope == "raw":
-        return not rel.startswith("raw/")
-    if scope == "memory":
-        return not rel.startswith("raw/memory/")
+        return not rel.startswith(RAW_PREFIX)
+    if scope == MEMORY:
+        return not rel.startswith(MEMORY_REL_PREFIX)
     return False
 
 
@@ -106,7 +110,7 @@ class GrepSearchBackend:
             data = _rg_match_data(line)
             if data is None:
                 continue
-            abs_path = data["path"]["text"]
+            abs_path = data[PATH][TEXT]
             try:
                 rel = str(Path(abs_path).relative_to(self._vault))
             except ValueError:
@@ -114,9 +118,9 @@ class GrepSearchBackend:
             if rel in seen:
                 continue
             seen.add(rel)
-            snippet = data["lines"]["text"].strip()[:200]
+            snippet = data["lines"][TEXT].strip()[:200]
             try:
-                text = Path(abs_path).read_text(encoding="utf-8", errors="replace")
+                text = Path(abs_path).read_text(encoding=UTF8, errors=DECODE_REPLACE)
             except OSError:
                 text = ""
             fm, body = _parse_frontmatter(text)
@@ -151,16 +155,16 @@ class GrepSearchBackend:
         return results
 
     def _scope_dirs(self, scope: str) -> list[Path]:
-        if scope == "wiki":
-            d = self._vault / "wiki"
+        if scope == WIKI:
+            d = self._vault / WIKI
             return [d] if d.is_dir() else []
         if scope == "raw":
             d = self._vault / "raw"
             return [d] if d.is_dir() else []
-        if scope == "memory":
-            d = self._vault / "raw" / "memory"
+        if scope == MEMORY:
+            d = self._vault / "raw" / MEMORY
             return [d] if d.is_dir() else []
-        return [d for d in [self._vault / "wiki", self._vault / "raw"] if d.is_dir()]
+        return [d for d in [self._vault / WIKI, self._vault / "raw"] if d.is_dir()]
 
     def find_related(self, page_path: str, *, limit: int = 5) -> list[SearchResult]:
         from lib.path_safety import resolve_under
@@ -168,7 +172,7 @@ class GrepSearchBackend:
         full = resolve_under(self._vault, page_path)
         if full is None or not full.is_file():
             return []
-        text = full.read_text(encoding="utf-8", errors="replace")
+        text = full.read_text(encoding=UTF8, errors=DECODE_REPLACE)
         fm, body = _parse_frontmatter(text)
         title = _title_from(fm, body, page_path)
         words = re.findall(r"\b[a-zA-Z]{4,}\b", title)[:5]
@@ -178,7 +182,7 @@ class GrepSearchBackend:
         return [r for r in self.search(query, limit=limit + 1) if r.path != page_path][:limit]
 
     def index_status(self) -> dict[str, Any]:
-        return {"backend": "grep", "note": "grep backend has no persistent index"}
+        return {"backend": GREP, "note": "grep backend has no persistent index"}
 
     def reindex(self) -> dict[str, Any]:
-        return {"backend": "grep", "note": "grep backend has no index to rebuild"}
+        return {"backend": GREP, "note": "grep backend has no index to rebuild"}

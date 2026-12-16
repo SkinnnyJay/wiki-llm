@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from lib.config_keys import KNOWLEDGE_GRAPH
 from lib.fact_checker import MULTI_VALUED_PREDICATES
 
 MAX_EXAMPLES_SHOWN = 12
@@ -30,7 +31,7 @@ def allowed_predicates(cfg: dict[str, Any] | None) -> frozenset[str] | None:
     Non-empty list → only those predicates (+ builtins unless
     knowledge_graph.ontology_strict is true).
     """
-    kg = (cfg or {}).get("knowledge_graph") or {}
+    kg = (cfg or {}).get(KNOWLEDGE_GRAPH) or {}
     raw = kg.get("allowed_predicates")
     if raw is None:
         return None

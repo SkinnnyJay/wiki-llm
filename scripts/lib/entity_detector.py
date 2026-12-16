@@ -6,6 +6,8 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from lib.config_keys import KNOWLEDGE_GRAPH
+
 _STOP = frozenset(
     [
         "The",
@@ -118,7 +120,7 @@ def extract_entities(
     Deduped, ordered by first appearance.
     """
     cfg = cfg or {}
-    kg = (cfg.get("knowledge_graph") or {}) if isinstance(cfg, dict) else {}
+    kg = (cfg.get(KNOWLEDGE_GRAPH) or {}) if isinstance(cfg, dict) else {}
     if kg.get("entity_detection") is False:
         return []
     max_e = int(kg.get("entity_detection_max", max_entities))

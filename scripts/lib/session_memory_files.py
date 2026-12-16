@@ -8,6 +8,12 @@ import re
 from pathlib import Path
 from typing import Any
 
+from lib.choices import MEMORY
+from lib.config_keys import ENABLED
+from lib.fields import CREATED, ROUNDS, SESSION_ID, TAGS, UPDATED
+from lib.layout import MARKDOWN_GLOB, MEMORY_REL_DIR
+from lib.text_formats import DECODE_REPLACE, UNKNOWN, UTC_SECONDS_FORMAT, UTF8
+
 _ROUNDS_MARKER = "<!-- llm-wiki-memory:rounds -->"
 _FM_END = re.compile(r"^---\s*$", re.MULTILINE)
 _SECTION_COMPACT = "## Compact summary"
@@ -15,14 +21,14 @@ _SECTION_AGENT = "## Agent notes"
 
 
 def _utc_now() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.datetime.now(datetime.timezone.utc).strftime(UTC_SECONDS_FORMAT)
 
 
 def memory_dir(vault: Path, cfg: dict[str, Any]) -> Path:
     from lib.path_safety import resolve_under
 
-    mem = cfg.get("memory") or {}
-    rel = (mem.get("dir") or "raw/memory").strip().strip("/") or "raw/memory"
+    mem = cfg.get(MEMORY) or {}
+    rel = (mem.get("dir") or MEMORY_REL_DIR).strip().strip("/") or MEMORY_REL_DIR
     resolved = resolve_under(vault, rel)
     if resolved is None:
         raise ValueError(
@@ -32,20 +38,20 @@ def memory_dir(vault: Path, cfg: dict[str, Any]) -> Path:
 
 
 def memory_enabled(cfg: dict[str, Any]) -> bool:
-    return bool((cfg.get("memory") or {}).get("enabled"))
+    return bool((cfg.get(MEMORY) or {}).get(ENABLED))
 
 
 def sanitize_session_id(session_id: str) -> str:
     s = session_id.strip()
     if not s:
-        return "unknown"
+        return UNKNOWN
     out = []
     for c in s:
         if c.isalnum() or c in "._-":
             out.append(c)
         else:
             out.append("_")
-    return "".join(out) or "unknown"
+    return "".join(out) or UNKNOWN
 
 
 def resolve_current_session(vault: Path) -> str:
@@ -54,7 +60,7 @@ def resolve_current_session(vault: Path) -> str:
         raise FileNotFoundError(
             "No .current-session in vault — run from Claude Code hooks or pass --session-id"
         )
-    sid = p.read_text(encoding="utf-8", errors="replace").strip()
+    sid = p.read_text(encoding=UTF8, errors=DECODE_REPLACE).strip()
     if not sid:
         raise ValueError(".current-session is empty")
     return sid
@@ -90,7 +96,7 @@ def _parse_simple_frontmatter(text: str) -> tuple[dict[str, str], str]:
 
 def _dump_frontmatter(fm: dict[str, str]) -> str:
     lines = ["---"]
-    order = ("session_id", "created", "updated", "tags", "rounds", "meta_json")
+    order = (SESSION_ID, CREATED, UPDATED, TAGS, ROUNDS, "meta_json")
     seen: set[str] = set()
     for k in order:
         if k in fm:
@@ -113,7 +119,7 @@ def _merge_tags(existing: str, new_tags: list[str] | None) -> str:
 def _session_paths(mem_root: Path) -> list[Path]:
     if not mem_root.is_dir():
         return []
-    return sorted(mem_root.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return sorted(mem_root.glob(MARKDOWN_GLOB), key=lambda p: p.stat().st_mtime, reverse=True)
 
 
 def _match_session_filter(
@@ -127,7 +133,7 @@ def _match_session_filter(
 
 
 def _fm_tags(fm: dict[str, str]) -> list[str]:
-    raw = fm.get("tags", "") or fm.get("llm_wiki_tags", "")
+    raw = fm.get(TAGS, "") or fm.get("llm_wiki_tags", "")
     return [t.strip() for t in raw.replace(",", " ").split() if t.strip()]
 
 
@@ -145,7 +151,7 @@ def _resolve_sessions(
         if not _match_session_filter(stem, session_id):
             continue
         if tag:
-            text = p.read_text(encoding="utf-8", errors="replace")
+            text = p.read_text(encoding=UTF8, errors=DECODE_REPLACE)
             fm, _ = _parse_simple_frontmatter(text)
             tags = _fm_tags(fm)
             if tag not in tags:

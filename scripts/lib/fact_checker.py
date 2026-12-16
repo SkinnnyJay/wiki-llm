@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from lib.fields import VALID_UNTIL
+
 MULTI_VALUED_PREDICATES = frozenset(
     {
         "mentions",
@@ -41,7 +43,7 @@ def conflicting_objects_for_predicate(
     for t in rows:
         if t.get("p") != predicate:
             continue
-        if t.get("valid_until"):
+        if t.get(VALID_UNTIL):
             continue
         o = str(t.get("o", ""))
         if o and o != proposed_object:
@@ -57,7 +59,7 @@ def find_predicate_conflicts(triples: list[dict[str, Any]]) -> list[dict[str, An
     """
     active: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for t in triples:
-        if t.get("valid_until"):
+        if t.get(VALID_UNTIL):
             continue
         s, p = str(t.get("s", "")), str(t.get("p", ""))
         if not s or not p or p in MULTI_VALUED_PREDICATES:

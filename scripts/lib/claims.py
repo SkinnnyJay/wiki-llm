@@ -8,6 +8,10 @@ import re
 from pathlib import Path
 from typing import Any
 
+from lib.choices import CLAIM, CLAIMS, STUBS, UNCITED
+from lib.fields import CONFIDENCE, PAGE, SOURCES, TEXT
+from lib.layout import CLAIMS_FILE, MARKDOWN_GLOB, OUTPUTS_DIR, RAW_PREFIX, WIKI
+from lib.text_formats import DECODE_REPLACE, UTF8
 from lib.wiki_schema import SCHEMA_EXEMPT_NAMES, parse_wiki_frontmatter
 
 _SOURCE_INLINE = re.compile(
@@ -38,8 +42,8 @@ def normalize_raw_rel(raw_rel: str) -> str:
     while s.startswith("./"):
         s = s[2:]
     s = s.removeprefix("llm-wiki/")
-    if not s.startswith("raw/"):
-        s = f"raw/{s}"
+    if not s.startswith(RAW_PREFIX):
+        s = f"{RAW_PREFIX}{s}"
     parts = [p for p in s.split("/") if p not in ("", ".")]
     if any(p == ".." for p in parts):
         raise ValueError(f"raw path must not contain '..': {raw_rel!r}")
@@ -49,7 +53,7 @@ def normalize_raw_rel(raw_rel: str) -> str:
 
 
 def page_sources_list(fm: dict[str, Any]) -> list[str]:
-    page_sources = fm.get("sources") or fm.get("llm_wiki_sources") or []
+    page_sources = fm.get(SOURCES) or fm.get("llm_wiki_sources") or []
     if isinstance(page_sources, str):
         page_sources = [page_sources]
     return [str(s).replace("\\", "/") for s in page_sources]
@@ -58,15 +62,15 @@ def page_sources_list(fm: dict[str, Any]) -> list[str]:
 def pages_citing_raw(vault: Path, raw_rel: str) -> list[str]:
     """Return wiki-relative paths (``topic.md``) that cite ``raw_rel`` in sources or body."""
     needle = normalize_raw_rel(raw_rel)
-    wiki = vault / "wiki"
+    wiki = vault / WIKI
     if not wiki.is_dir():
         return []
     out: list[str] = []
-    for path in sorted(wiki.rglob("*.md")):
+    for path in sorted(wiki.rglob(MARKDOWN_GLOB)):
         if ".og" in path.parts:
             continue
         rel = path.relative_to(wiki).as_posix()
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = path.read_text(encoding=UTF8, errors=DECODE_REPLACE)
         fm, body = parse_wiki_frontmatter(text)
         sources = page_sources_list(fm)
         cited = False
@@ -91,7 +95,7 @@ def extract_claims_from_text(page_rel: str, text: str) -> list[dict[str, Any]]:
     """
     fm, body = parse_wiki_frontmatter(text)
     page_sources = page_sources_list(fm)
-    conf = fm.get("confidence")
+    conf = fm.get(CONFIDENCE)
     try:
         conf_f = float(conf) if conf is not None else None
     except (TypeError, ValueError):
@@ -130,7 +134,7 @@ def extract_claims_from_text(page_rel: str, text: str) -> list[dict[str, Any]]:
 def extract_vault_claims(
     vault: Path, *, only_pages: list[str] | None = None
 ) -> list[dict[str, Any]]:
-    wiki = vault / "wiki"
+    wiki = vault / WIKI
     if not wiki.is_dir():
         return []
     # None = full vault; an empty list is a surgical scope with zero pages.
@@ -138,13 +142,13 @@ def extract_vault_claims(
         None if only_pages is None else {p.replace("\\", "/") for p in only_pages}
     )
     out: list[dict[str, Any]] = []
-    for path in sorted(wiki.rglob("*.md")):
+    for path in sorted(wiki.rglob(MARKDOWN_GLOB)):
         if ".og" in path.parts or path.name in SCHEMA_EXEMPT_NAMES:
             continue
         rel = path.relative_to(wiki).as_posix()
         if allow is not None and rel not in allow and path.name not in allow:
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = path.read_text(encoding=UTF8, errors=DECODE_REPLACE)
         out.extend(extract_claims_from_text(rel, text))
     return out
 
@@ -164,25 +168,25 @@ def write_claims_index(
     if claims is None:
         claims = extract_vault_claims(vault, only_pages=only_pages)
 
-    out_dir = vault / "outputs"
+    out_dir = vault / OUTPUTS_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / "claims.json"
+    path = out_dir / CLAIMS_FILE
 
     if only_pages is not None:
         allow = {p.replace("\\", "/") for p in only_pages}
         existing: list[dict[str, Any]] = []
         if path.is_file():
             try:
-                prev = json.loads(path.read_text(encoding="utf-8"))
-                existing = list(prev.get("claims") or [])
+                prev = json.loads(path.read_text(encoding=UTF8))
+                existing = list(prev.get(CLAIMS) or [])
             except (OSError, json.JSONDecodeError, TypeError):
                 existing = []
-        kept = [c for c in existing if str(c.get("page", "")).replace("\\", "/") not in allow]
+        kept = [c for c in existing if str(c.get(PAGE, "")).replace("\\", "/") not in allow]
         claims = kept + list(claims)
 
     payload = {
         "count": len(claims),
-        "uncited": sum(1 for c in claims if c.get("uncited")),
+        "uncited": sum(1 for c in claims if c.get(UNCITED)),
         "claims": claims,
     }
     from lib.json_index import atomic_write_json
@@ -194,12 +198,12 @@ def write_claims_index(
 def uncited_claim_issues(claims: list[dict[str, Any]]) -> list[dict[str, str]]:
     issues: list[dict[str, str]] = []
     for c in claims:
-        if c.get("uncited"):
+        if c.get(UNCITED):
             issues.append(
                 {
                     "code": "uncited_claim",
-                    "path": str(c.get("page")),
-                    "message": f"claim lacks sources: {str(c.get('text'))[:80]}",
+                    "path": str(c.get(PAGE)),
+                    "message": f"claim lacks sources: {str(c.get(TEXT))[:80]}",
                 }
             )
     return issues
@@ -219,22 +223,22 @@ def write_claim_stubs(
     """
     if claims is None:
         claims = extract_vault_claims(vault, only_pages=only_pages)
-    out_dir = vault / "outputs" / "stubs"
+    out_dir = vault / OUTPUTS_DIR / STUBS
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
     for c in claims:
-        sources = [str(s) for s in (c.get("sources") or [])]
-        slug_src = sources[0] if sources else str(c.get("id") or "claim")
-        slug = Path(slug_src).stem.replace(" ", "-")[:48] or "claim"
-        cid = str(c.get("id") or _claim_id(str(c.get("page")), str(c.get("text"))))
+        sources = [str(s) for s in (c.get(SOURCES) or [])]
+        slug_src = sources[0] if sources else str(c.get("id") or CLAIM)
+        slug = Path(slug_src).stem.replace(" ", "-")[:48] or CLAIM
+        cid = str(c.get("id") or _claim_id(str(c.get(PAGE)), str(c.get(TEXT))))
         fname = f"{slug}-{cid[:8]}.md"
         path = out_dir / fname
-        page = str(c.get("page") or "")
-        text = str(c.get("text") or "").strip()
+        page = str(c.get(PAGE) or "")
+        text = str(c.get(TEXT) or "").strip()
         src_lines = "\n".join(f"  - {s}" for s in sources) or "  - (none)"
         body = (
             "---\n"
-            f"title: Stub from {page or 'claim'}\n"
+            f"title: Stub from {page or CLAIM}\n"
             "review_required: true\n"
             f"sources:\n{src_lines}\n"
             "confidence: 0.3\n"
@@ -244,6 +248,6 @@ def write_claim_stubs(
             f"- {text}\n\n"
             "_Promote into `wiki/` only after review (never auto-merged)._\n"
         )
-        path.write_text(body, encoding="utf-8")
+        path.write_text(body, encoding=UTF8)
         written.append(f"outputs/stubs/{fname}")
     return {"ok": True, "count": len(written), "paths": written[:50]}

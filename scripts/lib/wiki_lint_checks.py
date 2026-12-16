@@ -7,7 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib.choices import STALE
+from lib.fields import EDGES, NODES, REVIEW_REQUIRED, SOURCE, TARGET
+from lib.layout import INDEX_FILE, MARKDOWN_GLOB, OUTPUTS_DIR, TAGS_INDEX_FILE, WIKI
 from lib.sitegen import collect_wiki
+from lib.text_formats import DECODE_REPLACE, TRUE_TEXT, UTF8
 from lib.wiki_schema import (
     SCHEMA_EXEMPT_NAMES,
     is_stale,
@@ -34,7 +38,7 @@ def _wiki_md_files(wiki: Path) -> list[Path]:
     if not wiki.is_dir():
         return []
     out: list[Path] = []
-    for p in wiki.rglob("*.md"):
+    for p in wiki.rglob(MARKDOWN_GLOB):
         if ".og" in p.parts:
             continue
         out.append(p)
@@ -43,7 +47,7 @@ def _wiki_md_files(wiki: Path) -> list[Path]:
 
 def _rel_wiki_id(vault: Path, path: Path) -> str:
     try:
-        return path.relative_to(vault / "wiki").as_posix()
+        return path.relative_to(vault / WIKI).as_posix()
     except ValueError:
         return path.name
 
@@ -73,11 +77,11 @@ def _index_link_targets(index_text: str) -> set[str]:
 def broken_link_issues(vault: Path, cfg: dict[str, Any]) -> list[Issue]:
     issues: list[Issue] = []
     graph = collect_wiki(vault, cfg)
-    ids = {n["id"] for n in graph.get("nodes", [])}
+    ids = {n["id"] for n in graph.get(NODES, [])}
     seen_link: set[tuple[str, str]] = set()
-    for e in graph.get("edges", []):
-        tgt = e.get("target")
-        src = e.get("source")
+    for e in graph.get(EDGES, []):
+        tgt = e.get(TARGET)
+        src = e.get(SOURCE)
         if tgt not in ids:
             key = (str(src), str(tgt))
             if key not in seen_link:
@@ -105,7 +109,7 @@ def _is_linked(path: Path, rel: str, indexed_targets: set[str]) -> bool:
 def _one_page_issues(path: Path, rel: str, rules: PageRules) -> list[Issue]:
     """Schema, staleness and review-flag issues for one page."""
     issues: list[Issue] = []
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = path.read_text(encoding=UTF8, errors=DECODE_REPLACE)
     fm, _ = parse_wiki_frontmatter(text)
     if rules.check_schema:
         for msg in validate_page_schema(
@@ -118,16 +122,16 @@ def _one_page_issues(path: Path, rel: str, rules: PageRules) -> list[Issue]:
     if rules.check_stale and is_stale(fm, mtime=path.stat().st_mtime):
         issues.append(
             {
-                "code": "stale",
+                "code": STALE,
                 "path": rel,
                 "message": "past stale_after since updated/last_verified",
             }
         )
-    rr = fm.get("review_required")
-    if rr is True or str(rr).lower() in ("true", "1"):
+    rr = fm.get(REVIEW_REQUIRED)
+    if rr is True or str(rr).lower() in (TRUE_TEXT, "1"):
         issues.append(
             {
-                "code": "review_required",
+                "code": REVIEW_REQUIRED,
                 "path": rel,
                 "message": "review_required: true",
             }
@@ -136,9 +140,9 @@ def _one_page_issues(path: Path, rel: str, rules: PageRules) -> list[Issue]:
 
 
 def page_issues(vault: Path, rules: PageRules) -> list[Issue]:
-    wiki = vault / "wiki"
-    index = wiki / "index.md"
-    index_text = index.read_text(encoding="utf-8", errors="replace") if index.is_file() else ""
+    wiki = vault / WIKI
+    index = wiki / INDEX_FILE
+    index_text = index.read_text(encoding=UTF8, errors=DECODE_REPLACE) if index.is_file() else ""
     indexed_targets = _index_link_targets(index_text)
 
     issues: list[Issue] = []
@@ -163,10 +167,10 @@ def page_issues(vault: Path, rules: PageRules) -> list[Issue]:
 
 def outputs_overlap_issues(vault: Path) -> list[Issue]:
     issues: list[Issue] = []
-    outputs = vault / "outputs"
+    outputs = vault / OUTPUTS_DIR
     if outputs.is_dir():
-        wiki_names = {p.name for p in _wiki_md_files(vault / "wiki")}
-        for op in outputs.rglob("*.md"):
+        wiki_names = {p.name for p in _wiki_md_files(vault / WIKI)}
+        for op in outputs.rglob(MARKDOWN_GLOB):
             if op.name in wiki_names and op.name not in SCHEMA_EXEMPT_NAMES:
                 issues.append(
                     {
@@ -201,15 +205,15 @@ def claim_issues(
 def missing_tag_pages(vault: Path) -> list[str]:
     """Tags with no wiki page of the same name."""
     coverage_missing: list[str] = []
-    tags_path = vault / "raw" / ".tags.json"
+    tags_path = vault / "raw" / TAGS_INDEX_FILE
     if not tags_path.is_file():
         return coverage_missing
     try:
-        tags_data = json.loads(tags_path.read_text(encoding="utf-8"))
+        tags_data = json.loads(tags_path.read_text(encoding=UTF8))
     except (OSError, json.JSONDecodeError):
         tags_data = {}
     if isinstance(tags_data, dict):
-        wiki_stems = {p.stem.lower() for p in _wiki_md_files(vault / "wiki")}
+        wiki_stems = {p.stem.lower() for p in _wiki_md_files(vault / WIKI)}
         for tag in sorted(tags_data.keys()):
             t = str(tag).strip().lower().replace(" ", "-")
             if t and t not in wiki_stems:

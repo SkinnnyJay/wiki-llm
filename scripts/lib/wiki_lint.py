@@ -7,6 +7,9 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from lib.config_keys import COMPILE, REQUIRE_SOURCES, SCHEMA_REQUIRED
+from lib.fields import CODE
+from lib.layout import OUTPUTS_DIR
 from lib.wiki_lint_checks import (
     PageRules,
     broken_link_issues,
@@ -30,11 +33,11 @@ class LintOptions:
 def _page_rules(compile_cfg: dict[str, Any], options: LintOptions) -> PageRules:
     check_schema = options.check_schema
     if check_schema is None:
-        check_schema = bool(compile_cfg.get("schema_required", False))
+        check_schema = bool(compile_cfg.get(SCHEMA_REQUIRED, False))
     only_pages = options.only_pages
     return PageRules(
         check_schema=check_schema,
-        require_sources=bool(compile_cfg.get("require_sources", check_schema)),
+        require_sources=bool(compile_cfg.get(REQUIRE_SOURCES, check_schema)),
         require_updated=bool(compile_cfg.get("require_updated", False)),
         check_stale=options.check_stale,
         page_allow=(None if only_pages is None else {p.replace("\\", "/") for p in only_pages}),
@@ -50,7 +53,7 @@ def lint_vault(vault: Path, cfg: dict[str, Any], **options: Any) -> dict[str, An
     checks to those pages (broken link scan stays vault-wide).
     """
     opts = LintOptions(**options)
-    compile_cfg = cfg.get("compile") or {}
+    compile_cfg = cfg.get(COMPILE) or {}
     rules = _page_rules(compile_cfg, opts)
     full_vault = rules.page_allow is None
 
@@ -63,7 +66,7 @@ def lint_vault(vault: Path, cfg: dict[str, Any], **options: Any) -> dict[str, An
 
     by_code: dict[str, int] = {}
     for it in issues:
-        by_code[it["code"]] = by_code.get(it["code"], 0) + 1
+        by_code[it[CODE]] = by_code.get(it[CODE], 0) + 1
 
     only_pages = opts.only_pages
     return {
@@ -78,7 +81,7 @@ def lint_vault(vault: Path, cfg: dict[str, Any], **options: Any) -> dict[str, An
 
 
 def write_lint_report(vault: Path, report: dict[str, Any]) -> Path:
-    out_dir = vault / "outputs"
+    out_dir = vault / OUTPUTS_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "lint-report.json"
     from lib.json_index import atomic_write_json

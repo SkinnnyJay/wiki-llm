@@ -6,6 +6,9 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
+from lib.choices import JSON_FORMAT, SQLITE
+from lib.config_keys import ENABLED, KNOWLEDGE_GRAPH
+from lib.fields import ENTITIES, SOURCE, TRIPLES, VALID_FROM, VALID_UNTIL
 from lib.kg_json_store import _fact_key_of, _kg_path, _load_kg, _save_kg, _today, _triple_id
 
 
@@ -44,7 +47,7 @@ def rebuild_knowledge_graph(
     vault: Path, cfg: dict[str, Any], *, backend: KGBackend | None = None
 ) -> dict[str, Any]:
     """Rebuild the configured graph, returning a disabled marker when unavailable."""
-    if not (cfg.get("knowledge_graph") or {}).get("enabled", True):
+    if not (cfg.get(KNOWLEDGE_GRAPH) or {}).get(ENABLED, True):
         return {"disabled": True}
     return (backend or get_kg_backend(vault, cfg)).rebuild(vault)
 
@@ -79,8 +82,8 @@ class JSONFileKG:
             data = _load_kg(self._path)
             tid = _triple_id(subject, predicate, object_)
 
-            for t in data["triples"]:
-                if _fact_key_of(t) == tid and not t.get("valid_until"):
+            for t in data[TRIPLES]:
+                if _fact_key_of(t) == tid and not t.get(VALID_UNTIL):
                     return tid
 
             triple: dict[str, Any] = {
@@ -92,13 +95,13 @@ class JSONFileKG:
                 "valid_from": valid_from or _today(),
             }
             if source:
-                triple["source"] = source
+                triple[SOURCE] = source
 
-            data["triples"].append(triple)
+            data[TRIPLES].append(triple)
 
             for entity in (subject, object_):
-                if entity not in data["entities"]:
-                    data["entities"][entity] = {"first_seen": valid_from or _today()}
+                if entity not in data[ENTITIES]:
+                    data[ENTITIES][entity] = {"first_seen": valid_from or _today()}
 
             _save_kg(self._path, data)
             if self._metrics:
@@ -116,17 +119,17 @@ class JSONFileKG:
         t0 = time.monotonic()
         data = _load_kg(self._path)
         results: list[dict[str, Any]] = []
-        for t in data["triples"]:
+        for t in data[TRIPLES]:
             if t["s"] != entity and t["o"] != entity:
                 continue
             if as_of:
-                vf = t.get("valid_from", "")
-                vu = t.get("valid_until")
+                vf = t.get(VALID_FROM, "")
+                vu = t.get(VALID_UNTIL)
                 if vf and vf > as_of:
                     continue
                 if vu and vu <= as_of:
                     continue
-            elif t.get("valid_until"):
+            elif t.get(VALID_UNTIL):
                 continue
             results.append(t)
         if self._metrics:
@@ -153,9 +156,9 @@ class JSONFileKG:
             data = _load_kg(self._path)
             tid = _triple_id(subject, predicate, object_)
             found = False
-            for t in data["triples"]:
-                if _fact_key_of(t) == tid and not t.get("valid_until"):
-                    t["valid_until"] = ended or _today()
+            for t in data[TRIPLES]:
+                if _fact_key_of(t) == tid and not t.get(VALID_UNTIL):
+                    t[VALID_UNTIL] = ended or _today()
                     found = True
             if found:
                 _save_kg(self._path, data)
@@ -163,24 +166,24 @@ class JSONFileKG:
 
     def timeline(self, entity: str | None = None) -> list[dict[str, Any]]:
         data = _load_kg(self._path)
-        triples = data["triples"]
+        triples = data[TRIPLES]
         if entity:
             from lib.entity_aliases import canonicalize_entity
 
             entity = canonicalize_entity(entity, self._cfg)
             triples = [t for t in triples if t["s"] == entity or t["o"] == entity]
-        return sorted(triples, key=lambda t: t.get("valid_from", ""))
+        return sorted(triples, key=lambda t: t.get(VALID_FROM, ""))
 
     def stats(self) -> dict[str, Any]:
         data = _load_kg(self._path)
-        total = len(data["triples"])
-        active = sum(1 for t in data["triples"] if not t.get("valid_until"))
+        total = len(data[TRIPLES])
+        active = sum(1 for t in data[TRIPLES] if not t.get(VALID_UNTIL))
         predicates: set[str] = set()
-        for t in data["triples"]:
+        for t in data[TRIPLES]:
             predicates.add(t["p"])
         return {
-            "backend": "json",
-            "entities": len(data["entities"]),
+            "backend": JSON_FORMAT,
+            "entities": len(data[ENTITIES]),
             "triples_total": total,
             "triples_active": active,
             "triples_expired": total - active,
@@ -196,13 +199,13 @@ class JSONFileKG:
             data = _load_kg(self._path)
             added = 0
             # Keyed on active facts: an expired row must not block re-assertion.
-            existing = {_fact_key_of(t) for t in data["triples"] if not t.get("valid_until")}
+            existing = {_fact_key_of(t) for t in data[TRIPLES] if not t.get(VALID_UNTIL)}
             today = _today()
 
             for fact in iter_vault_facts(vault, self._cfg):
                 tid = _triple_id(fact.s, fact.p, fact.o)
                 if tid not in existing:
-                    data["triples"].append(
+                    data[TRIPLES].append(
                         {
                             "id": tid,
                             "fact_key": tid,
@@ -216,14 +219,14 @@ class JSONFileKG:
                     existing.add(tid)
                     added += 1
                 for entity in (fact.s, fact.o):
-                    if entity not in data["entities"]:
-                        data["entities"][entity] = {"first_seen": today}
+                    if entity not in data[ENTITIES]:
+                        data[ENTITIES][entity] = {"first_seen": today}
 
             _save_kg(self._path, data)
             return {
                 "added": added,
-                "total_triples": len(data["triples"]),
-                "entities": len(data["entities"]),
+                "total_triples": len(data[TRIPLES]),
+                "entities": len(data[ENTITIES]),
             }
 
     def all_triples(self) -> list[dict[str, Any]]:
@@ -231,7 +234,7 @@ class JSONFileKG:
 
     def _all_triples(self) -> list[dict[str, Any]]:
         data = _load_kg(self._path)
-        return list(data["triples"])
+        return list(data[TRIPLES])
 
     def traverse_bfs(self, start: str, *, max_depth: int = 2) -> list[dict[str, Any]]:
         from lib.kg_graph import traverse_bfs_triples
@@ -252,8 +255,8 @@ class JSONFileKG:
 
 
 def get_kg_backend(vault: Path, cfg: dict[str, Any]) -> KGBackend:
-    backend_name = (cfg.get("knowledge_graph") or {}).get("backend", "json")
-    if backend_name == "sqlite":
+    backend_name = (cfg.get(KNOWLEDGE_GRAPH) or {}).get("backend", JSON_FORMAT)
+    if backend_name == SQLITE:
         try:
             from lib.kg_sqlite import SQLiteKG
 

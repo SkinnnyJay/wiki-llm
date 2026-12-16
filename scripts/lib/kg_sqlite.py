@@ -9,7 +9,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from lib.choices import SQLITE
+from lib.config_keys import KG_SQLITE_DB_KEY
 from lib.config_loader import resolve_storage_path
+from lib.fields import SOURCE, VALID_FROM, VALID_UNTIL
 from lib.kg_sqlite_schema import ensure_schema
 
 
@@ -25,7 +28,7 @@ class SQLiteKG:
     def __init__(self, vault: Path, cfg: dict[str, Any] | None = None):
         self._vault = vault
         self._cfg = cfg or {}
-        self._path = resolve_storage_path(vault, self._cfg, "kg_sqlite_db")
+        self._path = resolve_storage_path(vault, self._cfg, KG_SQLITE_DB_KEY)
         self._metrics: Any = None
         self._ensure_schema()
 
@@ -100,8 +103,8 @@ class SQLiteKG:
         results: list[dict[str, Any]] = []
         for row in rows:
             t = dict(row)
-            vf = t.get("valid_from") or ""
-            vu = t.get("valid_until")
+            vf = t.get(VALID_FROM) or ""
+            vu = t.get(VALID_UNTIL)
             if as_of:
                 if vf and vf > as_of:
                     continue
@@ -117,7 +120,7 @@ class SQLiteKG:
                     "o": t["o"],
                     "valid_from": vf,
                     "valid_until": vu,
-                    "source": t.get("source"),
+                    "source": t.get(SOURCE),
                 }
             )
         if self._metrics:
@@ -177,7 +180,7 @@ class SQLiteKG:
             n_ent = conn.execute("SELECT count(*) FROM entities").fetchone()[0]
             preds = [r[0] for r in conn.execute("SELECT DISTINCT p FROM triples").fetchall()]
         return {
-            "backend": "sqlite",
+            "backend": SQLITE,
             "entities": n_ent,
             "triples_total": total,
             "triples_active": active,
@@ -233,7 +236,7 @@ class SQLiteKG:
         out: list[dict[str, Any]] = []
         for r in rows:
             d = dict(r)
-            d["valid_until"] = d.get("valid_until")
+            d[VALID_UNTIL] = d.get(VALID_UNTIL)
             out.append(d)
         return out
 

@@ -8,6 +8,9 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from lib.environment import PYTHONPATH_ENV
+from lib.layout import SCRIPTS_DIR
+
 
 @dataclass
 class ReportRow:
@@ -26,9 +29,9 @@ def elapsed_ms(t0: float) -> float:
 
 def _env_with_scripts(root: Path, base: dict[str, str] | None = None) -> dict[str, str]:
     env = dict(base or os.environ)
-    p = str(root / "scripts")
-    prev = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = p if not prev else f"{p}{os.pathsep}{prev}"
+    p = str(root / SCRIPTS_DIR)
+    prev = env.get(PYTHONPATH_ENV, "")
+    env[PYTHONPATH_ENV] = p if not prev else f"{p}{os.pathsep}{prev}"
     return env
 
 

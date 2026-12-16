@@ -9,6 +9,9 @@ import time
 from pathlib import Path
 from typing import Any
 
+from lib.layout import TMP_DIR
+from lib.text_formats import JSON_ROOT_ERROR, UTF8
+
 _log = logging.getLogger("llm_wiki.json_index")
 
 
@@ -63,23 +66,23 @@ def load_json_object(
     if not path.exists():
         return dict(default_if_missing)
     try:
-        raw = path.read_text(encoding="utf-8")
+        raw = path.read_text(encoding=UTF8)
         data = json.loads(raw)
     except Exception as e:
         quarantine_corrupt(path, e)
         raise CorruptIndexError(path, f"invalid JSON ({e})") from e
     if require_mapping and not isinstance(data, dict):
         quarantine_corrupt(path, ValueError("not a JSON object"))
-        raise CorruptIndexError(path, "JSON root must be an object")
+        raise CorruptIndexError(path, JSON_ROOT_ERROR)
     return data  # type: ignore[return-value]
 
 
 def atomic_write_json(path: Path, data: Any) -> None:
     """Write JSON atomically via a sibling .tmp file."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_suffix(path.suffix + TMP_DIR)
     tmp.write_text(
         json.dumps(data, indent=2, sort_keys=False, ensure_ascii=False) + "\n",
-        encoding="utf-8",
+        encoding=UTF8,
     )
     os.replace(tmp, path)

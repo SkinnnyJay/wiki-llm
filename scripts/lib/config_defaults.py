@@ -4,18 +4,32 @@ from __future__ import annotations
 
 from typing import Any
 
+from lib.choices import BUILD_PHASE, COSINE, FILE, FTS5, FULL, INGEST_PHASE, JSON_FORMAT
+from lib.environment import ANTHROPIC_API_KEY_ENV
+from lib.layout import (
+    CLAUDE_MD,
+    CONFIG_FILE,
+    KG_JSON_FILE,
+    KG_SQLITE_FILE,
+    MEMORY_REL_DIR,
+    PLUGIN_NAME,
+    RAW_PREFIX,
+    WIKI_PREFIX,
+)
+from lib.text_formats import DEFAULT_PERSONA_NAME
+
 DEFAULTS: dict[str, Any] = {
     "version": 1,
-    "wiki_root": "llm-wiki",
+    "wiki_root": PLUGIN_NAME,
     "persona": {
-        "name": "Gennie",
+        "name": DEFAULT_PERSONA_NAME,
     },
     "viewer": {
         "enabled": True,
         "port": 8765,
         "folder_labels": {},
         "og_base_url": "",
-        "open_file_scheme": "file",
+        "open_file_scheme": FILE,
     },
     "integrations": {},
     "git": {
@@ -23,15 +37,15 @@ DEFAULTS: dict[str, Any] = {
         "init_on_setup": False,
         "snapshot_after_ingest": False,
         "snapshot_after_build": False,
-        "snapshot_message_prefix": "[ingest]",
+        "snapshot_message_prefix": INGEST_PHASE,
         "include_diff_in_skill_context": False,
-        "tracked_globs": ["wiki/", "raw/", "CLAUDE.md", "config.json"],
+        "tracked_globs": [WIKI_PREFIX, RAW_PREFIX, CLAUDE_MD, CONFIG_FILE],
         "lifecycle": {
             "phases": {
-                "ingest": "[ingest]",
+                "ingest": INGEST_PHASE,
                 "prepare": "[prepare]",
                 "wiki": "[wiki]",
-                "build": "[build]",
+                "build": BUILD_PHASE,
                 "graph": "[graph]",
                 "research": "[research]",
                 "config": "[config]",
@@ -92,9 +106,9 @@ DEFAULTS: dict[str, Any] = {
         "transport": "stdio",
         "port": 8891,
         "host": "127.0.0.1",
-        "search_backend": "fts5",
+        "search_backend": FTS5,
         "hybrid_rrf_k": 60,
-        "tools_mode": "full",
+        "tools_mode": FULL,
         "tools_allowlist": [],
         "max_response_chars": 500000,
         "read_page_max_chars": 0,
@@ -115,7 +129,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "knowledge_graph": {
         "enabled": True,
-        "backend": "json",
+        "backend": JSON_FORMAT,
         "auto_update_on_ingest": True,
         "entity_detection": True,
         "fact_check_on_add": True,
@@ -134,13 +148,13 @@ DEFAULTS: dict[str, Any] = {
     },
     "memory": {
         "enabled": False,
-        "dir": "raw/memory",
+        "dir": MEMORY_REL_DIR,
         "max_sessions": 50,
     },
     "storage": {
         "search_db": ".search.sqlite3",
-        "kg_db": ".kg.json",
-        "kg_sqlite_db": ".kg.sqlite3",
+        "kg_db": KG_JSON_FILE,
+        "kg_sqlite_db": KG_SQLITE_FILE,
         "chromadb_dir": ".chromadb",
         "metrics_db": ".metrics.jsonl",
     },
@@ -154,7 +168,7 @@ DEFAULTS: dict[str, Any] = {
         },
         "chromadb": {
             "collection_name": "wiki_pages",
-            "distance_fn": "cosine",
+            "distance_fn": COSINE,
             "batch_size": 100,
             "embedding_model": "default",
         },
@@ -174,7 +188,7 @@ DEFAULTS: dict[str, Any] = {
         "write_run_sidecar": True,
         "debug_rerank": False,
         "search": {
-            "backend": "fts5",
+            "backend": FTS5,
             "hybrid_enabled": False,
             "hybrid_fusion": "rrf",
             "hybrid_k": 60,
@@ -201,7 +215,7 @@ DEFAULTS: dict[str, Any] = {
                 "provider": "anthropic",
                 "invoke": "auto",
                 "model": "claude-sonnet-4-6",
-                "api_key_env": "ANTHROPIC_API_KEY",
+                "api_key_env": ANTHROPIC_API_KEY_ENV,
                 "max_candidates": 80,
                 "max_chars": 3600,
                 "max_picks": 5,

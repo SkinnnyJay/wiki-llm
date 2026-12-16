@@ -5,12 +5,14 @@ from __future__ import annotations
 import sys
 from typing import Any
 
+from lib.config_keys import ENABLED
+
 MCP_DISABLED_MESSAGE = "MCP server disabled in config.json (mcp.enabled=false). Enable it to start."
 
 
 def mcp_enabled(cfg: dict[str, Any]) -> bool:
     """True when the MCP server is allowed to start (default: enabled)."""
-    return (cfg.get("mcp") or {}).get("enabled", True)
+    return (cfg.get("mcp") or {}).get(ENABLED, True)
 
 
 def cli_exit_if_mcp_disabled(cfg: dict[str, Any]) -> int | None:

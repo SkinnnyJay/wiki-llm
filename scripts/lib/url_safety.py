@@ -22,6 +22,7 @@ from urllib.request import (
 )
 
 from lib.http_defaults import DEFAULT_TIMEOUT_S, USER_AGENT
+from lib.text_formats import HTTPS_SCHEME, TRUE_TEXT
 from lib.url_safety_api import HTTPS_PORT, validate_https_api_host
 from lib.url_safety_peer import (
     IPV4,
@@ -103,7 +104,7 @@ def validate_public_http_url(url: str, *, context: str = "URL") -> str:
 
     parsed = urlparse(url)
     scheme = (parsed.scheme or "").lower()
-    if scheme not in ("http", "https"):
+    if scheme not in ("http", HTTPS_SCHEME):
         raise SystemExit(
             f"{context}: only http and https URLs are allowed (got scheme {scheme!r}; "
             "file:// and other schemes are blocked)."
@@ -151,7 +152,7 @@ def build_safe_opener() -> Any:
     handlers: list[Any] = []
     if os.environ.get(ALLOW_AMBIENT_PROXY_ENV, "").strip().lower() not in (
         "1",
-        "true",
+        TRUE_TEXT,
         "yes",
     ):
         handlers.append(ProxyHandler({}))

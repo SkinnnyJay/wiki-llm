@@ -12,7 +12,20 @@ from typing import Any
 
 from ingest.registry import run_ingest
 
+from lib.choices import (
+    BRAVE,
+    FLAG_COUNT,
+    FLAG_LIMIT,
+    FLAG_MODE,
+    FLAG_OUT,
+    HACKERNEWS,
+    LLM_CONTEXT_MODE,
+    PERPLEXITY,
+)
+from lib.config_keys import ENABLED, INTEGRATIONS
+from lib.fields import COUNT, FRESHNESS, GOGGLES, OUTPUT_PREFIX, QUERY
 from lib.ingest_finish import post_ingest
+from lib.text_formats import TASK_MESSAGE_PREFIX
 
 
 @dataclass(frozen=True)
@@ -48,19 +61,19 @@ def _run_task_ingest(ctx: TaskContext, adapter: str, argv: list[str]) -> int:
 
 
 _SEARCH_PROVIDERS: list[tuple[str, str]] = [
-    ("brave", "BRAVE_SEARCH_API_KEY"),
-    ("perplexity", "PERPLEXITY_API_KEY"),
-    ("hackernews", ""),
+    (BRAVE, "BRAVE_SEARCH_API_KEY"),
+    (PERPLEXITY, "PERPLEXITY_API_KEY"),
+    (HACKERNEWS, ""),
 ]
 
 
 def _available_search_providers(cfg: dict) -> list[str]:
     """Return provider ids that are enabled and have a key (or need no key)."""
     available = []
-    integrations = cfg.get("integrations") or {}
+    integrations = cfg.get(INTEGRATIONS) or {}
     for pid, env_var in _SEARCH_PROVIDERS:
         slice_ = integrations.get(pid) or {}
-        enabled = slice_.get("enabled", True)
+        enabled = slice_.get(ENABLED, True)
         if not enabled:
             continue
         if env_var and not os.environ.get(slice_.get("api_key_env") or env_var):
@@ -71,22 +84,22 @@ def _available_search_providers(cfg: dict) -> list[str]:
 
 def _provider_argv(pid: str, request: SearchRequest) -> list[str] | None:
     """Ingest arguments for one search_multi provider, or None if the id is unknown."""
-    if pid == "brave":
+    if pid == BRAVE:
         out = f"{request.out_dir}brave_{request.brave_mode}_{request.slug}.md"
         return [
             request.query,
-            "--mode",
+            FLAG_MODE,
             request.brave_mode,
-            "--count",
+            FLAG_COUNT,
             str(request.count),
-            "--out",
+            FLAG_OUT,
             out,
         ]
-    if pid == "perplexity":
-        return [request.query, "--out", f"{request.out_dir}perplexity_{request.slug}.md"]
-    if pid == "hackernews":
+    if pid == PERPLEXITY:
+        return [request.query, FLAG_OUT, f"{request.out_dir}perplexity_{request.slug}.md"]
+    if pid == HACKERNEWS:
         out = f"{request.out_dir}hn_{request.slug}.md"
-        return ["--limit", str(min(request.count, 10)), "--out", out]
+        return [FLAG_LIMIT, str(min(request.count, 10)), FLAG_OUT, out]
     return None
 
 
@@ -120,7 +133,7 @@ def _fetch_batch(
     """Fetch each URL and return the last non-zero exit code, or 0."""
     failed = 0
     for i, u in enumerate(urls):
-        code = ingest([u, "--out", f"{base_out}-{i}.md"])
+        code = ingest([u, FLAG_OUT, f"{base_out}-{i}.md"])
         if code != 0:
             failed = code
         if delay and i < len(urls) - 1:
@@ -130,18 +143,18 @@ def _fetch_batch(
 
 def _hackernews_top(ctx: TaskContext, task: dict[str, Any], tid: str) -> int:
     depth = str(task.get("depth") or "stories")
-    prefix = str(task.get("output_prefix") or "research/hn")
+    prefix = str(task.get(OUTPUT_PREFIX) or "research/hn")
     out = f"{prefix}-top.md"
-    argv = ["--limit", str(ctx.max_items), "--depth", depth, "--out", out]
-    return _run_task_ingest(ctx, "hackernews", argv)
+    argv = [FLAG_LIMIT, str(ctx.max_items), "--depth", depth, FLAG_OUT, out]
+    return _run_task_ingest(ctx, HACKERNEWS, argv)
 
 
 def _fetch_urls(ctx: TaskContext, task: dict[str, Any], tid: str) -> int:
     urls = task.get("urls") or []
     if not isinstance(urls, list):
-        print(f"task {tid}: urls must be a list", file=sys.stderr)
+        print(f"{TASK_MESSAGE_PREFIX}{tid}: urls must be a list", file=sys.stderr)
         return 1
-    base_out = str(task.get("output_prefix") or "research/fetch")
+    base_out = str(task.get(OUTPUT_PREFIX) or "research/fetch")
     batch = [u.strip() for u in urls if isinstance(u, str) and u.strip()][: ctx.max_items]
     return _fetch_batch(
         lambda argv: _run_task_ingest(ctx, "url", argv),
@@ -156,20 +169,20 @@ def _slug(query: str) -> str:
 
 
 def _brave_search(ctx: TaskContext, task: dict[str, Any], tid: str) -> int:
-    query = str(task.get("query") or "")
+    query = str(task.get(QUERY) or "")
     if not query:
-        print(f"task {tid}: brave_search requires 'query'", file=sys.stderr)
+        print(f"{TASK_MESSAGE_PREFIX}{tid}: brave_search requires 'query'", file=sys.stderr)
         return 1
-    mode = str(task.get("mode") or "llm-context")
-    count = int(task.get("count") or ctx.max_items)
-    prefix = str(task.get("output_prefix") or "research/brave")
+    mode = str(task.get("mode") or LLM_CONTEXT_MODE)
+    count = int(task.get(COUNT) or ctx.max_items)
+    prefix = str(task.get(OUTPUT_PREFIX) or "research/brave")
     out = f"{prefix}_{mode}_{_slug(query)}.md"
-    argv = [query, "--mode", mode, "--count", str(count), "--out", out]
-    if task.get("freshness"):
-        argv += ["--freshness", str(task["freshness"])]
-    if task.get("goggles"):
-        argv += ["--goggles", str(task["goggles"])]
-    return _run_task_ingest(ctx, "brave", argv)
+    argv = [query, FLAG_MODE, mode, FLAG_COUNT, str(count), FLAG_OUT, out]
+    if task.get(FRESHNESS):
+        argv += ["--freshness", str(task[FRESHNESS])]
+    if task.get(GOGGLES):
+        argv += ["--goggles", str(task[GOGGLES])]
+    return _run_task_ingest(ctx, BRAVE, argv)
 
 
 def _requested_providers(cfg: dict, raw: Any) -> list[Any] | None:
@@ -184,24 +197,25 @@ def _requested_providers(cfg: dict, raw: Any) -> list[Any] | None:
 
 
 def _search_multi(ctx: TaskContext, task: dict[str, Any], tid: str) -> int:
-    query = str(task.get("query") or "")
+    query = str(task.get(QUERY) or "")
     if not query:
-        print(f"task {tid}: search_multi requires 'query'", file=sys.stderr)
+        print(f"{TASK_MESSAGE_PREFIX}{tid}: search_multi requires 'query'", file=sys.stderr)
         return 1
     providers = _requested_providers(ctx.cfg, task.get("providers"))
     if providers is None:
         print(
-            f"task {tid}: search_multi 'providers' must be a list of ids (or omit for auto)",
+            f"{TASK_MESSAGE_PREFIX}{tid}: search_multi 'providers' must be a list of ids "
+            "(or omit for auto)",
             file=sys.stderr,
         )
         return 1
 
-    count = int(task.get("count") or ctx.max_items)
-    prefix = str(task.get("output_prefix") or "research/multi")
+    count = int(task.get(COUNT) or ctx.max_items)
+    prefix = str(task.get(OUTPUT_PREFIX) or "research/multi")
     slug = _slug(query)
 
     print(f"search_multi: dispatching {len(providers)} providers for: {query!r}")
-    brave_mode = str(task.get("brave_mode") or "llm-context")
+    brave_mode = str(task.get("brave_mode") or LLM_CONTEXT_MODE)
     request = SearchRequest(query, count, f"{prefix}/", slug, brave_mode)
     planned = [(pid, _provider_argv(pid, request)) for pid in providers]
     return _run_providers(

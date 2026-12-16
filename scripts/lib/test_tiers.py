@@ -33,7 +33,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import IO
 
-TRUTHY = ("1", "true", "yes")
+from lib.choices import CLAUDE, NETWORK, SKIP
+from lib.text_formats import TRUE_TEXT
+
+TRUTHY = ("1", TRUE_TEXT, "yes")
 
 
 def env_truthy(name: str, env: Mapping[str, str] | None = None) -> bool:
@@ -91,7 +94,7 @@ class Tier:
 
 TIERS: tuple[Tier, ...] = (
     Tier(
-        marker="network",
+        marker=NETWORK,
         env="RUN_NETWORK_TESTS",
         flag="--network",
         label="Network tests",
@@ -101,13 +104,13 @@ TIERS: tuple[Tier, ...] = (
         notice="RUN_NETWORK_TESTS=1 — external HTTPS/network may be used.",
     ),
     Tier(
-        marker="claude",
+        marker=CLAUDE,
         env="RUN_CLAUDE_TESTS",
         flag="--claude",
         label="Claude tests",
         help="Enable Claude CLI tests (sets RUN_CLAUDE_TESTS=1; e.g. claude plugin validate)",
         notice="RUN_CLAUDE_TESTS=1 — Claude CLI; subscription or API usage may apply.",
-        requires_exe=("claude",),
+        requires_exe=(CLAUDE,),
     ),
     Tier(
         marker="codex_skill_eval",
@@ -164,7 +167,7 @@ def gate_tier(tier: Tier, env: Mapping[str, str] | None = None) -> tuple[str, st
     """
     if not tier.enabled(env):
         return (
-            "skip",
+            SKIP,
             f"{tier.label} off (set {tier.env}=1 or: llm-wiki smoke-test {tier.flag})",
         )
     missing = tier.missing_requirements()

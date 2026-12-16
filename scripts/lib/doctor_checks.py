@@ -10,9 +10,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from lib.choices import CHROMADB, CLAIMS, FTS5, HYBRID, KG_CONFLICTS, LINT, UNCITED, WARN
+from lib.config_keys import (
+    COMPILE,
+    ENABLED,
+    HOOKS,
+    KNOWLEDGE_GRAPH,
+    MCP_ENABLED,
+    SCHEMA_REQUIRED,
+    SEARCH_BACKEND,
+)
 from lib.config_loader import DEFAULTS, merge_missing_defaults, save_config
+from lib.fields import CONFIG, COUNT, COUNTS, ERROR, ISSUES, VAULT, VERSION
+from lib.layout import CLAIMS_FILE, CONFIG_FILE, OUTPUTS_DIR, WIKI
 from lib.paths import plugin_root
 from lib.search import FALLBACK_BACKEND, VALID_BACKENDS
+from lib.text_formats import JSON_ROOT_ERROR, UTF8
 
 _SECRET_PARTS = ("secret", "token", "password", "api_key", "key_env")
 
@@ -67,25 +80,25 @@ def _fts5_available() -> bool:
 
 def check_vault(found: Findings, vault: Path, *, fix: bool) -> None:
     if vault.is_dir():
-        found.add("vault", "ok", str(vault))
+        found.add(VAULT, "ok", str(vault))
         return
     if fix:
         vault.mkdir(parents=True, exist_ok=True)
         found.fixes.append("created vault directory")
     found.add(
-        "vault",
-        "ok" if vault.is_dir() else "error",
+        VAULT,
+        "ok" if vault.is_dir() else ERROR,
         str(vault) if vault.is_dir() else f"missing: {vault}",
     )
 
 
 def _repair_config(found: Findings, vault: Path, config: dict[str, Any]) -> None:
     added = merge_missing_defaults(config)
-    configured_version = config.get("version")
-    default_version = DEFAULTS["version"]
+    configured_version = config.get(VERSION)
+    default_version = DEFAULTS[VERSION]
     version_changed = configured_version != default_version
     if version_changed:
-        config["version"] = default_version
+        config[VERSION] = default_version
         found.fixes.append(
             f"updated config version from {configured_version!r} to {default_version!r}"
         )
@@ -98,66 +111,66 @@ def _repair_config(found: Findings, vault: Path, config: dict[str, Any]) -> None
 
 def check_config(found: Findings, vault: Path, *, fix: bool) -> dict[str, Any] | None:
     """Parse config.json, repairing it when asked; None if missing or unparseable."""
-    config_path = vault / "config.json"
+    config_path = vault / CONFIG_FILE
     if not config_path.is_file():
-        found.add("config", "error", "config.json is missing; run: llm-wiki setup")
+        found.add(CONFIG, ERROR, "config.json is missing; run: llm-wiki setup")
         return None
     config: dict[str, Any] | None = None
     try:
-        parsed = json.loads(config_path.read_text(encoding="utf-8"))
+        parsed = json.loads(config_path.read_text(encoding=UTF8))
         if not isinstance(parsed, dict):
-            raise ValueError("JSON root must be an object")
+            raise ValueError(JSON_ROOT_ERROR)
         config = parsed
         if fix:
             _repair_config(found, vault, config)
-        found.add("config", "ok", str(config_path))
+        found.add(CONFIG, "ok", str(config_path))
     except (OSError, json.JSONDecodeError, ValueError) as exc:
-        found.add("config", "error", f"invalid config.json: {exc}")
+        found.add(CONFIG, ERROR, f"invalid config.json: {exc}")
     return config
 
 
 def check_directories(found: Findings, vault: Path, *, fix: bool) -> None:
-    for name in ("raw", "wiki"):
+    for name in ("raw", WIKI):
         path = vault / name
         if not path.is_dir() and fix:
             path.mkdir(parents=True, exist_ok=True)
             found.fixes.append(f"created {name}/")
         found.add(
             f"directory.{name}",
-            "ok" if path.is_dir() else "error",
+            "ok" if path.is_dir() else ERROR,
             str(path) if path.is_dir() else f"missing: {path}",
         )
 
 
 def _check_search_backend(found: Findings, backend: Any) -> None:
-    name = "search_backend"
+    name = SEARCH_BACKEND
     if backend not in VALID_BACKENDS:
-        found.add(name, "error", f"unsupported backend: {backend!r}")
-    elif backend in FALLBACK_BACKEND and importlib.util.find_spec("chromadb") is None:
+        found.add(name, ERROR, f"unsupported backend: {backend!r}")
+    elif backend in FALLBACK_BACKEND and importlib.util.find_spec(CHROMADB) is None:
         fallback = FALLBACK_BACKEND[backend]
         found.add(
             name,
-            "warn",
+            WARN,
             f"{backend} unavailable (chromadb not installed); falls back to {fallback}",
             configured=backend,
             active=fallback,
         )
-    elif backend in {"fts5", "hybrid"} and not _fts5_available():
-        found.add(name, "error", "SQLite was built without FTS5 support")
+    elif backend in {FTS5, HYBRID} and not _fts5_available():
+        found.add(name, ERROR, "SQLite was built without FTS5 support")
     else:
         found.add(name, "ok", f"{backend} available", configured=backend)
 
 
 def check_mcp(found: Findings, config: dict[str, Any] | None) -> None:
     if config is None:
-        found.add("mcp.enabled", "warn", "not checked because config is invalid")
-        found.add("search_backend", "warn", "not checked because config is invalid")
+        found.add(MCP_ENABLED, WARN, "not checked because config is invalid")
+        found.add(SEARCH_BACKEND, WARN, "not checked because config is invalid")
         return
     mcp = config.get("mcp")
     mcp = mcp if isinstance(mcp, dict) else {}
-    enabled = mcp.get("enabled", DEFAULTS["mcp"]["enabled"])
-    found.add("mcp.enabled", "ok" if enabled else "warn", f"enabled={bool(enabled)}")
-    _check_search_backend(found, mcp.get("search_backend", DEFAULTS["mcp"]["search_backend"]))
+    enabled = mcp.get(ENABLED, DEFAULTS["mcp"][ENABLED])
+    found.add(MCP_ENABLED, "ok" if enabled else WARN, f"enabled={bool(enabled)}")
+    _check_search_backend(found, mcp.get(SEARCH_BACKEND, DEFAULTS["mcp"][SEARCH_BACKEND]))
 
 
 def check_environment(found: Findings, vault: Path) -> None:
@@ -171,14 +184,14 @@ def check_environment(found: Findings, vault: Path) -> None:
     )
     found.add(
         "corrupt_indexes",
-        "warn" if quarantined else "ok",
+        WARN if quarantined else "ok",
         f"{len(quarantined)} quarantined index file(s)" if quarantined else "none",
         files=quarantined,
     )
-    hooks_dir = plugin_root() / "hooks"
+    hooks_dir = plugin_root() / HOOKS
     found.add(
-        "hooks",
-        "ok" if hooks_dir.is_dir() else "warn",
+        HOOKS,
+        "ok" if hooks_dir.is_dir() else WARN,
         f"Optional hook scripts: {hooks_dir}; see hooks/README.md",
     )
 
@@ -190,7 +203,7 @@ def _check_lint(found: Findings, vault: Path, config: dict[str, Any]) -> None:
         lint_cfg = {
             **config,
             "compile": {
-                **(config.get("compile") or {}),
+                **(config.get(COMPILE) or {}),
                 "extract_claims": False,
                 "fail_on_uncited_claims": False,
             },
@@ -202,39 +215,39 @@ def _check_lint(found: Findings, vault: Path, config: dict[str, Any]) -> None:
             check_stale=False,
             check_outputs=False,
         )
-        n_issues = int((lint_report.get("counts") or {}).get("issues") or 0)
+        n_issues = int((lint_report.get(COUNTS) or {}).get(ISSUES) or 0)
         found.add(
-            "lint",
-            "warn" if n_issues else "ok",
+            LINT,
+            WARN if n_issues else "ok",
             f"{n_issues} issue(s)" if n_issues else "clean",
             issues=n_issues,
         )
     except Exception as exc:
-        found.add("lint", "warn", f"lint failed: {exc}")
+        found.add(LINT, WARN, f"lint failed: {exc}")
 
 
 def _check_claims(found: Findings, vault: Path) -> None:
-    claims_path = vault / "outputs" / "claims.json"
+    claims_path = vault / OUTPUTS_DIR / CLAIMS_FILE
     if not claims_path.is_file():
-        found.add("claims", "ok", "no outputs/claims.json yet (run: llm-wiki lint or compile)")
+        found.add(CLAIMS, "ok", "no outputs/claims.json yet (run: llm-wiki lint or compile)")
         return
     try:
-        payload = json.loads(claims_path.read_text(encoding="utf-8"))
-        n_claims = int(payload.get("count") or len(payload.get("claims") or []))
-        n_uncited = int(payload.get("uncited") or 0)
+        payload = json.loads(claims_path.read_text(encoding=UTF8))
+        n_claims = int(payload.get(COUNT) or len(payload.get(CLAIMS) or []))
+        n_uncited = int(payload.get(UNCITED) or 0)
         found.add(
-            "claims",
-            "warn" if n_uncited else "ok",
+            CLAIMS,
+            WARN if n_uncited else "ok",
             f"{n_claims} claim(s), {n_uncited} uncited",
         )
     except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
-        found.add("claims", "warn", f"unreadable claims.json: {exc}")
+        found.add(CLAIMS, WARN, f"unreadable claims.json: {exc}")
 
 
 def _check_kg_conflicts(found: Findings, vault: Path, config: dict[str, Any]) -> None:
-    kg_cfg = config.get("knowledge_graph") or {}
-    if not bool(kg_cfg.get("enabled", True)):
-        found.add("kg.conflicts", "ok", "knowledge graph disabled")
+    kg_cfg = config.get(KNOWLEDGE_GRAPH) or {}
+    if not bool(kg_cfg.get(ENABLED, True)):
+        found.add(KG_CONFLICTS, "ok", "knowledge graph disabled")
         return
     try:
         from lib.fact_checker import find_predicate_conflicts
@@ -243,23 +256,23 @@ def _check_kg_conflicts(found: Findings, vault: Path, config: dict[str, Any]) ->
         kg = get_kg_backend(vault, config)
         conflicts = find_predicate_conflicts(list(kg.all_triples()))
         found.add(
-            "kg.conflicts",
-            "warn" if conflicts else "ok",
+            KG_CONFLICTS,
+            WARN if conflicts else "ok",
             f"{len(conflicts)} conflict(s)" if conflicts else "none",
             count=len(conflicts),
         )
     except Exception as exc:
-        found.add("kg.conflicts", "warn", f"unavailable: {exc}")
+        found.add(KG_CONFLICTS, WARN, f"unavailable: {exc}")
 
 
 def check_content(found: Findings, vault: Path, config: dict[str, Any]) -> None:
     """Compile settings, lint, claims and graph conflicts for a vault with a wiki."""
-    compile_cfg = config.get("compile") or {}
+    compile_cfg = config.get(COMPILE) or {}
     found.add(
         "compile.config",
         "ok",
         (
-            f"schema_required={bool(compile_cfg.get('schema_required'))} "
+            f"schema_required={bool(compile_cfg.get(SCHEMA_REQUIRED))} "
             f"extract_claims={bool(compile_cfg.get('extract_claims', True))} "
             f"fail_on_kg_conflicts={bool(compile_cfg.get('fail_on_kg_conflicts', True))}"
         ),

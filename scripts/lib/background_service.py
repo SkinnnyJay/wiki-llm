@@ -18,6 +18,11 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
+from lib.choices import FOREIGN_PORT, RUNNING, STALE
+from lib.fields import KIND, VAULT, VERSION
+from lib.layout import JSON_SUFFIX, TMP_DIR
+from lib.text_formats import UTF8, WIN32_PLATFORM
+
 MAX_PORT = 65535
 
 RECORD_VERSION = 2
@@ -48,12 +53,12 @@ class ServiceRecord:
             raw = json.loads(text)
         except (ValueError, json.JSONDecodeError):
             return None
-        if not isinstance(raw, dict) or raw.get("version") != RECORD_VERSION:
+        if not isinstance(raw, dict) or raw.get(VERSION) != RECORD_VERSION:
             return None
         try:
             pid, port = int(raw["pid"]), int(raw["port"])
-            kind, host = str(raw["kind"]), str(raw["host"])
-            vault, token = str(raw["vault"]), str(raw["token"])
+            kind, host = str(raw[KIND]), str(raw["host"])
+            vault, token = str(raw[VAULT]), str(raw["token"])
         except (KeyError, TypeError, ValueError):
             return None
         if pid <= 0 or not 0 < port <= MAX_PORT or not token:
@@ -72,13 +77,13 @@ class ServiceState:
 
 def record_path(vault: Path, kind: ServiceKind) -> Path:
     """Records live outside any generated directory, so a rebuild cannot orphan one."""
-    return vault / ".tmp" / f"{kind}.json"
+    return vault / TMP_DIR / f"{kind}{JSON_SUFFIX}"
 
 
 def read_record(vault: Path, kind: ServiceKind) -> ServiceRecord | None:
     p = record_path(vault, kind)
     try:
-        return ServiceRecord.parse(p.read_text(encoding="utf-8"))
+        return ServiceRecord.parse(p.read_text(encoding=UTF8))
     except OSError:
         return None
 
@@ -86,7 +91,7 @@ def read_record(vault: Path, kind: ServiceKind) -> ServiceRecord | None:
 def write_record(vault: Path, record: ServiceRecord) -> Path:
     p = record_path(vault, record.kind)  # type: ignore[arg-type]
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(record.to_json(), encoding="utf-8")
+    p.write_text(record.to_json(), encoding=UTF8)
     return p
 
 
@@ -112,7 +117,7 @@ def _windows_pid_is_running(pid: int) -> bool:
 def pid_is_running(pid: int) -> bool:
     if pid <= 0:
         return False
-    if sys.platform == "win32":
+    if sys.platform == WIN32_PLATFORM:
         return _windows_pid_is_running(pid)
     try:
         os.kill(pid, 0)
@@ -124,7 +129,7 @@ def pid_is_running(pid: int) -> bool:
 
 
 def terminate_pid(pid: int) -> bool:
-    if sys.platform == "win32":
+    if sys.platform == WIN32_PLATFORM:
         result = subprocess.run(
             ["taskkill", "/PID", str(pid), "/F"],
             stdout=subprocess.DEVNULL,
@@ -167,14 +172,14 @@ def resolve_state(
         return _unrecorded_state(host, port, listening=listening, legacy_present=legacy_present)
 
     if not pid_is_running(record.pid):
-        return ServiceState("stale", record, f"process {record.pid} is not running")
+        return ServiceState(STALE, record, f"process {record.pid} is not running")
 
     mismatch = _ownership_mismatch(record, vault, host, port)
     if mismatch is not None:
-        return ServiceState("foreign_port", record, mismatch)
+        return ServiceState(FOREIGN_PORT, record, mismatch)
     if not listening:
-        return ServiceState("stale", record, f"process {record.pid} is alive but not listening")
-    return ServiceState("running", record)
+        return ServiceState(STALE, record, f"process {record.pid} is alive but not listening")
+    return ServiceState(RUNNING, record)
 
 
 def _unrecorded_state(
@@ -184,7 +189,7 @@ def _unrecorded_state(
         return ServiceState("legacy_record", None, "record predates the current format")
     if listening:
         return ServiceState(
-            "foreign_port",
+            FOREIGN_PORT,
             None,
             f"{host}:{port} is in use by a process we did not start",
         )
@@ -232,7 +237,7 @@ def make_record(kind: ServiceKind, **fields: Any) -> ServiceRecord:
 
 
 def describe(state: ServiceState) -> str:
-    if state.status == "running" and state.record:
+    if state.status == RUNNING and state.record:
         return (
             f"already running (PID {state.record.pid}) at "
             f"http://{state.record.host}:{state.record.port}/"

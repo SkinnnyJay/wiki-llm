@@ -9,8 +9,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from lib.choices import GRAPH, KNOWLEDGE, LINKS
+from lib.config_keys import PERSONA
+from lib.fields import EDGES, KIND, NAME, NODES, PATH, SOURCE, TARGET, TITLE
+from lib.layout import TAGS_INDEX_FILE, TEMPLATES_DIR, WIKI
 from lib.paths import plugin_root
 from lib.sitegen import collect_wiki
+from lib.text_formats import DEFAULT_PERSONA_NAME, UTF8
 
 
 def _valid_edges(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -18,7 +23,7 @@ def _valid_edges(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> li
     seen: set[tuple[str, str]] = set()
     out: list[dict[str, Any]] = []
     for e in edges:
-        s, t = e.get("source"), e.get("target")
+        s, t = e.get(SOURCE), e.get(TARGET)
         if not isinstance(s, str) or not isinstance(t, str):
             continue
         if s not in ids or t not in ids or s == t:
@@ -27,15 +32,15 @@ def _valid_edges(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> li
         if key in seen:
             continue
         seen.add(key)
-        out.append({"source": s, "target": t, "kind": e.get("kind", "link")})
+        out.append({"source": s, "target": t, "kind": e.get(KIND, "link")})
     return out
 
 
 def _undirected_degrees(node_ids: set[str], edges: list[dict[str, Any]]) -> dict[str, int]:
     deg = {n: 0 for n in node_ids}
     for e in edges:
-        deg[e["source"]] = deg.get(e["source"], 0) + 1
-        deg[e["target"]] = deg.get(e["target"], 0) + 1
+        deg[e[SOURCE]] = deg.get(e[SOURCE], 0) + 1
+        deg[e[TARGET]] = deg.get(e[TARGET], 0) + 1
     return deg
 
 
@@ -112,14 +117,14 @@ def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
     Respects graph config: tag_edges, include_raw_nodes, curated_by_edges.
     Returns (raw_nodes, tag_edges) — both empty if tag_edges disabled.
     """
-    graph_cfg = cfg.get("graph") or {}
+    graph_cfg = cfg.get(GRAPH) or {}
     if not graph_cfg.get("tag_edges", True):
         return [], []
 
     include_raw = graph_cfg.get("include_raw_nodes", True)
     include_curated = graph_cfg.get("curated_by_edges", True)
 
-    index = _load_tag_index(vault / "raw" / ".tags.json")
+    index = _load_tag_index(vault / "raw" / TAGS_INDEX_FILE)
 
     all_raw: set[str] = set()
     for paths in index.values():
@@ -134,7 +139,7 @@ def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
 
     edges = _shared_tag_edges(index)
     if include_curated:
-        edges.extend(_curated_edges(vault / "wiki", index))
+        edges.extend(_curated_edges(vault / WIKI, index))
 
     return raw_nodes, edges
 
@@ -173,7 +178,7 @@ def _assign_clusters(
     """Stamp each node's cluster and degree; return cluster metadata (knowledge mode)."""
     clusters: list[dict[str, Any]] = []
     mapping: dict[str, int] = {}
-    if mode == "knowledge" and slim:
+    if mode == KNOWLEDGE and slim:
         groups = _connected_components({n["id"] for n in slim}, pairs)
         mapping, clusters = _cluster_metadata(groups, id_to_title)
     for n in slim:
@@ -188,35 +193,35 @@ def build_graph_bundle(vault: Path, cfg: dict[str, Any], out_dir: Path, mode: st
     mode: \"links\" — force layout by connectivity only; \"knowledge\" — color by connected
     component (link cluster).
     """
-    if mode not in ("links", "knowledge"):
+    if mode not in (LINKS, KNOWLEDGE):
         raise ValueError(mode)
     raw = collect_wiki(vault, cfg)
-    nodes_full = raw.get("nodes") or []
+    nodes_full = raw.get(NODES) or []
 
     tag_raw_nodes, tag_edges = _collect_tag_edges(vault, cfg)
     existing_ids = {n["id"] for n in nodes_full}
     nodes_full = nodes_full + [n for n in tag_raw_nodes if n["id"] not in existing_ids]
 
-    all_wiki_edges = (raw.get("edges") or []) + tag_edges
+    all_wiki_edges = (raw.get(EDGES) or []) + tag_edges
     edges = _valid_edges(nodes_full, all_wiki_edges)
 
-    id_to_title = {n["id"]: str(n.get("title") or n["id"]) for n in nodes_full}
+    id_to_title = {n["id"]: str(n.get(TITLE) or n["id"]) for n in nodes_full}
     slim: list[dict[str, Any]] = [
-        {"id": n["id"], "path": n["path"], "title": id_to_title[n["id"]]} for n in nodes_full
+        {"id": n["id"], "path": n[PATH], "title": id_to_title[n["id"]]} for n in nodes_full
     ]
     node_ids = {n["id"] for n in slim}
     deg = _undirected_degrees(node_ids, edges)
-    pairs = [(e["source"], e["target"]) for e in edges]
+    pairs = [(e[SOURCE], e[TARGET]) for e in edges]
 
     clusters = _assign_clusters(slim, mode, pairs, deg, id_to_title)
 
-    pname = str((cfg.get("persona") or {}).get("name") or "Gennie")
+    pname = str((cfg.get(PERSONA) or {}).get(NAME) or DEFAULT_PERSONA_NAME)
     payload: dict[str, Any] = {
         "meta": {
             "mode": mode,
             "persona_name": pname,
             "title": "Wiki link graph"
-            if mode == "links"
+            if mode == LINKS
             else "Knowledge clusters (linked components)",
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "vault_path": str(vault.resolve()),
@@ -230,10 +235,10 @@ def build_graph_bundle(vault: Path, cfg: dict[str, Any], out_dir: Path, mode: st
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "graph-data.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding=UTF8
     )
 
-    tpl = plugin_root() / "templates" / "graph-bundle"
+    tpl = plugin_root() / TEMPLATES_DIR / "graph-bundle"
     if not tpl.is_dir():
         raise FileNotFoundError(f"Missing graph template: {tpl}")
     for f in tpl.iterdir():

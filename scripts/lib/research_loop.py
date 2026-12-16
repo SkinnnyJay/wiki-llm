@@ -8,8 +8,12 @@ import time
 from pathlib import Path
 from typing import Any
 
+from lib.config_keys import ENABLED, RESEARCH_LOOP
+from lib.fields import SOURCE
 from lib.hooks import maybe_play_sound
+from lib.layout import JSON_SUFFIX
 from lib.research_tasks import TASK_HANDLERS, TaskContext
+from lib.text_formats import UTF8
 
 
 def _yaml_load(text: str, *, path: Path, explicit_suffix: bool) -> Any:
@@ -26,10 +30,10 @@ def _yaml_load(text: str, *, path: Path, explicit_suffix: bool) -> Any:
 
 
 def load_tasks_file(path: Path) -> dict[str, Any]:
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding=UTF8)
     suf = path.suffix.lower()
     data: Any
-    if suf == ".json":
+    if suf == JSON_SUFFIX:
         data = json.loads(text)
     elif suf in (".yaml", ".yml"):
         data = _yaml_load(text, path=path, explicit_suffix=True)
@@ -46,7 +50,7 @@ def load_tasks_file(path: Path) -> dict[str, Any]:
 
 
 def _enabled_or_listing(rcfg: dict[str, Any], *, dry_run: bool) -> bool:
-    if rcfg.get("enabled"):
+    if rcfg.get(ENABLED):
         return True
     if dry_run:
         print(
@@ -86,7 +90,7 @@ def _runnable(tasks: list[Any], task_id: str | None) -> list[tuple[str, dict[str
 
 def _run_task(ctx: TaskContext, task: dict[str, Any], tid: str, exit_code: int) -> int:
     """Run one task and return the run's updated exit code."""
-    source = str(task.get("source") or "")
+    source = str(task.get(SOURCE) or "")
     handler = TASK_HANDLERS.get(source)
     if handler is None:
         print(
@@ -128,7 +132,7 @@ def run_research_loop(
     dry_run: bool = False,
     force_adapter: bool = False,
 ) -> int:
-    rcfg = cfg.get("research_loop") or {}
+    rcfg = cfg.get(RESEARCH_LOOP) or {}
     if not _enabled_or_listing(rcfg, dry_run=dry_run):
         return 1
     tasks = _load_task_list(vault / (rcfg.get("tasks_file") or "research-tasks.json"))
@@ -145,12 +149,12 @@ def run_research_loop(
     exit_code = 0
     for tid, task in _runnable(tasks, task_id):
         if dry_run:
-            print(f"[dry-run] task {tid!r} source={str(task.get('source') or '')!r}")
+            print(f"[dry-run] task {tid!r} source={str(task.get(SOURCE) or '')!r}")
         else:
             exit_code = _run_task(ctx, task, tid, exit_code)
         ran += 1
     if ran == 0:
         return _report_nothing_ran(task_id, dry_run=dry_run)
     if not dry_run and exit_code == 0 and ran > 0:
-        maybe_play_sound(cfg, "research_loop")
+        maybe_play_sound(cfg, RESEARCH_LOOP)
     return exit_code

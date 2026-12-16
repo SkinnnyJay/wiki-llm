@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib.fields import CREATED, ROUNDS, SESSION_ID, TAGS, UPDATED
 from lib.session_memory_files import (
     _FM_END,
     _ROUNDS_MARKER,
@@ -32,6 +33,7 @@ from lib.session_memory_query import (
     memory_prune,
     memory_recall,
 )
+from lib.text_formats import DECODE_REPLACE, UTF8
 
 __all__ = [
     "MAX_PREVIEW_CHARS",
@@ -78,13 +80,13 @@ def _open_session(vault: Path, cfg: dict[str, Any], session_id: str) -> tuple[st
 def _load_session(path: Path, sid: str, now: str) -> tuple[dict[str, str], str]:
     """Existing frontmatter and body (empty for a new session), stamped with ``now``."""
     if path.is_file():
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = path.read_text(encoding=UTF8, errors=DECODE_REPLACE)
         fm, body = _parse_simple_frontmatter(text)
     else:
         fm, body = {}, ""
-    fm.setdefault("session_id", sid)
-    fm.setdefault("created", now)
-    fm["updated"] = now
+    fm.setdefault(SESSION_ID, sid)
+    fm.setdefault(CREATED, now)
+    fm[UPDATED] = now
     return fm, body
 
 
@@ -101,7 +103,7 @@ def _with_skeleton(body: str, sid: str) -> str:
 def _write_session(
     vault: Path, cfg: dict[str, Any], path: Path, fm: dict[str, str], body: str
 ) -> Path:
-    path.write_text(_dump_frontmatter(fm) + body, encoding="utf-8")
+    path.write_text(_dump_frontmatter(fm) + body, encoding=UTF8)
     auto_prune_if_needed(vault, cfg)
     return path
 
@@ -117,7 +119,7 @@ def memory_save(
     sid, path = _open_session(vault, cfg, session_id)
     fm, body = _load_session(path, sid, _utc_now())
     if opts.tags:
-        fm["tags"] = _merge_tags(fm.get("tags", ""), opts.tags)
+        fm[TAGS] = _merge_tags(fm.get(TAGS, ""), opts.tags)
     if opts.metadata is not None:
         fm["meta_json"] = json.dumps(opts.metadata, ensure_ascii=False)
     body = _with_skeleton(body, sid)
@@ -126,7 +128,7 @@ def memory_save(
     if opts.summary is not None:
         body = _replace_section(body, _SECTION_AGENT, opts.summary.strip())
     rounds = len(re.findall(r"\*\*[^*]+\*\* \| Round \d+", body))
-    fm["rounds"] = str(rounds)
+    fm[ROUNDS] = str(rounds)
     return _write_session(vault, cfg, path, fm, body)
 
 
@@ -159,11 +161,11 @@ def memory_log_round(
     now = _utc_now()
     fm, body = _load_session(path, sid, now)
     try:
-        n = int(fm.get("rounds", "0") or "0")
+        n = int(fm.get(ROUNDS, "0") or "0")
     except ValueError:
         n = 0
     n += 1
-    fm["rounds"] = str(n)
+    fm[ROUNDS] = str(n)
     body = _with_skeleton(body, sid)
     block = f"\n---\n\n**{now}** | Round {n}\n\n{preview}\n"
     if _ROUNDS_MARKER in body:
@@ -182,17 +184,17 @@ def memory_list(
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for p in _resolve_sessions(vault, cfg, session_id=session_id, tag=tag):
-        text = p.read_text(encoding="utf-8", errors="replace")
+        text = p.read_text(encoding=UTF8, errors=DECODE_REPLACE)
         fm, _ = _parse_simple_frontmatter(text)
         st = p.stat()
         rows.append(
             {
                 "session_id": p.stem,
                 "path": p.relative_to(vault).as_posix(),
-                "created": fm.get("created", ""),
-                "updated": fm.get("updated", ""),
+                "created": fm.get(CREATED, ""),
+                "updated": fm.get(UPDATED, ""),
                 "tags": _fm_tags(fm),
-                "rounds": int(fm.get("rounds", "0") or "0"),
+                "rounds": int(fm.get(ROUNDS, "0") or "0"),
                 "mtime": st.st_mtime,
             }
         )
@@ -205,4 +207,4 @@ def memory_show(vault: Path, cfg: dict[str, Any], session_id: str) -> str:
     path = memory_dir(vault, cfg) / f"{sid}.md"
     if not path.is_file():
         raise FileNotFoundError(str(path))
-    return path.read_text(encoding="utf-8", errors="replace")
+    return path.read_text(encoding=UTF8, errors=DECODE_REPLACE)

@@ -7,6 +7,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+from lib.choices import JSON_FORMAT, NETWORK
+from lib.environment import VAULT_ENV
+from lib.fields import FAILED
+from lib.layout import PLUGIN_NAME, PROJECT_DIR, SCRIPTS_DIR
 from lib.paths import plugin_root
 from lib.test_report_checks import (
     claude_validate_row,
@@ -34,9 +38,9 @@ __all__ = [
 def _vault_rows(root: Path, py: str, llm: Path, *, network: bool) -> list[ReportRow]:
     with tempfile.TemporaryDirectory() as td:
         scratch = Path(td)
-        (scratch / "proj").mkdir()
+        (scratch / PROJECT_DIR).mkdir()
         env_v = _env_with_scripts(root)
-        env_v["LLM_WIKI_VAULT"] = str(scratch / "proj" / "llm-wiki")
+        env_v[VAULT_ENV] = str(scratch / PROJECT_DIR / PLUGIN_NAME)
         flow = VaultFlow(CommandRunner(root, env_v), py, llm, scratch)
         return [
             *flow.setup_rows(),
@@ -55,10 +59,10 @@ def run_test_report(
     """Run integration checks; print table; return 0 iff no failures (skips OK)."""
     root = plugin_root()
     py = sys.executable
-    llm = root / "scripts" / "llm_wiki.py"
+    llm = root / SCRIPTS_DIR / "llm_wiki.py"
 
-    if str(root / "scripts") not in sys.path:
-        sys.path.insert(0, str(root / "scripts"))
+    if str(root / SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(root / SCRIPTS_DIR))
     from llm_wiki import build_parser
 
     from lib.cli_spec import top_level_subcommands
@@ -80,13 +84,13 @@ def run_test_report(
         print_plain(rows, summary)
     if json_out:
         write_json(json_out, rows, summary)
-    return 1 if summary["failed"] else 0
+    return 1 if summary[FAILED] else 0
 
 
 def cmd_test_report(args) -> int:
-    json_path = Path(args.json) if getattr(args, "json", None) else None
+    json_path = Path(args.json) if getattr(args, JSON_FORMAT, None) else None
     return run_test_report(
-        network=getattr(args, "network", False),
+        network=getattr(args, NETWORK, False),
         json_out=json_path,
         markdown=not getattr(args, "plain", False),
     )

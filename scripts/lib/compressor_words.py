@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from lib.choices import DIFF
+from lib.layout import DOCS_DIR
+
 _DEFAULT_ABBREV: dict[str, str] = {
     "because": "bc",
     "should": "shd",
@@ -20,14 +23,14 @@ _DEFAULT_ABBREV: dict[str, str] = {
     "authentication": "auth",
     "authorization": "authz",
     "implementation": "impl",
-    "documentation": "docs",
+    "documentation": DOCS_DIR,
     "infrastructure": "infra",
     "repository": "repo",
     "database": "db",
     "message": "msg",
     "response": "resp",
     "request": "req",
-    "different": "diff",
+    "different": DIFF,
     "important": "imp",
     "probably": "prob",
     "something": "sth",

@@ -5,7 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from lib.fields import NUMERIC, VALUE
 from lib.metrics_stats import _to_float
+from lib.text_formats import UTC_OFFSET_SUFFIX
 
 ISO_DATE_CHARS = 10
 DAYS_PER_WEEK = 7
@@ -38,8 +40,8 @@ def _use_day_buckets(ts_list: list[str]) -> bool:
     first = min(ts_list)
     last = max(ts_list)
     try:
-        d0 = datetime.fromisoformat(first.replace("Z", "+00:00"))
-        d1 = datetime.fromisoformat(last.replace("Z", "+00:00"))
+        d0 = datetime.fromisoformat(first.replace("Z", UTC_OFFSET_SUFFIX))
+        d1 = datetime.fromisoformat(last.replace("Z", UTC_OFFSET_SUFFIX))
         span_days = max(1, (d1 - d0).days + 1)
     except ValueError:
         span_days = 30
@@ -52,7 +54,7 @@ def _bucketed_values(
     key_nums: dict[str, list[tuple[str, float]]] = {}
     for r in records:
         k = str(r.get("key", "?"))
-        v = _to_float(r.get("value"))
+        v = _to_float(r.get(VALUE))
         if v is None and numeric_keys_only:
             continue
         ts = r.get("ts", "")
@@ -115,9 +117,9 @@ def _build_timeline_series(
 
 def _latency_percentile_chart_data(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Bar chart: p50/p90/p99 for keys ending in _ms or numeric rows."""
-    ms_rows = [r for r in rows if r.get("numeric") and str(r["key"]).endswith("_ms")]
+    ms_rows = [r for r in rows if r.get(NUMERIC) and str(r["key"]).endswith("_ms")]
     if not ms_rows:
-        ms_rows = [r for r in rows if r.get("numeric")]
+        ms_rows = [r for r in rows if r.get(NUMERIC)]
     labels = [r["key"] for r in ms_rows[:12]]
     return {
         "labels": labels,

@@ -8,7 +8,11 @@ import time
 from pathlib import Path
 from typing import Any
 
+from lib.choices import CHROMADB, COSINE, MEMORY
+from lib.config_keys import CHROMADB_DIR_KEY, PERFORMANCE
 from lib.config_loader import resolve_storage_path
+from lib.fields import DOCUMENTS, METADATAS, PATH, ROOM, TAGS, TITLE, WING
+from lib.layout import MEMORY_REL_PREFIX, RAW_PREFIX, WIKI, WIKI_PREFIX
 from lib.search import (
     SearchFilters,
     SearchResult,
@@ -23,8 +27,8 @@ DEFAULT_COLLECTION_NAME = "wiki_pages"
 DEFAULT_BATCH_SIZE = 100
 MIN_BATCH_SIZE = 1
 MAX_BATCH_SIZE = 10_000
-DEFAULT_DISTANCE_FUNCTION = "cosine"
-ALLOWED_DISTANCE_FUNCTIONS = frozenset({"cosine", "l2", "ip"})
+DEFAULT_DISTANCE_FUNCTION = COSINE
+ALLOWED_DISTANCE_FUNCTIONS = frozenset({COSINE, "l2", "ip"})
 MAX_INDEX_DOCUMENT_CHARS = 80_000
 MAX_QUERY_DOCUMENT_CHARS = 8_000
 MAX_SNIPPET_CHARS = 200
@@ -54,12 +58,12 @@ def _distance_function(value: object) -> str:
 
 
 def _in_scope(path: str, scope: str) -> bool:
-    if scope == "wiki":
-        return path.startswith("wiki/")
+    if scope == WIKI:
+        return path.startswith(WIKI_PREFIX)
     if scope == "raw":
-        return path.startswith("raw/")
-    if scope == "memory":
-        return "raw/memory/" in path
+        return path.startswith(RAW_PREFIX)
+    if scope == MEMORY:
+        return MEMORY_REL_PREFIX in path
     return True
 
 
@@ -71,20 +75,20 @@ def _query_result(
     filters: SearchFilters,
 ) -> SearchResult | None:
     """One Chroma hit as a result, or None when the filters exclude it."""
-    path = str(meta.get("path") or doc_id)
+    path = str(meta.get(PATH) or doc_id)
     if not _in_scope(path, filters.scope):
         return None
-    tags_s = str(meta.get("tags") or "")
+    tags_s = str(meta.get(TAGS) or "")
     tag_list = [t.strip() for t in tags_s.split(",") if t.strip()]
     if filters.tag and filters.tag not in tag_list:
         return None
-    wmeta = str(meta.get("wing") or "")
-    rmeta = str(meta.get("room") or "")
+    wmeta = str(meta.get(WING) or "")
+    rmeta = str(meta.get(ROOM) or "")
     if filters.wing and wmeta != filters.wing:
         return None
     if filters.room and rmeta != filters.room:
         return None
-    title = str(meta.get("title") or Path(path).stem)
+    title = str(meta.get(TITLE) or Path(path).stem)
     body_snip = (document or "").replace("\n", " ")[:MAX_SNIPPET_CHARS]
     score = round(1.0 - float(dist), 4) if dist is not None else 0.5
     return SearchResult(
@@ -107,12 +111,12 @@ class ChromaDBSearchBackend:
         self._vault = vault
         self._cfg = cfg
         self._metrics: Any = None
-        performance = _mapping_or_empty(cfg.get("performance"))
-        perf = _mapping_or_empty(performance.get("chromadb"))
+        performance = _mapping_or_empty(cfg.get(PERFORMANCE))
+        perf = _mapping_or_empty(performance.get(CHROMADB))
         self._collection_name = str(perf.get("collection_name") or DEFAULT_COLLECTION_NAME)
         self._batch_size = _positive_batch_size(perf.get("batch_size", DEFAULT_BATCH_SIZE))
         self._distance_function = _distance_function(perf.get("distance_fn"))
-        chroma_dir = resolve_storage_path(vault, cfg, "chromadb_dir")
+        chroma_dir = resolve_storage_path(vault, cfg, CHROMADB_DIR_KEY)
         chroma_dir.mkdir(parents=True, exist_ok=True)
         self._client = chromadb.PersistentClient(path=str(chroma_dir))
         self._collection = self._client.get_or_create_collection(
@@ -160,11 +164,11 @@ class ChromaDBSearchBackend:
             self._metrics.record(
                 "search.reindex_ms",
                 elapsed_ms,
-                meta={"files": len(files), "backend": "chromadb"},
+                meta={"files": len(files), "backend": CHROMADB},
             )
         return {
             "indexed": len(files),
-            "backend": "chromadb",
+            "backend": CHROMADB,
             "collection": self._collection_name,
             "elapsed_ms": elapsed_ms,
         }
@@ -184,9 +188,9 @@ class ChromaDBSearchBackend:
         n_results = min(max(filters.limit * 4, filters.limit), 50)
         res = self._collection.query(query_texts=[query], n_results=n_results)
         ids = res.get("ids") or [[]]
-        docs = res.get("documents") or [[]]
+        docs = res.get(DOCUMENTS) or [[]]
         dists = res.get("distances") or [[]]
-        metas = res.get("metadatas") or [[]]
+        metas = res.get(METADATAS) or [[]]
         out: list[SearchResult] = []
         row_ids = ids[0] if ids else []
         row_docs = docs[0] if docs else []
@@ -214,10 +218,10 @@ class ChromaDBSearchBackend:
     def find_related(self, page_path: str, *, limit: int = 5) -> list[SearchResult]:
         self._maybe_reindex_if_empty()
         try:
-            got = self._collection.get(ids=[page_path], include=["documents", "metadatas"])
+            got = self._collection.get(ids=[page_path], include=[DOCUMENTS, METADATAS])
             if not got.get("ids"):
                 return []
-            doc = (got.get("documents") or [None])[0]
+            doc = (got.get(DOCUMENTS) or [None])[0]
             if not doc:
                 return []
         except Exception:
@@ -226,24 +230,24 @@ class ChromaDBSearchBackend:
             query_texts=[doc[:MAX_QUERY_DOCUMENT_CHARS]], n_results=limit + 3
         )
         ids = (res.get("ids") or [[]])[0]
-        docs = (res.get("documents") or [[]])[0]
+        docs = (res.get(DOCUMENTS) or [[]])[0]
         dists = (res.get("distances") or [[]])[0]
-        metas = (res.get("metadatas") or [[]])[0]
+        metas = (res.get(METADATAS) or [[]])[0]
         out: list[SearchResult] = []
         for i, pid in enumerate(ids):
             if pid == page_path:
                 continue
             meta = metas[i] if i < len(metas) else {}
-            path = str(meta.get("path") or pid)
-            title = str(meta.get("title") or Path(path).stem)
-            tags_s = str(meta.get("tags") or "")
+            path = str(meta.get(PATH) or pid)
+            title = str(meta.get(TITLE) or Path(path).stem)
+            tags_s = str(meta.get(TAGS) or "")
             tag_list = [t.strip() for t in tags_s.split(",") if t.strip()]
             body_snip = (docs[i] if i < len(docs) else "") or ""
             body_snip = re.sub(r"\s+", " ", body_snip)[:MAX_SNIPPET_CHARS]
             dist = dists[i] if i < len(dists) else None
             score = round(1.0 - float(dist), 4) if dist is not None else 0.5
-            wmeta = str(meta.get("wing") or "")
-            rmeta = str(meta.get("room") or "")
+            wmeta = str(meta.get(WING) or "")
+            rmeta = str(meta.get(ROOM) or "")
             out.append(
                 SearchResult(
                     path=path,
@@ -265,7 +269,7 @@ class ChromaDBSearchBackend:
         except Exception:
             n = 0
         return {
-            "backend": "chromadb",
+            "backend": CHROMADB,
             "indexed_pages": n,
             "collection": self._collection_name,
         }

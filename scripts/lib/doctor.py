@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from lib.choices import WARN
 from lib.doctor_checks import (
     Findings,
     check_config,
@@ -14,6 +15,8 @@ from lib.doctor_checks import (
     check_mcp,
     check_vault,
 )
+from lib.fields import ERROR, STATUS
+from lib.layout import WIKI
 
 
 def doctor_report(vault: Path, *, fix: bool = False) -> dict[str, Any]:
@@ -26,11 +29,11 @@ def doctor_report(vault: Path, *, fix: bool = False) -> dict[str, Any]:
     check_directories(found, vault, fix=fix)
     check_mcp(found, config)
     check_environment(found, vault)
-    if config is not None and (vault / "wiki").is_dir():
+    if config is not None and (vault / WIKI).is_dir():
         check_content(found, vault, config)
 
-    errors = sum(check["status"] == "error" for check in found.checks)
-    warnings = sum(check["status"] == "warn" for check in found.checks)
+    errors = sum(check[STATUS] == ERROR for check in found.checks)
+    warnings = sum(check[STATUS] == WARN for check in found.checks)
     return {
         "vault_path": str(vault),
         "ok": errors == 0,

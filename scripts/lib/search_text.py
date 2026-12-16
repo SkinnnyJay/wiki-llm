@@ -5,6 +5,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from lib.fields import ROOM, TAGS, TITLE, WING
+from lib.layout import MARKDOWN_GLOB, WIKI
+from lib.text_formats import DECODE_REPLACE, UTF8
+
 SHORT_WORD_CHARS = 2
 MIN_PICKED_TERMS = 2
 
@@ -25,8 +29,8 @@ def _parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
 
 
 def _title_from(fm: dict[str, str], body: str, path: str) -> str:
-    if fm.get("title"):
-        return fm["title"]
+    if fm.get(TITLE):
+        return fm[TITLE]
     heading = re.search(r"^#\s+(.+)$", body, re.MULTILINE)
     if heading:
         return heading.group(1).strip()
@@ -34,7 +38,7 @@ def _title_from(fm: dict[str, str], body: str, path: str) -> str:
 
 
 def _tags_for_file(fm: dict[str, str]) -> list[str]:
-    raw = fm.get("llm_wiki_tags", "") or fm.get("tags", "")
+    raw = fm.get("llm_wiki_tags", "") or fm.get(TAGS, "")
     raw = raw.strip("[]")
     if not raw:
         return []
@@ -43,8 +47,8 @@ def _tags_for_file(fm: dict[str, str]) -> list[str]:
 
 def _wing_room_for_file(fm: dict[str, str]) -> tuple[str, str]:
     """Palace-style scope: project/person (wing) and topic (room)."""
-    wing = (fm.get("wing") or fm.get("llm_wiki_wing") or "").strip()
-    room = (fm.get("room") or fm.get("llm_wiki_room") or "").strip()
+    wing = (fm.get(WING) or fm.get("llm_wiki_wing") or "").strip()
+    room = (fm.get(ROOM) or fm.get("llm_wiki_room") or "").strip()
     return wing, room
 
 
@@ -105,15 +109,15 @@ def prepare_fts5_match_query(raw: str) -> str:
 def _walk_vault_md(vault: Path) -> list[tuple[str, str]]:
     """Return (relative_path, full_text) for every .md in wiki/ and raw/."""
     files: list[tuple[str, str]] = []
-    for subdir in ("wiki", "raw"):
+    for subdir in (WIKI, "raw"):
         d = vault / subdir
         if not d.is_dir():
             continue
-        for md in sorted(d.rglob("*.md")):
+        for md in sorted(d.rglob(MARKDOWN_GLOB)):
             if ".og" in md.parts:
                 continue
             try:
-                text = md.read_text(encoding="utf-8", errors="replace")
+                text = md.read_text(encoding=UTF8, errors=DECODE_REPLACE)
             except OSError:
                 continue
             rel = md.relative_to(vault).as_posix()

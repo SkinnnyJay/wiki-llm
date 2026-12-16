@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from lib.fields import NUMERIC, VALUE
+
 
 def _percentile(sorted_vals: list[float], p: float) -> float:
     if not sorted_vals:
@@ -44,19 +46,19 @@ def aggregate_for_summary(records: list[dict[str, Any]]) -> dict[str, Any]:
     for k, items in sorted(by_key.items()):
         nums: list[float] = []
         for r in items:
-            f = _to_float(r.get("value"))
+            f = _to_float(r.get(VALUE))
             if f is not None:
                 nums.append(f)
         nums.sort()
         row: dict[str, Any] = {"key": k, "count": len(items)}
         if nums:
-            row["numeric"] = True
+            row[NUMERIC] = True
             row["avg"] = round(sum(nums) / len(nums), 3)
             row["p50"] = round(_percentile(nums, 50), 3)
             row["p90"] = round(_percentile(nums, 90), 3)
             row["p99"] = round(_percentile(nums, 99), 3)
         else:
-            row["numeric"] = False
+            row[NUMERIC] = False
         rows.append(row)
 
     ts_list = [r.get("ts", "") for r in records if r.get("ts")]

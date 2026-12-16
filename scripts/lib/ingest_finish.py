@@ -18,7 +18,10 @@ from ingest.dedup import (
 from ingest.tagger import detect_tags, merge_tags, register_tags
 
 from lib import git as vgit
+from lib.choices import INGEST, INGEST_PHASE
+from lib.config_keys import ENABLED, KNOWLEDGE_GRAPH, SNAPSHOT_MESSAGE_PREFIX
 from lib.hooks import maybe_play_sound
+from lib.text_formats import DECODE_REPLACE, UTF8
 
 
 def _build_llm_wiki_frontmatter(
@@ -177,7 +180,7 @@ def _git_snapshot_stage(
     if not cfg.get("git", {}).get("snapshot_after_ingest"):
         return
     try:
-        prefix = cfg.get("git", {}).get("snapshot_message_prefix") or "[ingest]"
+        prefix = cfg.get("git", {}).get(SNAPSHOT_MESSAGE_PREFIX) or INGEST_PHASE
         subject = f"{prefix} {output_path.name}"
         msg = f"{subject}\n\n{commit_body}" if commit_body else subject
         print(vgit.git_snapshot(vault, cfg, msg).message)
@@ -188,8 +191,8 @@ def _git_snapshot_stage(
 
 
 def _kg_update_stage(vault: Path, cfg: dict[str, Any]) -> None:
-    kg_cfg = cfg.get("knowledge_graph") or {}
-    if not (kg_cfg.get("enabled", True) and kg_cfg.get("auto_update_on_ingest", True)):
+    kg_cfg = cfg.get(KNOWLEDGE_GRAPH) or {}
+    if not (kg_cfg.get(ENABLED, True) and kg_cfg.get("auto_update_on_ingest", True)):
         return
     try:
         from lib.knowledge_graph import get_kg_backend
@@ -224,14 +227,14 @@ def post_ingest(vault: Path, cfg: dict[str, Any], output_path: Path, **options: 
       8. Git snapshot
     """
     opts = PostIngestOptions(**options)
-    raw_text = output_path.read_text(encoding="utf-8", errors="replace")
+    raw_text = output_path.read_text(encoding=UTF8, errors=DECODE_REPLACE)
     clean_body = strip_llm_wiki_keys(raw_text)
 
     sec_cfg = cfg.get("ingestion_security") or {}
     dedup_cfg = cfg.get("ingestion_dedup") or {}
     tag_cfg = cfg.get("ingestion_tagging") or {}
     hash_str: str | None = None
-    if dedup_cfg.get("enabled", True):
+    if dedup_cfg.get(ENABLED, True):
         hash_str = content_hash(clean_body)
 
     if hash_str and _blocked_as_duplicate(
@@ -240,7 +243,7 @@ def post_ingest(vault: Path, cfg: dict[str, Any], output_path: Path, **options: 
         return 2
 
     security_result: dict[str, Any] | None = None
-    if opts.force_security or sec_cfg.get("enabled", False):
+    if opts.force_security or sec_cfg.get(ENABLED, False):
         blocked, security_result = _security_stage(
             sec_cfg, clean_body, output_path, force=opts.force
         )
@@ -249,13 +252,13 @@ def post_ingest(vault: Path, cfg: dict[str, Any], output_path: Path, **options: 
 
     tags: list[str] | None = None
     tags_source: str | None = None
-    if tag_cfg.get("enabled", True):
+    if tag_cfg.get(ENABLED, True):
         tag_path = _vault_relative(output_path, vault)
         tags, tags_source = _tagging_stage(cfg, tag_cfg, clean_body, tag_path, opts.manual_tags)
 
     fm_block = _build_llm_wiki_frontmatter(security_result, tags, tags_source, hash_str)
     new_text = _inject_merged_frontmatter(clean_body, fm_block)
-    output_path.write_text(new_text, encoding="utf-8")
+    output_path.write_text(new_text, encoding=UTF8)
 
     if hash_str:
         register_hash(vault, hash_str, output_path)
@@ -264,6 +267,6 @@ def post_ingest(vault: Path, cfg: dict[str, Any], output_path: Path, **options: 
 
     _git_snapshot_stage(vault, cfg, output_path, opts.commit_body)
     if not opts.suppress_sound:
-        maybe_play_sound(cfg, "ingest")
+        maybe_play_sound(cfg, INGEST)
     _kg_update_stage(vault, cfg)
     return 0

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
+from lib.text_formats import HTTPS_PREFIX, HTTPS_SCHEME
+
 HTTPS_PORT = 443
 
 
@@ -20,12 +22,12 @@ def validate_https_api_host(
     Raises SystemExit if the configured host is not allowed (prevents API key exfiltration).
     """
     if not configured or not str(configured).strip():
-        return f"https://{default_host}"
+        return f"{HTTPS_PREFIX}{default_host}"
 
     raw = str(configured).strip().rstrip("/")
-    parsed = urlparse(raw if "://" in raw else f"https://{raw}")
-    scheme = (parsed.scheme or "https").lower()
-    if scheme != "https":
+    parsed = urlparse(raw if "://" in raw else f"{HTTPS_PREFIX}{raw}")
+    scheme = (parsed.scheme or HTTPS_SCHEME).lower()
+    if scheme != HTTPS_SCHEME:
         raise SystemExit(f"{integration_name}: api_base_url must use https (got {scheme!r}).")
     host = (parsed.hostname or "").lower()
     if not host:
@@ -40,5 +42,5 @@ def validate_https_api_host(
     except ValueError as exc:
         raise SystemExit(f"{integration_name}: api_base_url has an invalid port.") from exc
     if port and port != HTTPS_PORT:
-        return f"https://{host}:{port}"
-    return f"https://{host}"
+        return f"{HTTPS_PREFIX}{host}:{port}"
+    return f"{HTTPS_PREFIX}{host}"

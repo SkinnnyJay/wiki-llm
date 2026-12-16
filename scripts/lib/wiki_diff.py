@@ -7,6 +7,11 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from lib.choices import DIFF
+from lib.fields import COUNT, ERROR, PATH, STATUS
+from lib.layout import KG_JSON_FILE, KG_SQLITE_FILE, MARKDOWN_GLOB, OUTPUTS_DIR, WIKI, WIKI_PREFIX
+from lib.text_formats import PREVIOUS_COMMIT, UTF8
+
 PATH_PAIR_PARTS = 2
 
 
@@ -26,7 +31,7 @@ def _git(vault: Path, *args: str) -> tuple[int, str]:
     return proc.returncode, out
 
 
-def wiki_paths_changed(vault: Path, since: str = "HEAD~1") -> dict[str, Any]:
+def wiki_paths_changed(vault: Path, since: str = PREVIOUS_COMMIT) -> dict[str, Any]:
     """List wiki/ and .kg* paths changed since git ref (requires vault git)."""
     code, _ = _git(vault, "rev-parse", "--is-inside-work-tree")
     if code != 0:
@@ -38,13 +43,13 @@ def wiki_paths_changed(vault: Path, since: str = "HEAD~1") -> dict[str, Any]:
         }
     code, out = _git(
         vault,
-        "diff",
+        DIFF,
         "--name-status",
         since,
         "--",
-        "wiki/",
-        ".kg.json",
-        ".kg.sqlite3",
+        WIKI_PREFIX,
+        KG_JSON_FILE,
+        KG_SQLITE_FILE,
         "raw/.tags.json",
     )
     changed: list[dict[str, str]] = []
@@ -59,9 +64,9 @@ def wiki_paths_changed(vault: Path, since: str = "HEAD~1") -> dict[str, Any]:
             else:
                 changed.append({"status": "?", "path": line})
     else:
-        wiki = vault / "wiki"
+        wiki = vault / WIKI
         if wiki.is_dir():
-            for p in wiki.rglob("*.md"):
+            for p in wiki.rglob(MARKDOWN_GLOB):
                 if ".og" in p.parts:
                     continue
                 changed.append(
@@ -89,7 +94,7 @@ def knowledge_diff(
     vault: Path,
     cfg: dict[str, Any],
     *,
-    since: str = "HEAD~1",
+    since: str = PREVIOUS_COMMIT,
 ) -> dict[str, Any]:
     paths = wiki_paths_changed(vault, since=since)
     stats = kg_snapshot_stats(vault, cfg)
@@ -97,18 +102,18 @@ def knowledge_diff(
         "ok": paths.get("ok", False),
         "since": since,
         "wiki_changed": paths.get("changed", []),
-        "wiki_changed_count": paths.get("count", 0),
+        "wiki_changed_count": paths.get(COUNT, 0),
         "kg_stats": stats,
-        "error": paths.get("error"),
+        "error": paths.get(ERROR),
     }
 
 
 def format_diff_text(report: dict[str, Any]) -> str:
     lines = [f"Knowledge diff since {report.get('since')}:"]
-    if report.get("error"):
-        lines.append(f"  note: {report['error']}")
+    if report.get(ERROR):
+        lines.append(f"  note: {report[ERROR]}")
     for ch in report.get("wiki_changed") or []:
-        lines.append(f"  {ch.get('status', '?')}\t{ch.get('path')}")
+        lines.append(f"  {ch.get(STATUS, '?')}\t{ch.get(PATH)}")
     if not report.get("wiki_changed"):
         lines.append("  (no wiki/.kg path changes)")
     kg = report.get("kg_stats") or {}
@@ -120,8 +125,8 @@ def format_diff_text(report: dict[str, Any]) -> str:
 
 
 def write_diff_json(vault: Path, report: dict[str, Any]) -> Path:
-    out = vault / "outputs"
+    out = vault / OUTPUTS_DIR
     out.mkdir(parents=True, exist_ok=True)
     path = out / "knowledge-diff.json"
-    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(report, indent=2) + "\n", encoding=UTF8)
     return path

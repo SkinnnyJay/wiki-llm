@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib.choices import MEMORY
+from lib.layout import MEMORY_REL_PREFIX
 from lib.search import SearchResult, get_search_backend
 from lib.session_memory_files import (
     _match_session_filter,
@@ -51,7 +53,7 @@ def memory_recall(
         query,
         limit=opts.limit * 4,
         tag=opts.tag,
-        scope="memory",
+        scope=MEMORY,
         wing=opts.wing,
         room=opts.room,
     )
@@ -65,7 +67,7 @@ def memory_recall(
     out: list[SearchResult] = []
     for r in raw:
         for stem in stems:
-            if r.path.startswith(f"raw/memory/{stem}"):
+            if r.path.startswith(f"{MEMORY_REL_PREFIX}{stem}"):
                 out.append(r)
                 break
     return out[: opts.limit]
@@ -103,7 +105,7 @@ def memory_prune(vault: Path, cfg: dict[str, Any], **options: Any) -> dict[str, 
 
 
 def auto_prune_if_needed(vault: Path, cfg: dict[str, Any]) -> None:
-    mem = cfg.get("memory") or {}
+    mem = cfg.get(MEMORY) or {}
     max_s = mem.get("max_sessions")
     if not isinstance(max_s, int) or max_s <= 0:
         return
