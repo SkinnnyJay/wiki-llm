@@ -70,7 +70,7 @@ tags: [<relevant-tags>]
 - [[another-related-page]]
 ````
 
-**`llm-wiki validate --schema`** and **`compile --schema`** require **`sources`** (or `llm_wiki_sources`). Prefer `confidence` and `last_verified` on every compiled page. Fields: `docs/FILE-FORMATS.md`.
+**`llm-wiki compile --schema`** requires **`sources`** (or `llm_wiki_sources`). `validate --schema` and `lint --schema` require it only when `compile.require_sources` is `true` (default `false`). Prefer `confidence` and `last_verified` on every compiled page. Fields: `docs/FILE-FORMATS.md`.
 
 ### 3. Resolve contradictions
 

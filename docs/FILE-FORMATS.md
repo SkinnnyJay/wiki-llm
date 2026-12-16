@@ -20,7 +20,7 @@ tags: [auth]
 
 | Field | Rule |
 |-------|------|
-| `sources` (or `llm_wiki_sources`) | Required with `--schema` |
+| `sources` (or `llm_wiki_sources`) | Required by `compile --schema`, and by the other checks when `compile.require_sources` is `true` (default `false`) |
 | `updated` or `last_verified` | Required when `compile.require_updated` is `true` |
 | `confidence` | Number from 0 to 1 |
 | `review_required` | Boolean |
