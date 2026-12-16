@@ -56,24 +56,67 @@ class _PeerSocket(Protocol):
 
 def _is_non_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     return (
-        ip.is_private
+        not ip.is_global
+        or ip.is_private
         or ip.is_loopback
         or ip.is_link_local
         or ip.is_multicast
-        or getattr(ip, "is_reserved", False)
+        or ip.is_reserved
+        or ip.is_unspecified
     )
 
 
+def _networks(*cidrs: str) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    return tuple(ipaddress.ip_network(cidr) for cidr in cidrs)
+
+
+# Same ranges as alexander-llm's TypeScript guard, so both block the same addresses.
+_BLOCKED_V4 = _networks(
+    "0.0.0.0/8",
+    "10.0.0.0/8",
+    "100.64.0.0/10",
+    "127.0.0.0/8",
+    "169.254.0.0/16",
+    "172.16.0.0/12",
+    "192.0.0.0/24",
+    "192.0.2.0/24",
+    "192.88.99.0/24",
+    "192.168.0.0/16",
+    "198.18.0.0/15",
+    "198.51.100.0/24",
+    "203.0.113.0/24",
+    "224.0.0.0/4",
+    "240.0.0.0/4",
+)
+# IPv6 is allow-listed: global unicast only, minus these, plus NAT64 of a public IPv4.
+_GLOBAL_UNICAST = ipaddress.ip_network("2000::/3")
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+_BLOCKED_V6 = _networks("2001::/23", "2001:db8::/32", "2002::/16", "3fff::/20")
+
+
+def _is_blocked_v4(ip: ipaddress.IPv4Address) -> bool:
+    return any(ip in net for net in _BLOCKED_V4) or _is_non_public_ip(ip)
+
+
+def _is_blocked_v6(ip: ipaddress.IPv6Address) -> bool:
+    if ip.ipv4_mapped is not None:
+        return _is_blocked_v4(ip.ipv4_mapped)
+    if ip in _NAT64:
+        return _is_blocked_v4(ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF))
+    if ip not in _GLOBAL_UNICAST or any(ip in net for net in _BLOCKED_V6):
+        return True
+    return _is_non_public_ip(ip)
+
+
 def _is_blocked_ssrf_ip(ip_str: str) -> bool:
+    """True for any address a fetch must not reach: everything but public unicast."""
     try:
-        ip = ipaddress.ip_address(ip_str)
+        ip = ipaddress.ip_address(ip_str.split("%", 1)[0])
     except ValueError:
         return True
-    if ip.version == IPV4:
-        if _is_non_public_ip(ip) or ip == ipaddress.IPv4Address("0.0.0.0"):
-            return True
-        return ip_str == "169.254.169.254"
-    return _is_non_public_ip(ip) or getattr(ip, "is_unspecified", False)
+    if isinstance(ip, ipaddress.IPv4Address):
+        return _is_blocked_v4(ip)
+    return _is_blocked_v6(ip)
 
 
 def _peer_ip_from_response(resp: _FetchResponse) -> str | None:

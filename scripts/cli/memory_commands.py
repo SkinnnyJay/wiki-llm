@@ -157,7 +157,11 @@ def _show(ctx: _MemoryContext) -> int:
     sid = _resolve_session(ctx, ctx.options.session_id_arg, label="memory show")
     if sid is None:
         return 1
-    text = mem.memory_show(ctx.vault, ctx.cfg, sid)
+    try:
+        text = mem.memory_show(ctx.vault, ctx.cfg, sid)
+    except FileNotFoundError:
+        print(f"memory show: no memory for session: {sid}", file=sys.stderr)
+        return 1
     if ctx.options.json_out:
         from lib.emit import emit_json
 

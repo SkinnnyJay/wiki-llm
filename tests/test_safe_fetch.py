@@ -93,7 +93,7 @@ def test_safe_fetch_rejects_redirect_to_loopback(
             return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 80))]
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
 
-    monkeypatch.setattr("lib.url_safety.socket.getaddrinfo", fake_gai)
+    monkeypatch.setattr("lib.url_safety_pin.socket.getaddrinfo", fake_gai)
 
     with pytest.raises(SystemExit, match="not allowed"):
         safe_fetch("https://public.example/start", context="test")
@@ -111,7 +111,7 @@ def test_safe_fetch_ok_no_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
 
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
 
-    monkeypatch.setattr("lib.url_safety.socket.getaddrinfo", fake_gai)
+    monkeypatch.setattr("lib.url_safety_pin.socket.getaddrinfo", fake_gai)
     body, final, ct = safe_fetch("https://example.com/x")
     assert body == b"hello"
     assert "example.com" in final
@@ -134,7 +134,7 @@ def test_safe_fetch_disables_ambient_proxy_routing(
 
     monkeypatch.setattr("lib.url_safety.build_opener", fake_build_opener)
     monkeypatch.setattr(
-        "lib.url_safety.socket.getaddrinfo",
+        "lib.url_safety_pin.socket.getaddrinfo",
         lambda *_args, **_kwargs: [(2, 1, 6, "", ("93.184.216.34", 443))],
     )
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:8080")
@@ -163,7 +163,7 @@ def test_safe_fetch_rejects_oversized_body(monkeypatch: pytest.MonkeyPatch) -> N
 
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
 
-    monkeypatch.setattr("lib.url_safety.socket.getaddrinfo", fake_gai)
+    monkeypatch.setattr("lib.url_safety_pin.socket.getaddrinfo", fake_gai)
     with pytest.raises(SystemExit, match="max_bytes"):
         safe_fetch("https://example.com/big", max_bytes=10)
 
@@ -193,7 +193,7 @@ def test_safe_fetch_fails_closed_without_peer(monkeypatch: pytest.MonkeyPatch) -
 
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
 
-    monkeypatch.setattr("lib.url_safety.socket.getaddrinfo", fake_gai)
+    monkeypatch.setattr("lib.url_safety_pin.socket.getaddrinfo", fake_gai)
     monkeypatch.delenv("LLM_WIKI_SAFE_FETCH_ALLOW_MISSING_PEER", raising=False)
     with pytest.raises(SystemExit, match="could not verify connected peer"):
         safe_fetch("https://example.com/x")
@@ -211,7 +211,7 @@ def test_safe_fetch_rejects_blocked_peer(monkeypatch: pytest.MonkeyPatch) -> Non
 
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
 
-    monkeypatch.setattr("lib.url_safety.socket.getaddrinfo", fake_gai)
+    monkeypatch.setattr("lib.url_safety_pin.socket.getaddrinfo", fake_gai)
     with pytest.raises(SystemExit, match="connected peer"):
         safe_fetch("https://example.com/x")
 

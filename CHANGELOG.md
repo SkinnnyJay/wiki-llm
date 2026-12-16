@@ -18,6 +18,8 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`wiki_read_page`** — restricted to `wiki/`, `raw/`, `outputs/` (no `config.json` / token reads).
 - **`safe_fetch`** — fail closed when peer IP cannot be verified (override: `LLM_WIKI_SAFE_FETCH_ALLOW_MISSING_PEER`).
 - **`apps/web`** — reject non-loopback `Host` / `X-Forwarded-Host` on API routes.
+- **DNS rebinding** — `safe_fetch` and `safe_request` connect only to an address their own lookup checked, keeping the hostname for Host, SNI and certificate checks. Playwright ingest answers every page request from that fetcher and points Chromium at a refusing proxy, so WebSockets, preconnects and WebRTC UDP cannot reach the network.
+- **Outbound fetch policy** — the fetch `timeout` now bounds the whole response, so a server sending one byte at a time cannot hold a request open. Shared address space (100.64.0.0/10, also IPv4-mapped), the 6to4 relay range and site-local IPv6 are blocked, matching every non-public range. A redirect to an invalid port is refused instead of failing the ingest. Playwright ingest no longer lets a page read cross-origin replies that do not grant CORS.
 
 ### Added
 - **Safer vault template defaults** — MCP ingest/benchmark tools off; optional integrations off; `ingestion_security.block_on_suspected` true.

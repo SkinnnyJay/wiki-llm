@@ -204,3 +204,17 @@ def test_recall_csv_filter_matches_multiple_stems(vault: Path) -> None:
     stems = {r.path.split("/")[-1].removesuffix(".md") for r in hits}
     assert stems <= {"sess-alpha", "sess-beta"}
     assert "other-one" not in stems
+
+
+def test_memory_show_unknown_session_cli_reports_without_traceback(vault: Path) -> None:
+    llm = REPO / "scripts" / "llm_wiki.py"
+    r = subprocess.run(
+        [sys.executable, str(llm), "--vault", str(vault), "memory", "show", "no-such-session"],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert r.returncode == 1
+    assert "no memory for session: no-such-session" in r.stderr
+    assert "Traceback" not in r.stderr

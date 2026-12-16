@@ -7,8 +7,9 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from ingest.adapters import web_playwright
+from ingest.adapters import playwright_egress as web_playwright
 from lib.paths import raw_destination
+from lib.url_safety_hop import HopResponse
 
 
 def test_raw_symlink_leaving_the_vault_is_refused_before_writing(
@@ -26,6 +27,8 @@ def test_raw_symlink_leaving_the_vault_is_refused_before_writing(
 
 
 class _Route:
+    """A Playwright route whose request is answered by the guard's own fetcher."""
+
     def __init__(self, url: str, redirects: dict[str, str], *, navigation: bool) -> None:
         self.main_frame = object()
         self.request = SimpleNamespace(
@@ -33,21 +36,31 @@ class _Route:
             method="GET",
             is_navigation_request=lambda: navigation,
             frame=self.main_frame,
+            all_headers=lambda: {"cookie": "a=1", "host": "x", "accept-encoding": "br"},
+            post_data_buffer=None,
         )
         self.redirects = redirects
         self.sent: list[str] = []
-        self.timeouts: list[int] = []
+        self.timeouts: list[float] = []
+        self.forwarded: list[dict[str, str]] = []
         self.outcome = ""
 
-    def fetch(self, *, url: str, max_redirects: int, timeout: int) -> Any:
-        assert max_redirects == 0
+    def fetch(self, **_: Any) -> Any:
+        raise AssertionError("route.fetch resolves the host again outside the SSRF check")
+
+    def fetch_once(self, url: str, **options: Any) -> HopResponse:
         self.sent.append(url)
-        self.timeouts.append(timeout)
+        self.timeouts.append(options["timeout"])
+        self.forwarded.append(options["headers"])
         location = self.redirects.get(url)
-        return SimpleNamespace(
-            status=302 if location else 200,
-            headers={"location": location} if location else {},
-        )
+        if location:
+            return HopResponse(302, [("Location", location)], b"")
+        return HopResponse(200, [("Content-Type", "text/html")], b"<p>ok</p>")
+
+    def guard(self, timeout_ms: int | None = None) -> web_playwright._RequestGuard:
+        if timeout_ms is None:
+            return web_playwright._RequestGuard(fetch=self.fetch_once)
+        return web_playwright._RequestGuard(timeout_ms, fetch=self.fetch_once)
 
     def fulfill(self, **_: Any) -> None:
         self.outcome = "fulfilled"
@@ -59,9 +72,9 @@ class _Route:
 def test_playwright_guard_fetches_with_the_configured_timeout() -> None:
     route = _Route("http://8.8.8.8/", {}, navigation=True)
 
-    web_playwright._RequestGuard(120_000).handle(route)
+    route.guard(120_000).handle(route)
 
-    assert route.timeouts == [120_000]
+    assert route.timeouts == [120.0]
 
 
 @pytest.mark.parametrize("navigation", [True, False])
@@ -71,7 +84,7 @@ def test_playwright_redirect_to_a_private_address_is_never_requested(
     start = "http://8.8.8.8/"
     route = _Route(start, {start: "http://127.0.0.1/admin"}, navigation=navigation)
 
-    web_playwright._RequestGuard().handle(route)
+    route.guard().handle(route)
 
     assert route.sent == [start]
     assert route.outcome == "aborted"
@@ -80,7 +93,7 @@ def test_playwright_redirect_to_a_private_address_is_never_requested(
 def test_playwright_request_to_a_private_address_is_never_sent() -> None:
     route = _Route("http://169.254.169.254/latest", {}, navigation=False)
 
-    web_playwright._RequestGuard().handle(route)
+    route.guard().handle(route)
 
     assert route.sent == []
     assert route.outcome == "aborted"
@@ -103,7 +116,7 @@ def test_playwright_subresources_only_follow_same_origin_redirects(
     start = "http://8.8.8.8/"
     route = _Route(start, {start: target}, navigation=False)
 
-    web_playwright._RequestGuard().handle(route)
+    route.guard().handle(route)
 
     assert route.sent == sent
     assert route.outcome == outcome
@@ -128,7 +141,7 @@ def test_playwright_refuses_redirects_that_two_url_parsers_could_read_differentl
     start = "http://8.8.8.8/"
     route = _Route(start, {start: location}, navigation=True)
 
-    web_playwright._RequestGuard().handle(route)
+    route.guard().handle(route)
 
     assert route.sent == [start]
     assert route.outcome == "aborted"
@@ -145,3 +158,34 @@ def test_playwright_refuses_redirects_that_two_url_parsers_could_read_differentl
 )
 def test_playwright_accepts_ordinary_urls(url: str) -> None:
     assert web_playwright._is_unambiguous(url)
+
+
+def test_playwright_guard_forwards_browser_headers_but_not_transport_ones() -> None:
+    route = _Route("http://8.8.8.8/", {}, navigation=True)
+
+    route.guard().handle(route)
+
+    assert route.outcome == "fulfilled"
+    assert route.forwarded == [{"cookie": "a=1", "Accept-Encoding": "identity"}]
+
+
+@pytest.mark.parametrize("navigation", [True, False])
+def test_playwright_redirect_with_an_invalid_port_is_aborted(navigation: bool) -> None:
+    start = "http://8.8.8.8/"
+    route = _Route(start, {start: "http://8.8.8.8:99999/"}, navigation=navigation)
+
+    route.guard().handle(route)
+
+    assert route.sent == [start]
+    assert route.outcome == "aborted"
+
+
+def test_playwright_fulfil_never_grants_cors_the_upstream_did_not() -> None:
+    plain = HopResponse(200, [("Content-Type", "text/plain")], b"")
+    granted = HopResponse(200, [("Access-Control-Allow-Origin", "*")], b"")
+
+    assert web_playwright._fulfil_headers(plain)["access-control-allow-origin"] not in (
+        "*",
+        "null",
+    )
+    assert web_playwright._fulfil_headers(granted)["access-control-allow-origin"] == "*"

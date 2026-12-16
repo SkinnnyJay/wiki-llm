@@ -45,8 +45,8 @@ flowchart LR
 
 1. Path arguments never escape the vault via `..` or absolute paths.
 2. Ingest URL fetch validates **every** hop (redirect chain) in `safe_fetch`.
-3. After connect, `safe_fetch` **re-validates the peer IP** and **fails closed** if the peer cannot be read (override only with `LLM_WIKI_SAFE_FETCH_ALLOW_MISSING_PEER=1`).
-4. Playwright ingest validates every HTTP request, including each redirect hop, before sending it, and blocks service workers. Only the main page follows redirects to another origin; frames and subresources follow same-origin redirects only. WebSocket traffic is not checked. URLs that two parsers could read differently (credentials, backslashes, encoded or shorthand IP hosts) are refused.
+3. `safe_fetch` **connects only to an address it checked**: the socket does its own DNS lookup, refuses it unless every answer is public, and connects to those answers, so a DNS answer that changes after the check (DNS rebinding) is never used. The request keeps the hostname for the Host header, TLS SNI and certificate verification. After connect it also **re-validates the peer IP** and **fails closed** if the peer cannot be read (override only with `LLM_WIKI_SAFE_FETCH_ALLOW_MISSING_PEER=1`). With `LLM_WIKI_ALLOW_AMBIENT_PROXY=1` the socket goes to the proxy, so neither check covers the target. Blocked addresses are everything but public unicast: private, shared (100.64.0.0/10), loopback, link-local, multicast, reserved, documentation and benchmark ranges, 6to4 relay, IPv6 outside 2000::/3 (site-local fec0::/10 included), Teredo, 6to4, and IPv4-mapped or NAT64 forms of a blocked IPv4 address; NAT64 of a public IPv4 address is allowed. `timeout` bounds the whole request, headers and body included, not each read.
+4. Playwright ingest intercepts every HTTP request and answers it from the same pinned fetcher as `safe_fetch` (one hop at a time, each redirect checked), so Chromium's own DNS and network stack never send a page request. Chromium is given a proxy port that refuses connections, so traffic the route handler does not see (WebSockets, preconnects, prefetches) cannot leave the browser, and WebRTC is limited to proxied traffic so it cannot send UDP. Service workers are blocked. Only the main page follows redirects to another origin; frames and subresources follow same-origin redirects only. URLs that two parsers could read differently (credentials, backslashes, encoded or shorthand IP hosts) or that carry an invalid port are refused. A reply without `Access-Control-Allow-Origin` gets one that matches no origin, because Playwright would otherwise fill in the requesting origin with credentials allowed; the page's CORS checks then behave as in a normal browser.
 5. `tools_mode=read_only` never applies deterministic autofix or other writers.
 6. Empty `mcp.configure_allowlist` denies prefixes `mcp.` / `security.` / `ingestion_security.` / `storage.` / `hooks.` and exact path-bearing keys (`memory.dir`, `benchmark.data_cache_dir`, `benchmark.results_dir`, and the bare namespace keys). Non-empty allowlist is an explicit allow-only list.
 7. Stdio and SSE MCP both bind `LLM_WIKI_VAULT` to the CLI-resolved vault before tool handlers run.
@@ -56,7 +56,6 @@ flowchart LR
 
 - Multi-user auth, RBAC, or cloud tenancy
 - CodeQL, Dependabot or pip-audit as required CI gates
-- Perfect DNS-rebinding elimination on every OS (mitigate via re-resolve after connect where practical; document residual risk)
 - Rewriting the static viewer in TypeScript
 - Controlling Firecrawl’s own redirect / fetch policy after our preflight passes
 
@@ -64,12 +63,12 @@ flowchart LR
 
 | Risk | Mitigation |
 |------|------------|
-| DNS rebinding between resolve and connect | Peer-IP revalidation in `safe_fetch` after connect; missing peer fails closed |
+| DNS rebinding between resolve and connect | Closed for `safe_fetch`, `safe_request` and Playwright page requests: the socket connects only to the addresses its own lookup checked. Not covered when `LLM_WIKI_ALLOW_AMBIENT_PROXY=1` routes these requests through a proxy |
 | Prompt injection via vault pages | Document; agent hosts should treat wiki text as data |
 | HTTP MCP on non-loopback without TLS | `sse_require_loopback`, token, operator firewall |
 | Concurrent writers under ThreadingHTTPServer | File locks on KG/config/index writes |
 | Firecrawl cloud/CLI follows redirects independently | Preflight with `safe_fetch`; residual trusted-third-party risk — operator accepts Firecrawl’s network path |
-| Playwright JS or HTTP redirects to private IP | Per-request `validate_public_http_url` before sending; no peer-IP check, so DNS rebinding and WebSockets remain |
+| Playwright JS or HTTP redirects to private IP | Every request answered by the pinned fetcher; other browser traffic sent to a refusing proxy port. Untested: WebTransport (HTTP/3 over UDP, secure pages only), which a local probe could not get to send packets even without the policy |
 | Configure pointing dirs outside vault | Path-bearing key denylist when allowlist empty; `resolve_under` for remaining path sinks |
 
 ## Related docs

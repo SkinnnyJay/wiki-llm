@@ -42,7 +42,7 @@ Defaults use the names below; each integration in **`llm-wiki/config.json`** can
 
 | Variable | Purpose |
 |----------|---------|
-| **`LLM_WIKI_ALLOW_AMBIENT_PROXY`** | Set to `1` to let outbound fetches honour `HTTP(S)_PROXY`. Off by default: a proxy takes over URL routing and defeats the peer-address check that guards against DNS rebinding. Enable only when egress requires a corporate proxy. |
+| **`LLM_WIKI_ALLOW_AMBIENT_PROXY`** | Set to `1` to let outbound fetches honour `HTTP(S)_PROXY`. Off by default: the socket then goes to the proxy, so outbound fetches are no longer pinned to the checked address and the peer-address check sees the proxy, leaving DNS rebinding open. Playwright ingest is affected too: its page requests use the same fetcher. Enable only when egress requires a corporate proxy. |
 | **`LLM_WIKI_SAFE_FETCH_ALLOW_MISSING_PEER`** | Set to `1` to allow a fetch when the peer address cannot be read after connecting. Off by default, so the fetch fails. |
 
 ---

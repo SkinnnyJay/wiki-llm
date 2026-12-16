@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from lib.choices import FOREIGN_PORT, RUNNING, STALE
-from lib.fields import KIND, VAULT, VERSION
+from lib.fields import HOST, KIND, VAULT, VERSION
 from lib.layout import JSON_SUFFIX, TMP_DIR
 from lib.text_formats import UTF8, WIN32_PLATFORM
 
@@ -57,7 +57,7 @@ class ServiceRecord:
             return None
         try:
             pid, port = int(raw["pid"]), int(raw["port"])
-            kind, host = str(raw[KIND]), str(raw["host"])
+            kind, host = str(raw[KIND]), str(raw[HOST])
             vault, token = str(raw[VAULT]), str(raw["token"])
         except (KeyError, TypeError, ValueError):
             return None

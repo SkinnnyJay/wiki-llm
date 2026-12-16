@@ -5,7 +5,6 @@ from __future__ import annotations
 import ipaddress
 import logging
 import os
-import socket
 from dataclasses import dataclass
 from email.message import Message
 from http import HTTPStatus
@@ -32,6 +31,14 @@ from lib.url_safety_peer import (
     _is_blocked_ssrf_ip,
     _is_non_public_ip,
     _peer_ip_from_response,
+)
+from lib.url_safety_pin import (
+    PinnedHTTPHandler,
+    PinnedHTTPSHandler,
+    check_deadline,
+    open_timeout,
+    resolve_public_addresses,
+    total_deadline,
 )
 
 __all__ = [
@@ -68,30 +75,6 @@ READ_BLOCK_BYTES = 64 * 1024
 REDIRECT_STATUS_CODES = frozenset({301, 302, 303, 307, 308})
 
 
-def _check_resolved_addresses(host: str, context: str) -> None:
-    """Fail unless ``host`` resolves and every address it resolves to is public."""
-    try:
-        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
-    except socket.gaierror as e:
-        raise SystemExit(f"{context}: could not resolve host {host!r}: {e}") from e
-
-    seen: set[str] = set()
-    for info in infos:
-        sockaddr = info[4]
-        ip_str = str(sockaddr[0])
-        if ip_str in seen:
-            continue
-        seen.add(ip_str)
-        if _is_blocked_ssrf_ip(ip_str):
-            raise SystemExit(
-                f"{context}: host {host!r} resolves to {ip_str}, which is not allowed "
-                "(private network, loopback, link-local, or cloud metadata)."
-            )
-
-    if not seen:
-        raise SystemExit(f"{context}: no addresses resolved for {host!r}")
-
-
 def validate_public_http_url(url: str, *, context: str = "URL") -> str:
     """
     Ensure url is http(s) with a public (non-loopback/private) resolved address.
@@ -113,6 +96,12 @@ def validate_public_http_url(url: str, *, context: str = "URL") -> str:
     host = parsed.hostname
     if not host:
         raise SystemExit(f"{context}: missing hostname in URL")
+    try:
+        port = parsed.port
+    except ValueError:
+        port = 0
+    if port == 0:
+        raise SystemExit(f"{context}: invalid port in URL {url!r}")
 
     try:
         ipaddress.ip_address(host)
@@ -125,7 +114,7 @@ def validate_public_http_url(url: str, *, context: str = "URL") -> str:
             )
         return url
 
-    _check_resolved_addresses(host, context)
+    resolve_public_addresses(host, None, context)
     return url
 
 
@@ -142,22 +131,17 @@ ALLOW_AMBIENT_PROXY_ENV = "LLM_WIKI_ALLOW_AMBIENT_PROXY"
 
 
 def build_safe_opener() -> Any:
-    """Opener carrying the outbound policy: no ambient proxy, no auto-redirect.
+    """Opener carrying the outbound policy: no ambient proxy, no auto-redirect, and
+    sockets that connect only to an address that passed the SSRF check.
 
-    Proxying hands URL routing to another process and defeats the post-connect
-    peer verification, so ``HTTP(S)_PROXY`` is ignored by default. Operators who
-    must egress through a corporate proxy can set
-    ``LLM_WIKI_ALLOW_AMBIENT_PROXY=1``; peer verification is then best-effort.
+    Proxying hands URL routing to another process, so ``HTTP(S)_PROXY`` is ignored by
+    default. Operators who must egress through a corporate proxy can set
+    ``LLM_WIKI_ALLOW_AMBIENT_PROXY=1``; the socket then goes to the proxy, so neither
+    pinning nor the post-connect peer check covers the target.
     """
-    handlers: list[Any] = []
-    if os.environ.get(ALLOW_AMBIENT_PROXY_ENV, "").strip().lower() not in (
-        "1",
-        TRUE_TEXT,
-        "yes",
-    ):
-        handlers.append(ProxyHandler({}))
-    handlers += [HTTPHandler(), HTTPSHandler(), _NoRedirect()]
-    return build_opener(*handlers)
+    if os.environ.get(ALLOW_AMBIENT_PROXY_ENV, "").strip().lower() in ("1", TRUE_TEXT, "yes"):
+        return build_opener(HTTPHandler(), HTTPSHandler(), _NoRedirect())
+    return build_opener(ProxyHandler({}), PinnedHTTPHandler(), PinnedHTTPSHandler(), _NoRedirect())
 
 
 @dataclass(frozen=True)
@@ -212,6 +196,8 @@ def _read_capped(resp: _FetchResponse, max_bytes: int, context: str) -> bytes:
     total = 0
     while True:
         block = resp.read(READ_BLOCK_BYTES)
+        # A body cut short by the deadline must not pass for a complete one.
+        check_deadline(context)
         if not block:
             break
         total += len(block)
@@ -229,49 +215,48 @@ def safe_request(url: str, **options: Any) -> tuple[bytes, str, str]:
     A non-GET never follows redirects: replaying a credentialed body to a new
     origin is exactly what the redirect re-validation exists to prevent.
 
-    Does not follow redirects automatically: each Location is re-validated.
-    After connect, re-checks the peer IP when available (DNS rebinding mitigation).
+    Does not follow redirects automatically: each Location is re-validated. Each socket
+    connects only to an address its own lookup checked (DNS rebinding), and the peer
+    address is checked again after connect. ``timeout`` bounds the whole call, redirects,
+    headers and body included; running out raises TimeoutError.
     Returns ``(body_bytes, final_url, content_type)``.
     Raises SystemExit on policy violations; URLError/HTTPError may propagate.
     """
     opts = RequestOptions(**options)
     _check_limits(opts)
-    context = opts.context
     max_redirects = opts.max_redirects if opts.method.upper() == "GET" else 0
-
-    current = validate_public_http_url(url, context=context)
-    hdrs = {"User-Agent": opts.user_agent}
-    if opts.headers:
-        hdrs.update(opts.headers)
-
+    current = validate_public_http_url(url, context=opts.context)
+    hdrs = {"User-Agent": opts.user_agent, **(opts.headers or {})}
     opener = build_safe_opener()
+    with total_deadline(opts.timeout, opts.context):
+        for hop in range(max_redirects + 1):
+            current, result = _send_hop(opener, opts, current, hop, hdrs)
+            if result is not None:
+                return result
+    raise SystemExit(f"{opts.context}: too many redirects (max {max_redirects})")
 
-    for hop in range(max_redirects + 1):
-        req = Request(current, headers=hdrs, data=opts.data, method=opts.method)
-        try:
-            with cast(_FetchResponse, opener.open(req, timeout=opts.timeout)) as resp:
-                _assert_peer_allowed(resp, context=context, url=current)
-                status = resp.status or resp.getcode()
-                if status in REDIRECT_STATUS_CODES:
-                    current = _follow_redirect(resp, current, hop, context)
-                    continue
-                if status and int(status) >= HTTPStatus.BAD_REQUEST:
-                    raise HTTPError(
-                        current,
-                        int(status),
-                        resp.reason,
-                        cast(Message, resp.headers),
-                        None,
-                    )
-                body = _read_capped(resp, opts.max_bytes, context)
-                ct = resp.headers.get("Content-Type", "") or ""
-                return body, current, ct
-        except HTTPError as e:
-            if e.code not in REDIRECT_STATUS_CODES:
-                raise
-            current = _follow_error_redirect(e, current, context)
 
-    raise SystemExit(f"{context}: too many redirects (max {max_redirects})")
+def _send_hop(
+    opener: Any, opts: RequestOptions, current: str, hop: int, hdrs: dict[str, str]
+) -> tuple[str, tuple[bytes, str, str] | None]:
+    """One hop: ``(next_url, None)`` for a redirect, else ``(url, (body, url, type))``."""
+    context = opts.context
+    req = Request(current, headers=hdrs, data=opts.data, method=opts.method)
+    try:
+        with cast(_FetchResponse, opener.open(req, timeout=open_timeout(context))) as resp:
+            _assert_peer_allowed(resp, context=context, url=current)
+            status = resp.status or resp.getcode()
+            if status in REDIRECT_STATUS_CODES:
+                return _follow_redirect(resp, current, hop, context), None
+            if status and int(status) >= HTTPStatus.BAD_REQUEST:
+                headers = cast(Message, resp.headers)
+                raise HTTPError(current, int(status), resp.reason, headers, None)
+            body = _read_capped(resp, opts.max_bytes, context)
+            return current, (body, current, resp.headers.get("Content-Type", "") or "")
+    except HTTPError as e:
+        if e.code not in REDIRECT_STATUS_CODES:
+            raise
+        return _follow_error_redirect(e, current, context), None
 
 
 def safe_fetch(url: str, **options: Any) -> tuple[bytes, str, str]:
