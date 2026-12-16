@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib.config_keys import KNOWLEDGE_GRAPH
+
 WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
 
 
@@ -35,7 +37,7 @@ def iter_vault_facts(vault: Path, cfg: dict[str, Any] | None = None) -> Iterator
     from lib.search import _parse_frontmatter, _tags_for_file, _walk_vault_md
 
     cfg = cfg or {}
-    kg_cfg = cfg.get("knowledge_graph") or {}
+    kg_cfg = cfg.get(KNOWLEDGE_GRAPH) or {}
     detect_entities = bool(kg_cfg.get("entity_detection", True))
 
     for rel, text in _walk_vault_md(vault):

@@ -1,0 +1,30 @@
+"""Section and option names read from ``config.json``."""
+
+from __future__ import annotations
+
+from typing import Final
+
+ENABLED: Final = "enabled"
+KNOWLEDGE_GRAPH: Final = "knowledge_graph"
+VIEWER: Final = "viewer"
+COMPILE: Final = "compile"
+PERSONA: Final = "persona"
+HOOKS: Final = "hooks"
+INTEGRATIONS: Final = "integrations"
+PERFORMANCE: Final = "performance"
+RESEARCH_LOOP: Final = "research_loop"
+SCHEMA_REQUIRED: Final = "schema_required"
+REQUIRE_SOURCES: Final = "require_sources"
+SNAPSHOT_MESSAGE_PREFIX: Final = "snapshot_message_prefix"
+SEARCH_BACKEND: Final = "search_backend"
+MCP_ENABLED: Final = "mcp.enabled"
+SEARCH_DB_KEY: Final = "search_db"
+KG_DB_KEY: Final = "kg_db"
+KG_SQLITE_DB_KEY: Final = "kg_sqlite_db"
+CHROMADB_DIR_KEY: Final = "chromadb_dir"
+METRICS_DB_KEY: Final = "metrics_db"
+JOURNAL_MODE: Final = "journal_mode"
+SYNCHRONOUS: Final = "synchronous"
+CACHE_SIZE: Final = "cache_size"
+MMAP_SIZE: Final = "mmap_size"
+BUSY_TIMEOUT: Final = "busy_timeout"

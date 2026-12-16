@@ -12,8 +12,10 @@ that layer when you want subscription auth.
 
 from __future__ import annotations
 
+from lib.environment import ANTHROPIC_API_KEY_ENV
+
 ANTHROPIC_API_CREDENTIAL_ENV_VARS = (
-    "ANTHROPIC_API_KEY",
+    ANTHROPIC_API_KEY_ENV,
     "ANTHROPIC_AUTH_TOKEN",
 )
 

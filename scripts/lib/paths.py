@@ -5,18 +5,21 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from lib.environment import VAULT_ENV
+from lib.layout import CONFIG_FILE, PLUGIN_NAME, WIKI
+
 
 def resolve_vault(cwd: Path | None = None, override: str | None = None) -> Path:
     if override:
         return Path(override).resolve()
-    env = os.environ.get("LLM_WIKI_VAULT")
+    env = os.environ.get(VAULT_ENV)
     if env:
         return Path(env).resolve()
     base = (cwd or Path.cwd()).resolve()
-    candidate = base / "llm-wiki"
-    if (candidate / "config.json").is_file():
+    candidate = base / PLUGIN_NAME
+    if (candidate / CONFIG_FILE).is_file():
         return candidate
-    if (base / "config.json").is_file() and (base / "wiki").is_dir():
+    if (base / CONFIG_FILE).is_file() and (base / WIKI).is_dir():
         return base
     return candidate
 

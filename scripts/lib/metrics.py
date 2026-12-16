@@ -9,7 +9,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from lib.choices import METRICS
+from lib.config_keys import ENABLED, METRICS_DB_KEY
 from lib.config_loader import resolve_storage_path
+from lib.fields import META, TAGS
+from lib.layout import TMP_DIR
+from lib.text_formats import UTF8
 
 DEFAULT_MAX_FILE_SIZE_MB = 50
 BYTES_PER_MEBIBYTE = 1_048_576
@@ -34,8 +39,8 @@ def _max_file_size_bytes(value: object) -> int:
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
-    temporary_path = path.with_suffix(path.suffix + ".tmp")
-    temporary_path.write_text(text, encoding="utf-8")
+    temporary_path = path.with_suffix(path.suffix + TMP_DIR)
+    temporary_path.write_text(text, encoding=UTF8)
     os.replace(temporary_path, path)
 
 
@@ -54,7 +59,7 @@ def iter_metric_records(path: Path) -> Iterator[tuple[str, dict[str, object] | N
     so the generator hands back both rather than only the parsed mapping.
     """
     try:
-        with path.open(encoding="utf-8") as f:
+        with path.open(encoding=UTF8) as f:
             for line in f:
                 stripped = line.strip()
                 if not stripped:
@@ -91,13 +96,13 @@ class MetricsRecorder:
     """Append-only JSONL metrics writer.  All methods are no-ops when disabled."""
 
     def __init__(self, vault: Path, cfg: dict[str, Any]):
-        metrics_config = _mapping_or_empty(cfg.get("metrics"))
-        self._enabled = metrics_config.get("enabled") is True
+        metrics_config = _mapping_or_empty(cfg.get(METRICS))
+        self._enabled = metrics_config.get(ENABLED) is True
         self._max_bytes = _max_file_size_bytes(
             metrics_config.get("max_file_size_mb", DEFAULT_MAX_FILE_SIZE_MB)
         )
         # `enabled` gates writes only; collected history stays readable.
-        self._path = resolve_storage_path(vault, cfg, "metrics_db")
+        self._path = resolve_storage_path(vault, cfg, METRICS_DB_KEY)
         if self._enabled:
             self._path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -126,12 +131,12 @@ class MetricsRecorder:
             "value": value,
         }
         if meta:
-            entry["meta"] = meta
+            entry[META] = meta
         if tags:
-            entry["tags"] = tags
+            entry[TAGS] = tags
         line = json.dumps(entry, separators=(",", ":"), default=str) + "\n"
         try:
-            with self._path.open("a", encoding="utf-8") as f:
+            with self._path.open("a", encoding=UTF8) as f:
                 f.write(line)
         except OSError:
             pass
@@ -192,7 +197,7 @@ class MetricsRecorder:
         if before is None:
             removed = 0
             try:
-                with self._path.open(encoding="utf-8") as f:
+                with self._path.open(encoding=UTF8) as f:
                     removed = sum(1 for ln in f if ln.strip())
             except OSError:
                 pass
@@ -247,6 +252,6 @@ NOOP = _NoopMetrics()
 
 
 def get_metrics(vault: Path, cfg: dict[str, Any]) -> MetricsRecorder | _NoopMetrics:
-    if _mapping_or_empty(cfg.get("metrics")).get("enabled") is True:
+    if _mapping_or_empty(cfg.get(METRICS)).get(ENABLED) is True:
         return MetricsRecorder(vault, cfg)
     return NOOP

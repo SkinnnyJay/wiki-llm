@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from lib.text_formats import UTF8
+
 
 def raw_file_path(vault: Path, relative: str | Path) -> Path:
     """Resolve vault/raw/<relative>; reject escapes."""
@@ -87,6 +89,6 @@ def append_preparation_log(
     if notes.strip():
         entry["notes"] = notes.strip()
     line = json.dumps(entry, ensure_ascii=False) + "\n"
-    with log_path.open("a", encoding="utf-8") as f:
+    with log_path.open("a", encoding=UTF8) as f:
         f.write(line)
     return log_path

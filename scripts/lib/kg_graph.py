@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections import deque
 from typing import Any
 
+from lib.fields import VALID_UNTIL
+
 
 def _active_triples(triples: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [t for t in triples if not t.get("valid_until")]
+    return [t for t in triples if not t.get(VALID_UNTIL)]
 
 
 def traverse_bfs_triples(

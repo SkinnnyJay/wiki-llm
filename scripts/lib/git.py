@@ -8,9 +8,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib.choices import BUILD, BUILD_PHASE, DIFF, FLAG_SINCE, GRAPH, INGEST, INGEST_PHASE, LIFECYCLE
+from lib.config_keys import ENABLED, SNAPSHOT_MESSAGE_PREFIX
+from lib.fields import CONFIG, STATUS, SUBJECT
+from lib.layout import CLAUDE_MD, CONFIG_FILE, GIT_DIR, RAW_PREFIX, WIKI, WIKI_PREFIX
+
 LOG_FIELD_COUNT = 4
 
-_LIFECYCLE_ORDER = ("ingest", "prepare", "wiki", "build", "graph", "research", "config")
+_LIFECYCLE_ORDER = (INGEST, "prepare", WIKI, BUILD, GRAPH, "research", CONFIG)
 
 
 class GitDisabledError(RuntimeError):
@@ -40,7 +45,7 @@ class Snapshot:
 
 
 def _require_git(cfg: dict[str, Any]) -> None:
-    if not cfg.get("git", {}).get("enabled"):
+    if not cfg.get("git", {}).get(ENABLED):
         raise GitDisabledError(
             "Vault git is disabled in llm-wiki/config.json (git.enabled: false)."
         )
@@ -48,7 +53,7 @@ def _require_git(cfg: dict[str, Any]) -> None:
 
 def has_repo(vault: Path) -> bool:
     """Single answer to "is there a repository here"."""
-    return (vault / ".git").exists()
+    return (vault / GIT_DIR).exists()
 
 
 def _run(vault: Path, args: list[str], check: bool = True) -> subprocess.CompletedProcess:
@@ -70,7 +75,7 @@ def _has_no_commits(vault: Path) -> bool:
 
 def git_init(vault: Path, cfg: dict[str, Any]) -> str:
     _require_git(cfg)
-    if (vault / ".git").exists():
+    if (vault / GIT_DIR).exists():
         return "Git already initialized in vault."
     _run(vault, ["init"], check=True)
     return "Initialized git repository in vault."
@@ -78,9 +83,9 @@ def git_init(vault: Path, cfg: dict[str, Any]) -> str:
 
 def git_status(vault: Path, cfg: dict[str, Any]) -> str:
     _require_git(cfg)
-    if not (vault / ".git").exists():
+    if not (vault / GIT_DIR).exists():
         return "No .git in vault. Run: llm-wiki git init"
-    p = _run(vault, ["status", "--short"], check=True)
+    p = _run(vault, [STATUS, "--short"], check=True)
     return p.stdout or "(clean)"
 
 
@@ -92,13 +97,13 @@ def git_log(
     grep: str | None = None,
 ) -> str:
     _require_git(cfg)
-    if not (vault / ".git").exists():
+    if not (vault / GIT_DIR).exists():
         return "No .git in vault."
     if _has_no_commits(vault):
         return "No commits yet."
     args = ["log", f"-n{n}", "--oneline", "--decorate"]
     if since:
-        args.extend(["--since", since])
+        args.extend([FLAG_SINCE, since])
     if grep:
         args.extend(["--grep", grep])
     p = _run(vault, args, check=True)
@@ -109,7 +114,7 @@ def lifecycle_prefixes(cfg: dict[str, Any]) -> list[tuple[str, str]]:
     """Return (phase_id, prefix_substring) for classifying commit subjects. Ingest uses
     snapshot_message_prefix if phase missing."""
     g = cfg.get("git") or {}
-    raw = ((g.get("lifecycle") or {}).get("phases")) or {}
+    raw = ((g.get(LIFECYCLE) or {}).get("phases")) or {}
     out: list[tuple[str, str]] = []
     if isinstance(raw, dict):
         for pid in _LIFECYCLE_ORDER:
@@ -121,17 +126,17 @@ def lifecycle_prefixes(cfg: dict[str, Any]) -> list[tuple[str, str]]:
                 out.append((pid, str(p)))
     if not out:
         out = [
-            ("ingest", g.get("snapshot_message_prefix") or "[ingest]"),
-            ("wiki", "[wiki]"),
-            ("build", "[build]"),
-            ("graph", "[graph]"),
+            (INGEST, g.get(SNAPSHOT_MESSAGE_PREFIX) or INGEST_PHASE),
+            (WIKI, "[wiki]"),
+            (BUILD, BUILD_PHASE),
+            (GRAPH, "[graph]"),
             ("research", "[research]"),
-            ("config", "[config]"),
+            (CONFIG, "[config]"),
         ]
     else:
-        has_ingest = any(x[0] == "ingest" for x in out)
+        has_ingest = any(x[0] == INGEST for x in out)
         if not has_ingest:
-            out.insert(0, ("ingest", g.get("snapshot_message_prefix") or "[ingest]"))
+            out.insert(0, (INGEST, g.get(SNAPSHOT_MESSAGE_PREFIX) or INGEST_PHASE))
     return out
 
 
@@ -157,7 +162,7 @@ def git_lifecycle_audit(
     rows = git_log_json(vault, cfg, n=fetch_n, since=since)
     enriched: list[dict[str, str]] = []
     for r in rows:
-        subj = r.get("subject", "")
+        subj = r.get(SUBJECT, "")
         pid = classify_lifecycle_subject(subj, cfg)
         if phase and pid != phase:
             continue
@@ -170,11 +175,11 @@ def git_lifecycle_audit(
 def prefix_for_phase(cfg: dict[str, Any], phase: str) -> str | None:
     """Message prefix for a named phase (for snapshot --phase)."""
     g = cfg.get("git") or {}
-    phases = ((g.get("lifecycle") or {}).get("phases")) or {}
+    phases = ((g.get(LIFECYCLE) or {}).get("phases")) or {}
     if isinstance(phases, dict) and phase in phases and phases[phase]:
         return str(phases[phase])
-    if phase == "ingest":
-        return g.get("snapshot_message_prefix") or "[ingest]"
+    if phase == INGEST:
+        return g.get(SNAPSHOT_MESSAGE_PREFIX) or INGEST_PHASE
     return None
 
 
@@ -186,12 +191,12 @@ def git_log_json(
     since: str | None = None,
 ) -> list[dict[str, str]]:
     _require_git(cfg)
-    if not (vault / ".git").exists() or _has_no_commits(vault):
+    if not (vault / GIT_DIR).exists() or _has_no_commits(vault):
         return []
     fmt = "%H%x1f%s%x1f%an%x1f%ad"
     args = ["log", f"-n{n}", f"--pretty=format:{fmt}", "--date=short"]
     if since:
-        args.extend(["--since", since])
+        args.extend([FLAG_SINCE, since])
     p = _run(
         vault,
         args,
@@ -214,9 +219,9 @@ def git_log_json(
 
 def git_diff(vault: Path, cfg: dict[str, Any], staged: bool = False) -> str:
     _require_git(cfg)
-    if not (vault / ".git").exists():
+    if not (vault / GIT_DIR).exists():
         return "No .git in vault."
-    args = ["diff"]
+    args = [DIFF]
     if staged:
         args.append("--cached")
     p = _run(vault, args, check=False)
@@ -228,10 +233,10 @@ def git_snapshot(vault: Path, cfg: dict[str, Any], message: str) -> Snapshot:
     if not has_repo(vault):
         raise GitRepoMissingError("No .git in vault. Run: llm-wiki git init")
     globs = cfg.get("git", {}).get("tracked_globs") or [
-        "wiki/",
-        "raw/",
-        "CLAUDE.md",
-        "config.json",
+        WIKI_PREFIX,
+        RAW_PREFIX,
+        CLAUDE_MD,
+        CONFIG_FILE,
     ]
     for g in globs:
         path = vault / g.rstrip("/")

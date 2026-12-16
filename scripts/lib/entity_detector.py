@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Any
+
+from lib.config_keys import KNOWLEDGE_GRAPH
 
 _STOP = frozenset(
     [
@@ -117,7 +120,7 @@ def extract_entities(
     Deduped, ordered by first appearance.
     """
     cfg = cfg or {}
-    kg = (cfg.get("knowledge_graph") or {}) if isinstance(cfg, dict) else {}
+    kg = (cfg.get(KNOWLEDGE_GRAPH) or {}) if isinstance(cfg, dict) else {}
     if kg.get("entity_detection") is False:
         return []
     max_e = int(kg.get("entity_detection_max", max_entities))
@@ -140,13 +143,21 @@ def extract_entities(
         if len(out) >= max_e:
             return
 
+    for candidate in _candidates(text):
+        push(candidate)
+
+    return out[:max_e]
+
+
+def _candidates(text: str) -> Iterator[str]:
+    """Wikilinks, backtick and bold spans, then capitalized phrases."""
     for m in re.finditer(r"\[\[([^\]|]+)", text):
-        push(m.group(1).strip())
+        yield m.group(1).strip()
 
     for m in re.finditer(r"`([^`]{2,48})`", text):
-        push(m.group(1).strip())
+        yield m.group(1).strip()
     for m in re.finditer(r"\*\*([^*]{2,48})\*\*", text):
-        push(m.group(1).strip())
+        yield m.group(1).strip()
 
     for m in re.finditer(r"\b(?:[A-Z][a-z0-9]+(?:\s+[A-Z][a-z0-9]+){0,3})\b", text):
         phrase = m.group(0).strip()
@@ -155,6 +166,4 @@ def extract_entities(
             continue
         if len(parts) == 1 and parts[0] in _STOP:
             continue
-        push(phrase)
-
-    return out[:max_e]
+        yield phrase

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from lib.config_keys import KNOWLEDGE_GRAPH
+
 
 def alias_lookup_table(cfg: dict[str, Any] | None) -> dict[str, str]:
     """
@@ -14,7 +16,7 @@ def alias_lookup_table(cfg: dict[str, Any] | None) -> dict[str, str]:
           "aliases": {"OAuth2": "OAuth", "AuthN": "Authentication"}
         }
     """
-    kg = (cfg or {}).get("knowledge_graph") or {}
+    kg = (cfg or {}).get(KNOWLEDGE_GRAPH) or {}
     raw = kg.get("aliases") or {}
     if not isinstance(raw, dict):
         return {}

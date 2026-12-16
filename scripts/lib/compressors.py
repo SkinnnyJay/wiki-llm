@@ -6,6 +6,10 @@ import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from lib.choices import COMPACT, EXTRACT, PRUNE, STENO
+from lib.compressor_words import _DEFAULT_ABBREV, _STOP_WORDS
+from lib.fields import NAME
+
 QUOTE_PAIR_CHARS = 2
 MIN_DROPPED_TO_SUMMARIZE = 2
 MIN_KEPT_SENTENCES = 3
@@ -15,173 +19,6 @@ SHORT_SENTENCE_CHARS = 120
 MIN_SENTENCE_CHARS = 10
 SHORT_TEXT_CHARS = 100
 PERCENT = 100
-
-_DEFAULT_ABBREV: dict[str, str] = {
-    "because": "bc",
-    "should": "shd",
-    "would": "wd",
-    "could": "cd",
-    "between": "btwn",
-    "through": "thru",
-    "without": "w/o",
-    "function": "fn",
-    "configuration": "cfg",
-    "application": "app",
-    "development": "dev",
-    "environment": "env",
-    "information": "info",
-    "approximately": "approx",
-    "authentication": "auth",
-    "authorization": "authz",
-    "implementation": "impl",
-    "documentation": "docs",
-    "infrastructure": "infra",
-    "repository": "repo",
-    "database": "db",
-    "message": "msg",
-    "response": "resp",
-    "request": "req",
-    "different": "diff",
-    "important": "imp",
-    "probably": "prob",
-    "something": "sth",
-    "everything": "evth",
-}
-
-_STOP_WORDS = {
-    "the",
-    "a",
-    "an",
-    "is",
-    "are",
-    "was",
-    "were",
-    "be",
-    "been",
-    "being",
-    "have",
-    "has",
-    "had",
-    "do",
-    "does",
-    "did",
-    "will",
-    "would",
-    "could",
-    "should",
-    "may",
-    "might",
-    "can",
-    "to",
-    "of",
-    "in",
-    "for",
-    "on",
-    "with",
-    "at",
-    "by",
-    "from",
-    "as",
-    "into",
-    "about",
-    "between",
-    "through",
-    "during",
-    "before",
-    "after",
-    "above",
-    "below",
-    "up",
-    "down",
-    "out",
-    "off",
-    "over",
-    "under",
-    "again",
-    "further",
-    "then",
-    "once",
-    "here",
-    "there",
-    "when",
-    "where",
-    "why",
-    "how",
-    "all",
-    "each",
-    "every",
-    "both",
-    "few",
-    "more",
-    "most",
-    "other",
-    "some",
-    "such",
-    "no",
-    "nor",
-    "not",
-    "only",
-    "own",
-    "same",
-    "so",
-    "than",
-    "too",
-    "very",
-    "just",
-    "don",
-    "now",
-    "and",
-    "but",
-    "or",
-    "if",
-    "while",
-    "that",
-    "this",
-    "these",
-    "those",
-    "it",
-    "its",
-    "i",
-    "we",
-    "you",
-    "he",
-    "she",
-    "they",
-    "me",
-    "him",
-    "her",
-    "us",
-    "them",
-    "my",
-    "your",
-    "his",
-    "our",
-    "their",
-    "what",
-    "which",
-    "who",
-    "whom",
-    "also",
-    "much",
-    "many",
-    "like",
-    "because",
-    "since",
-    "get",
-    "got",
-    "use",
-    "used",
-    "using",
-    "make",
-    "made",
-    "thing",
-    "things",
-    "way",
-    "well",
-    "really",
-    "want",
-    "need",
-}
 
 
 class Compressor(Protocol):
@@ -217,7 +54,7 @@ class RawCompressor:
 class StenoCompressor:
     """Vowel-drop + abbreviation table; preserves quoted strings and code-ish tokens."""
 
-    name: str = "steno"
+    name: str = STENO
     vowel_drop_min_length: int = 5
     preserve_quoted: bool = True
     custom_abbreviations: dict[str, str] | None = None
@@ -274,7 +111,7 @@ class StenoCompressor:
 class PruneCompressor:
     """Remove stop words; keep lines with high token density."""
 
-    name: str = "prune"
+    name: str = PRUNE
     removal_percentile: int = 30
 
     def compress(self, text: str, *, metadata: dict[str, Any] | None = None) -> str:
@@ -311,7 +148,7 @@ class PruneCompressor:
 class ExtractCompressor:
     """AAAK-style: entities + topics + one key sentence."""
 
-    name: str = "extract"
+    name: str = EXTRACT
     max_entities: int = 5
     max_topics: int = 3
 
@@ -362,7 +199,7 @@ class ExtractCompressor:
 class CompactCompressor:
     """Keep high-scoring sentences verbatim."""
 
-    name: str = "compact"
+    name: str = COMPACT
     keep_percentile: int = 60
     min_sentence_score: float = 0.3
 
@@ -386,7 +223,7 @@ class CompactCompressor:
             "deploy",
             "use",
             "using",
-            "name",
+            NAME,
             "called",
         }
         for s in sentences:
@@ -417,24 +254,24 @@ def get_compressor(name: str, cfg: dict[str, Any]) -> Compressor:
     b = cfg.get("benchmark") or {}
     if name == "raw":
         return RawCompressor()
-    if name == "steno":
-        st = b.get("steno") or {}
+    if name == STENO:
+        st = b.get(STENO) or {}
         return StenoCompressor(
             vowel_drop_min_length=int(st.get("vowel_drop_min_length", 5)),
             preserve_quoted=bool(st.get("preserve_quoted", True)),
             custom_abbreviations=st.get("custom_abbreviations") or {},
         )
-    if name == "prune":
-        pr = b.get("prune") or {}
+    if name == PRUNE:
+        pr = b.get(PRUNE) or {}
         return PruneCompressor(removal_percentile=int(pr.get("removal_percentile", 30)))
-    if name == "extract":
-        ex = b.get("extract") or {}
+    if name == EXTRACT:
+        ex = b.get(EXTRACT) or {}
         return ExtractCompressor(
             max_entities=int(ex.get("max_entities", 5)),
             max_topics=int(ex.get("max_topics", 3)),
         )
-    if name == "compact":
-        co = b.get("compact") or {}
+    if name == COMPACT:
+        co = b.get(COMPACT) or {}
         return CompactCompressor(
             keep_percentile=int(co.get("keep_percentile", 60)),
             min_sentence_score=float(co.get("min_sentence_score", 0.3)),

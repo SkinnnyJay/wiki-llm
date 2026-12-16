@@ -6,34 +6,53 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from lib.fields import CONFIDENCE, LAST_VERIFIED, REVIEW_REQUIRED, SOURCES, TAGS, TITLE, UPDATED
+from lib.layout import CLAUDE_MD, INDEX_FILE, LOG_FILE
+from lib.text_formats import FALSE_TEXT, TRUE_TEXT
+
 MIN_ANCHOR_CHARS = 10
 
 SCHEMA_EXEMPT_NAMES = frozenset(
     {
-        "index.md",
-        "log.md",
+        INDEX_FILE,
+        LOG_FILE,
         "overview.md",
         "hints.md",
         "hot.md",
         "MEMORY.md",
         "SOUL.md",
         "CRITICAL_FACTS.md",
-        "CLAUDE.md",
+        CLAUDE_MD,
     }
 )
 
 OPTIONAL_SCHEMA_KEYS = (
-    "confidence",
-    "sources",
-    "last_verified",
+    CONFIDENCE,
+    SOURCES,
+    LAST_VERIFIED,
     "contradictions",
-    "review_required",
+    REVIEW_REQUIRED,
     "stale_after",
     "generated_by",
-    "title",
-    "updated",
-    "tags",
+    TITLE,
+    UPDATED,
+    TAGS,
 )
+
+
+def _parse_value(v: str) -> Any:
+    """An inline list, boolean, number or (unquoted) string."""
+    if v.startswith("[") and v.endswith("]"):
+        inner = v[1:-1].strip()
+        return [p.strip().strip("\"'") for p in inner.split(",") if p.strip()] if inner else []
+    if v.lower() in (TRUE_TEXT, FALSE_TEXT):
+        return v.lower() == TRUE_TEXT
+    try:
+        if "." in v:
+            return float(v)
+        return int(v)
+    except ValueError:
+        return v.strip("\"'")
 
 
 def parse_wiki_frontmatter(text: str) -> tuple[dict[str, Any], str]:
@@ -67,22 +86,7 @@ def parse_wiki_frontmatter(text: str) -> tuple[dict[str, Any], str]:
             key = k
             list_acc = []
             continue
-        if v.startswith("[") and v.endswith("]"):
-            inner = v[1:-1].strip()
-            fm[k] = [p.strip().strip("\"'") for p in inner.split(",") if p.strip()] if inner else []
-            continue
-        if v.lower() in ("true", "false"):
-            fm[k] = v.lower() == "true"
-            continue
-        try:
-            if "." in v:
-                fm[k] = float(v)
-            else:
-                fm[k] = int(v)
-            continue
-        except ValueError:
-            pass
-        fm[k] = v.strip("\"'")
+        fm[k] = _parse_value(v)
     if list_acc is not None and key is not None:
         fm[key] = list_acc
     return fm, body
@@ -115,12 +119,12 @@ def validate_page_schema(
     fm, _ = parse_wiki_frontmatter(text)
     issues: list[str] = []
     if require_sources:
-        sources = _as_str_list(fm.get("sources") or fm.get("llm_wiki_sources"))
+        sources = _as_str_list(fm.get(SOURCES) or fm.get("llm_wiki_sources"))
         if not sources:
             issues.append("missing sources: (or llm_wiki_sources)")
-    if require_updated and not (fm.get("updated") or fm.get("last_verified")):
+    if require_updated and not (fm.get(UPDATED) or fm.get(LAST_VERIFIED)):
         issues.append("missing updated: or last_verified:")
-    conf = fm.get("confidence")
+    conf = fm.get(CONFIDENCE)
     if conf is not None:
         try:
             c = float(conf)
@@ -129,9 +133,9 @@ def validate_page_schema(
         except (TypeError, ValueError):
             issues.append(f"confidence not a number: {conf}")
     if (
-        "review_required" in fm
-        and not isinstance(fm["review_required"], bool)
-        and str(fm["review_required"]).lower() not in ("true", "false", "1", "0")
+        REVIEW_REQUIRED in fm
+        and not isinstance(fm[REVIEW_REQUIRED], bool)
+        and str(fm[REVIEW_REQUIRED]).lower() not in (TRUE_TEXT, FALSE_TEXT, "1", "0")
     ):
         issues.append("review_required must be boolean")
     return issues
@@ -154,7 +158,7 @@ def is_stale(
         return False
     if days <= 0:
         return False
-    anchor = fm.get("last_verified") or fm.get("updated")
+    anchor = fm.get(LAST_VERIFIED) or fm.get(UPDATED)
     anchor_d: date | None = None
     if isinstance(anchor, str) and len(anchor) >= MIN_ANCHOR_CHARS:
         try:

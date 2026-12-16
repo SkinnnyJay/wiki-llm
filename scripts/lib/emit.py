@@ -6,6 +6,8 @@ import json
 import sys
 from typing import Any, TextIO
 
+from lib.choices import FAIL_LABEL
+
 
 def emit_json(data: Any, *, stream: TextIO | None = None) -> None:
     """Write ``data`` as UTF-8 JSON (pretty) to stdout (or ``stream``)."""
@@ -30,4 +32,4 @@ def ok_mark(*, stream: TextIO | None = None) -> str:
 
 def fail_mark(*, stream: TextIO | None = None) -> str:
     """Status mark for failure — Unicode on TTY, ASCII otherwise."""
-    return "✗" if is_tty(stream) else "FAIL"
+    return "✗" if is_tty(stream) else FAIL_LABEL

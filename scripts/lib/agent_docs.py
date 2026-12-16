@@ -29,6 +29,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
+from lib.layout import CLAUDE_MD, DOCS_DIR, SHARED_AGENTS_DOC
+from lib.text_formats import MISSING_FILE_ERROR_PREFIX, UTF8
+
 MARKER_START = "<!-- BEGIN AGENTS_SHARED -->"
 MARKER_END = "<!-- END AGENTS_SHARED -->"
 
@@ -69,8 +72,8 @@ def _render_rule_mdc(path: Path, body: str) -> str:
 def _render_marked_block(path: Path, body: str) -> str:
     """Return ``path``'s text with the AGENTS_SHARED block replaced by ``body``."""
     if not path.is_file():
-        raise RenderError(f"error: missing {path}")
-    text = path.read_text(encoding="utf-8")
+        raise RenderError(f"{MISSING_FILE_ERROR_PREFIX}{path}")
+    text = path.read_text(encoding=UTF8)
     if not MARKER_RE.search(text):
         raise RenderError(f"error: {MARKER_START} … {MARKER_END} not found in {path}")
     block = MARKER_START + "\n" + body.rstrip() + "\n" + MARKER_END
@@ -80,16 +83,16 @@ def _render_marked_block(path: Path, body: str) -> str:
 GENERATED_TARGETS: tuple[Target, ...] = (
     Target("rules/llm-wiki.mdc", _render_rule_mdc),
     Target("AGENTS.md", _render_marked_block),
-    Target("CLAUDE.md", _render_marked_block),
+    Target(CLAUDE_MD, _render_marked_block),
 )
 
 
 def _shared_body(repo: Path) -> tuple[Path, str] | None:
     """Return (path to shared file, normalized body) or None if missing."""
-    shared = repo / "docs" / "AGENTS.shared.md"
+    shared = repo / DOCS_DIR / SHARED_AGENTS_DOC
     if not shared.is_file():
         return None
-    body = shared.read_text(encoding="utf-8").strip() + "\n"
+    body = shared.read_text(encoding=UTF8).strip() + "\n"
     return shared, body
 
 
@@ -114,15 +117,17 @@ def verify_agent_docs(repo: Path, *, quiet: bool = False) -> int:
     """
     got = _shared_body(repo)
     if got is None:
-        shared = repo / "docs" / "AGENTS.shared.md"
-        print(f"error: missing {shared} (not the llm-wiki plugin repo?)", file=sys.stderr)
+        shared = repo / DOCS_DIR / SHARED_AGENTS_DOC
+        print(
+            f"{MISSING_FILE_ERROR_PREFIX}{shared} (not the llm-wiki plugin repo?)", file=sys.stderr
+        )
         return 1
     shared_path, body = got
     rendered, errors = _render_all(repo, body)
     for path, want in rendered:
         if not path.is_file():
-            errors.append(f"error: missing {path}")
-        elif path.read_text(encoding="utf-8") != want:
+            errors.append(f"{MISSING_FILE_ERROR_PREFIX}{path}")
+        elif path.read_text(encoding=UTF8) != want:
             errors.append(f"error: {path} out of sync with {shared_path}")
     if errors:
         for err in errors:
@@ -141,8 +146,10 @@ def sync_agent_docs(repo: Path) -> int:
     """
     got = _shared_body(repo)
     if got is None:
-        shared = repo / "docs" / "AGENTS.shared.md"
-        print(f"error: missing {shared} (not the llm-wiki plugin repo?)", file=sys.stderr)
+        shared = repo / DOCS_DIR / SHARED_AGENTS_DOC
+        print(
+            f"{MISSING_FILE_ERROR_PREFIX}{shared} (not the llm-wiki plugin repo?)", file=sys.stderr
+        )
         return 1
     shared_path, body = got
     rendered, errors = _render_all(repo, body)
@@ -151,7 +158,7 @@ def sync_agent_docs(repo: Path) -> int:
             print(err, file=sys.stderr)
         return 1
     for path, text in rendered:
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding=UTF8)
     names = ", ".join(t.relpath for t in GENERATED_TARGETS)
     print(f"Synced from {shared_path} -> {names}")
     return 0

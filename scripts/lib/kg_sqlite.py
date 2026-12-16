@@ -9,7 +9,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from lib.choices import SQLITE
+from lib.config_keys import KG_SQLITE_DB_KEY
 from lib.config_loader import resolve_storage_path
+from lib.fields import SOURCE, VALID_FROM, VALID_UNTIL
+from lib.kg_sqlite_schema import ensure_schema
 
 
 def _triple_id(s: str, p: str, o: str) -> str:
@@ -24,7 +28,7 @@ class SQLiteKG:
     def __init__(self, vault: Path, cfg: dict[str, Any] | None = None):
         self._vault = vault
         self._cfg = cfg or {}
-        self._path = resolve_storage_path(vault, self._cfg, "kg_sqlite_db")
+        self._path = resolve_storage_path(vault, self._cfg, KG_SQLITE_DB_KEY)
         self._metrics: Any = None
         self._ensure_schema()
 
@@ -36,77 +40,7 @@ class SQLiteKG:
 
     def _ensure_schema(self) -> None:
         with self._conn() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS entities (
-                    name TEXT PRIMARY KEY,
-                    first_seen TEXT NOT NULL
-                )
-                """
-            )
-            # fact_key addresses the fact; a partial unique index allows one open version of it,
-            # so an invalidated fact can be asserted again.
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS triples (
-                    rowid_pk INTEGER PRIMARY KEY AUTOINCREMENT,
-                    id TEXT NOT NULL,
-                    fact_key TEXT NOT NULL,
-                    s TEXT NOT NULL,
-                    p TEXT NOT NULL,
-                    o TEXT NOT NULL,
-                    valid_from TEXT,
-                    valid_until TEXT,
-                    source TEXT
-                )
-                """
-            )
-            self._migrate_legacy_triples(conn)
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_s ON triples(s)")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_o ON triples(o)")
-            conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_triples_valid ON triples(valid_from, valid_until)"
-            )
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_fact ON triples(fact_key)")
-            conn.execute(
-                "CREATE UNIQUE INDEX IF NOT EXISTS idx_triples_active_fact "
-                "ON triples(fact_key) WHERE valid_until IS NULL"
-            )
-
-    @staticmethod
-    def _migrate_legacy_triples(conn: sqlite3.Connection) -> None:
-        """Upgrade a v1 store (``id TEXT PRIMARY KEY``, no ``fact_key``) in place.
-
-        CREATE TABLE IF NOT EXISTS never alters an existing table, so a store
-        created before the split keeps the old shape until we rewrite it. The KG is
-        derived data, but rebuilding is expensive, so copy rather than drop.
-        """
-        cols = {r[1] for r in conn.execute("PRAGMA table_info(triples)").fetchall()}
-        if not cols or "fact_key" in cols:
-            return
-        conn.execute("ALTER TABLE triples RENAME TO triples_legacy_v1")
-        conn.execute(
-            """
-            CREATE TABLE triples (
-                rowid_pk INTEGER PRIMARY KEY AUTOINCREMENT,
-                id TEXT NOT NULL,
-                fact_key TEXT NOT NULL,
-                s TEXT NOT NULL,
-                p TEXT NOT NULL,
-                o TEXT NOT NULL,
-                valid_from TEXT,
-                valid_until TEXT,
-                source TEXT
-            )
-            """
-        )
-        conn.execute(
-            """
-            INSERT INTO triples (id, fact_key, s, p, o, valid_from, valid_until, source)
-            SELECT id, id, s, p, o, valid_from, valid_until, source FROM triples_legacy_v1
-            """
-        )
-        conn.execute("DROP TABLE triples_legacy_v1")
+            ensure_schema(conn)
 
     def add_triple(
         self,
@@ -169,8 +103,8 @@ class SQLiteKG:
         results: list[dict[str, Any]] = []
         for row in rows:
             t = dict(row)
-            vf = t.get("valid_from") or ""
-            vu = t.get("valid_until")
+            vf = t.get(VALID_FROM) or ""
+            vu = t.get(VALID_UNTIL)
             if as_of:
                 if vf and vf > as_of:
                     continue
@@ -186,7 +120,7 @@ class SQLiteKG:
                     "o": t["o"],
                     "valid_from": vf,
                     "valid_until": vu,
-                    "source": t.get("source"),
+                    "source": t.get(SOURCE),
                 }
             )
         if self._metrics:
@@ -246,7 +180,7 @@ class SQLiteKG:
             n_ent = conn.execute("SELECT count(*) FROM entities").fetchone()[0]
             preds = [r[0] for r in conn.execute("SELECT DISTINCT p FROM triples").fetchall()]
         return {
-            "backend": "sqlite",
+            "backend": SQLITE,
             "entities": n_ent,
             "triples_total": total,
             "triples_active": active,
@@ -302,7 +236,7 @@ class SQLiteKG:
         out: list[dict[str, Any]] = []
         for r in rows:
             d = dict(r)
-            d["valid_until"] = d.get("valid_until")
+            d[VALID_UNTIL] = d.get(VALID_UNTIL)
             out.append(d)
         return out
 
