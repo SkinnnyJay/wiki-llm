@@ -3,184 +3,136 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lib.compile_steps import (
+    Step,
+    claims_step,
+    kg_step,
+    kg_step_fails,
+    lint_step,
+    scope_step,
+    site_step,
+    stubs_step,
+    validate_step,
+)
 
-def run_compile(
+
+@dataclass(frozen=True)
+class CompileOptions:
+    """Keyword options accepted by ``run_compile``."""
+
+    skip_kg: bool = False
+    skip_site: bool = False
+    strict_schema: bool = False
+    json_out: bool = False
+    raw_path: str | None = None
+    write_stubs: bool = False
+
+
+def _strict_config(cfg: dict[str, Any]) -> dict[str, Any]:
+    compile_cfg = dict(cfg.get("compile") or {})
+    compile_cfg["schema_required"] = True
+    compile_cfg["require_sources"] = True
+    return {**cfg, "compile": compile_cfg}
+
+
+def _invalid_scope(vault: Path, steps: list[Step], *, json_out: bool) -> dict[str, Any]:
+    from lib.emit import emit_json
+
+    result = {
+        "ok": False,
+        "exit_code": 1,
+        "vault": str(vault),
+        "steps": steps,
+        "hint": "Invalid --raw path; use a vault-relative raw/… path without '..'.",
+    }
+    if json_out:
+        emit_json(result)
+    else:
+        print("compile: FAIL")
+        print(f"  [fail] scope {steps[-1]['error']}", file=sys.stderr)
+    return result
+
+
+def _step_detail(s: Step) -> str:
+    name = s.get("step")
+    if name == "scope":
+        return f" raw={s.get('raw')} pages={s.get('page_count')}"
+    if name == "lint":
+        return f" issues={s.get('issues')} report={s.get('report')}"
+    if name == "claims":
+        return f" path={s.get('path')}"
+    if name == "stubs":
+        return f" count={s.get('count')}"
+    if name == "kg" and not s.get("skipped"):
+        return f" conflicts={s.get('conflicts')}"
+    if name == "site" and not s.get("skipped"):
+        return f" built={s.get('built')}"
+    return ""
+
+
+def _emit_result(result: dict[str, Any], *, json_out: bool) -> None:
+    from lib.emit import emit_json
+
+    if json_out:
+        emit_json(result)
+        return
+    exit_code = result["exit_code"]
+    status = "OK" if exit_code == 0 else "FAIL"
+    print(f"compile: {status}")
+    for s in result["steps"]:
+        print(f"  [{'ok' if s.get('ok') else 'fail'}] {s.get('step')}{_step_detail(s)}")
+    if exit_code != 0:
+        print(result["hint"], file=sys.stderr)
+
+
+def _gate_steps(
     vault: Path,
     cfg: dict[str, Any],
-    *,
-    skip_kg: bool = False,
-    skip_site: bool = False,
-    strict_schema: bool = False,
-    json_out: bool = False,
-    raw_path: str | None = None,
-    write_stubs: bool = False,
-) -> dict[str, Any]:
+    options: CompileOptions,
+    only_pages: list[str] | None,
+) -> tuple[list[Step], bool]:
+    """Run the gates after scoping; return their records and whether any gate failed."""
+    compile_cfg = dict(cfg.get("compile") or {})
+    lint = lint_step(vault, cfg, strict_schema=options.strict_schema, only_pages=only_pages)
+    steps = [lint]
+    claims = claims_step(vault)
+    if claims is not None:
+        steps.append(claims)
+    if bool(options.write_stubs) or bool(compile_cfg.get("auto_stubs", False)):
+        steps.append(stubs_step(vault, only_pages))
+    kg = kg_step(vault, cfg, compile_cfg, skip=options.skip_kg)
+    steps.append(kg)
+    steps.append(site_step(vault, cfg, skip=options.skip_site))
+    return steps, not lint["ok"] or kg_step_fails(kg, compile_cfg)
+
+
+def run_compile(vault: Path, cfg: dict[str, Any], **options: Any) -> dict[str, Any]:
     """
     Gates only — does not auto-write topic pages under ``wiki/``
     (agent still merges raw→wiki). Optional ``write_stubs`` writes drafts under
-    ``outputs/stubs/`` only.
+    ``outputs/stubs/`` only. ``options`` are the ``CompileOptions`` fields.
     """
-    from lib.emit import emit_json
-    from lib.wiki_lint import lint_vault, write_lint_report
-
-    steps: list[dict[str, Any]] = []
-    exit_code = 0
+    opts = CompileOptions(**options)
+    steps: list[Step] = [validate_step(vault)]
+    failed = not steps[0]["ok"]
     only_pages: list[str] | None = None
 
-    missing = []
-    for p in [vault / "config.json", vault / "wiki" / "index.md", vault / "CLAUDE.md"]:
-        if not p.is_file():
-            missing.append(str(p))
-    if missing:
-        steps.append({"step": "validate", "ok": False, "missing": missing})
-        exit_code = 1
-    else:
-        steps.append({"step": "validate", "ok": True})
+    if opts.strict_schema:
+        cfg = _strict_config(cfg)
 
-    compile_cfg = dict(cfg.get("compile") or {})
-    if strict_schema:
-        compile_cfg["schema_required"] = True
-        compile_cfg["require_sources"] = True
-        cfg = {**cfg, "compile": compile_cfg}
+    if opts.raw_path:
+        step, only_pages = scope_step(vault, opts.raw_path)
+        steps.append(step)
+        if not step["ok"]:
+            return _invalid_scope(vault, steps, json_out=opts.json_out)
 
-    if raw_path:
-        from lib.claims import normalize_raw_rel, pages_citing_raw
-
-        try:
-            needle = normalize_raw_rel(raw_path)
-        except ValueError as exc:
-            steps.append({"step": "scope", "ok": False, "error": str(exc)})
-            result = {
-                "ok": False,
-                "exit_code": 1,
-                "vault": str(vault),
-                "steps": steps,
-                "hint": "Invalid --raw path; use a vault-relative raw/… path without '..'.",
-            }
-            if json_out:
-                emit_json(result)
-            else:
-                print("compile: FAIL")
-                print(f"  [fail] scope {exc}", file=sys.stderr)
-            return result
-        only_pages = pages_citing_raw(vault, needle)
-        steps.append(
-            {
-                "step": "scope",
-                "ok": True,
-                "raw": needle,
-                "pages": only_pages,
-                "page_count": len(only_pages),
-            }
-        )
-
-    lint_report = lint_vault(
-        vault,
-        cfg,
-        check_schema=True if strict_schema else None,
-        only_pages=only_pages,
-    )
-    report_path = write_lint_report(vault, lint_report)
-    steps.append(
-        {
-            "step": "lint",
-            "ok": bool(lint_report.get("ok")),
-            "issues": lint_report.get("counts", {}).get("issues", 0),
-            "report": str(report_path),
-            "only_pages": only_pages,
-        }
-    )
-    if not lint_report.get("ok"):
-        exit_code = 1
-
-    claims_path = vault / "outputs" / "claims.json"
-    if claims_path.is_file():
-        steps.append(
-            {
-                "step": "claims",
-                "ok": True,
-                "path": str(claims_path),
-            }
-        )
-
-    do_stubs = bool(write_stubs) or bool(compile_cfg.get("auto_stubs", False))
-    if do_stubs:
-        from lib.claims import extract_vault_claims, write_claim_stubs
-
-        stub_claims = extract_vault_claims(vault, only_pages=only_pages)
-        stub_result = write_claim_stubs(vault, stub_claims, only_pages=only_pages)
-        steps.append(
-            {
-                "step": "stubs",
-                "ok": True,
-                "count": stub_result.get("count", 0),
-                "paths": stub_result.get("paths", []),
-            }
-        )
-
-    if not skip_kg and (cfg.get("knowledge_graph") or {}).get("enabled", True):
-        from lib.fact_checker import find_predicate_conflicts
-        from lib.knowledge_graph import get_kg_backend, rebuild_knowledge_graph
-
-        kg = get_kg_backend(vault, cfg)
-        rebuild = rebuild_knowledge_graph(vault, cfg, backend=kg)
-        kg = get_kg_backend(vault, cfg)
-        triples = list(kg.all_triples())
-        conflicts = find_predicate_conflicts(triples)
-        ok_kg = len(conflicts) == 0
-        if conflicts and bool(compile_cfg.get("fail_on_kg_conflicts", True)):
-            exit_code = 1
-            ok_kg = False
-        steps.append(
-            {
-                "step": "kg",
-                "ok": ok_kg,
-                "skipped": False,
-                "rebuild": rebuild,
-                "conflicts": len(conflicts),
-                "conflict_rows": [
-                    {
-                        "subject": c["subject"],
-                        "predicate": c["predicate"],
-                        "objects": c["objects"],
-                    }
-                    for c in conflicts[:20]
-                ],
-            }
-        )
-    else:
-        steps.append({"step": "kg", "ok": True, "skipped": True})
-
-    if not skip_site and (cfg.get("viewer") or {}).get("enabled", True):
-        from lib.sitegen import build_site, site_is_stale
-
-        if site_is_stale(vault):
-            out = build_site(vault, cfg)
-            steps.append(
-                {
-                    "step": "site",
-                    "ok": True,
-                    "skipped": False,
-                    "built": True,
-                    "output": str(out),
-                }
-            )
-        else:
-            steps.append(
-                {
-                    "step": "site",
-                    "ok": True,
-                    "skipped": False,
-                    "built": False,
-                    "reason": "up-to-date",
-                }
-            )
-    else:
-        steps.append({"step": "site", "ok": True, "skipped": True})
-
+    gate_steps, gates_failed = _gate_steps(vault, cfg, opts, only_pages)
+    steps.extend(gate_steps)
+    exit_code = 1 if failed or gates_failed else 0
     result: dict[str, Any] = {
         "ok": exit_code == 0,
         "exit_code": exit_code,
@@ -192,28 +144,5 @@ def run_compile(
             "Optional --stubs writes drafts under outputs/stubs/ only."
         ),
     }
-    if json_out:
-        emit_json(result)
-    else:
-        status = "OK" if exit_code == 0 else "FAIL"
-        print(f"compile: {status}")
-        for s in steps:
-            name = s.get("step")
-            ok = s.get("ok")
-            extra = ""
-            if name == "scope":
-                extra = f" raw={s.get('raw')} pages={s.get('page_count')}"
-            if name == "lint":
-                extra = f" issues={s.get('issues')} report={s.get('report')}"
-            if name == "claims":
-                extra = f" path={s.get('path')}"
-            if name == "stubs":
-                extra = f" count={s.get('count')}"
-            if name == "kg" and not s.get("skipped"):
-                extra = f" conflicts={s.get('conflicts')}"
-            if name == "site" and not s.get("skipped"):
-                extra = f" built={s.get('built')}"
-            print(f"  [{'ok' if ok else 'fail'}] {name}{extra}")
-        if exit_code != 0:
-            print(result["hint"], file=sys.stderr)
+    _emit_result(result, json_out=opts.json_out)
     return result
