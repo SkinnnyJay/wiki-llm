@@ -77,7 +77,7 @@ class HybridSearchBackend:
     def search(self, query: str, **options: Any) -> list[SearchResult]:
         """``options`` are the ``SearchFilters`` fields."""
         filters = SearchFilters(**options)
-        wide = asdict(filters) | {"limit": max(filters.limit * 4, 20)}
+        wide: dict[str, Any] = asdict(filters) | {"limit": max(filters.limit * 4, 20)}
         fts_results = self._fts.search(query, **wide)
         chroma_results = self._chroma.search(query, **wide)
         paths_a = [r.path for r in fts_results]
