@@ -78,7 +78,7 @@ Alternatively, use the Wikimedia action API for raw wikitext:
 ```bash
 ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$TITLE")
 
-curl -s "https://en.wikipedia.org/w/api.php?action=query&titles=${ENCODED}&prop=revisions&rvprop=content&rvslots=main&format=json" \
+curl -s "https://${WIKI_LANG}.wikipedia.org/w/api.php?action=query&titles=${ENCODED}&prop=revisions&rvprop=content&rvslots=main&format=json" \
   -H "User-Agent: wiki-llm-research/1.0" \
   | python3 -c "
 import json, sys
@@ -180,7 +180,7 @@ for b in data['results']['bindings']:
 QUERY="<search terms>"
 ENCODED=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$QUERY")
 
-curl -s "https://en.wikipedia.org/w/rest.php/v1/search/title?q=${ENCODED}&limit=10" \
+curl -s "https://${WIKI_LANG}.wikipedia.org/w/rest.php/v1/search/title?q=${ENCODED}&limit=10" \
   -H "User-Agent: wiki-llm-research/1.0" \
   | python3 -c "
 import json, sys
@@ -201,10 +201,10 @@ Output path: `raw/reference/wikipedia/<slug>.md`
 ```yaml
 ---
 title: "<Article Title>"
-source_url: https://en.wikipedia.org/wiki/<Title>
+source_url: https://<WIKI_LANG>.wikipedia.org/wiki/<Title>
 source_type: wikipedia_article
 wikidata_qid: "<Q12345>"
-language: en
+language: <WIKI_LANG>
 last_edited: YYYY-MM-DD         # from summary.timestamp
 fetched_date: YYYY-MM-DD
 # Wikidata fields (add whichever are populated):
@@ -226,7 +226,7 @@ official_website: https://...
 | Full article is very long (>10,000 words) | Extract only lead section + specific sections; ask user which sections to include |
 | Wikidata QID not in summary | Look up the article title at `wikidata.org` search |
 | SPARQL query times out | Add `LIMIT 100` or narrow the filter; Wikidata SPARQL has a 60s timeout |
-| Non-English Wikipedia | Set `WIKI_LANG` and change `en.wikipedia.org` in the search URL |
+| Non-English Wikipedia | Set `WIKI_LANG` to the language code before Step 2; every request and `source_url` uses it |
 
 ---
 
