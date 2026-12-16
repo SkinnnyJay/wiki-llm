@@ -48,7 +48,9 @@ def _trial_schedule(n: int) -> list[dict[str, Any]]:
         fw = fuse_w[i % len(fuse_w)]
         mp = max_picks[(i // len(fuse_w)) % len(max_picks)]
         mc = max_chars[(i // (len(fuse_w) * len(max_picks))) % len(max_chars)]
-        ath = adaptive_thr[(i // (len(fuse_w) * len(max_picks) * len(max_chars))) % len(adaptive_thr)]
+        ath = adaptive_thr[
+            (i // (len(fuse_w) * len(max_picks) * len(max_chars))) % len(adaptive_thr)
+        ]
         if i % 2 == 0:
             base: dict[str, Any] = {
                 "fuse_original_rrf": True,
@@ -155,11 +157,18 @@ ROWS.forEach((r, i) => {{
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Iterate LME rerank micro-knobs with logging + HTML chart.")
+    ap = argparse.ArgumentParser(
+        description="Iterate LME rerank micro-knobs with logging + HTML chart."
+    )
     ap.add_argument("--iterations", type=int, default=150, help="Number of trials (default 150)")
     ap.add_argument("--limit", type=int, default=50, help="LME --limit (0 = full 500)")
     ap.add_argument("--vault", type=Path, default=None, help="Vault dir (default: temp dir)")
-    ap.add_argument("--out-dir", type=Path, default=Path("docs/memory/benchmarks/runs"), help="Output directory")
+    ap.add_argument(
+        "--out-dir",
+        type=Path,
+        default=Path("docs/memory/benchmarks/runs"),
+        help="Output directory",
+    )
     ap.add_argument("--dry-run", action="store_true", help="Print schedule; do not run benchmarks")
     ap.add_argument("--no-llm-env", action="store_true", help="Do not set LLM_WIKI_BENCHMARK_LLM=1")
     args = ap.parse_args()
@@ -212,9 +221,10 @@ def main() -> int:
     best_summary: dict[str, Any] | None = None
     best_trial: dict[str, Any] | None = None
 
-    with jsonl_path.open("w", encoding="utf-8") as fjsonl, csv_path.open(
-        "w", encoding="utf-8", newline=""
-    ) as fcsv:
+    with (
+        jsonl_path.open("w", encoding="utf-8") as fjsonl,
+        csv_path.open("w", encoding="utf-8", newline="") as fcsv,
+    ):
         w = csv.writer(fcsv)
         w.writerow(
             [
@@ -230,7 +240,10 @@ def main() -> int:
 
         for it, trial in enumerate(trials):
             cfg = deep_merge(cfg0, {})
-            rl = {**(cfg.get("benchmark") or {}).get("search", {}).get("rerank_llm", {}), **trial}
+            rl = {
+                **(cfg.get("benchmark") or {}).get("search", {}).get("rerank_llm", {}),
+                **trial,
+            }
             cfg.setdefault("benchmark", {})["search"] = {
                 **(cfg.get("benchmark") or {}).get("search", {}),
                 "rerank_llm": rl,
@@ -311,7 +324,9 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    html_path.write_text(_html_report(rows, {**best_payload, "trial": best_trial}), encoding="utf-8")
+    html_path.write_text(
+        _html_report(rows, {**best_payload, "trial": best_trial}), encoding="utf-8"
+    )
 
     print(
         f"\nWrote:\n  {jsonl_path}\n  {csv_path}\n  {html_path}\n"

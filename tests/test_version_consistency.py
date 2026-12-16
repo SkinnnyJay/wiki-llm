@@ -26,7 +26,7 @@ def _canonical() -> str:
 def _pyproject_version() -> str:
     text = (REPO / "pyproject.toml").read_text(encoding="utf-8")
     m = re.search(r'(?m)^version\s*=\s*"([^"]+)"', text)
-    assert m, "no version = \"…\" found in pyproject.toml"
+    assert m, 'no version = "…" found in pyproject.toml'
     return m.group(1)
 
 

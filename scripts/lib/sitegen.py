@@ -120,7 +120,9 @@ def build_site(vault: Path, cfg: dict[str, Any]) -> Path:
             data["ledger"] = commits
         except Exception:
             data["ledger"] = []
-    (og / "wiki-data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (og / "wiki-data.json").write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     tpl = plugin_root() / "templates" / "site"
     if tpl.is_dir():
         for f in tpl.iterdir():

@@ -32,7 +32,11 @@ def test_writes_and_reports_the_path(vault: Path) -> None:
 
 def test_backend_and_source_reach_the_commit_body(vault: Path) -> None:
     """The commit body records which backend served the request."""
-    r = emit_raw(vault, "a.md", RawEmission(body="x", source="https://e.test", backend="firecrawl-cli"))
+    r = emit_raw(
+        vault,
+        "a.md",
+        RawEmission(body="x", source="https://e.test", backend="firecrawl-cli"),
+    )
     assert "backend: firecrawl-cli" in (r.commit_body or "")
     assert "source: https://e.test" in (r.commit_body or "")
 
@@ -45,7 +49,8 @@ def test_empty_body_without_a_reason_is_refused(vault: Path) -> None:
 
 def test_empty_body_with_a_reason_is_written_and_marked(vault: Path) -> None:
     r = emit_raw(
-        vault, "a.md",
+        vault,
+        "a.md",
         RawEmission(body="", source="u", backend="b", degraded="page was blocked"),
     )
     assert r.output_path.is_file()
@@ -81,7 +86,9 @@ class TestFirecrawlPath:
 
         payload = _json.dumps({"success": False, "error": "bad key"}).encode()
         monkeypatch.setattr(
-            fc, "safe_request", lambda *a, **k: (payload, "https://api.test", "application/json")
+            fc,
+            "safe_request",
+            lambda *a, **k: (payload, "https://api.test", "application/json"),
         )
         monkeypatch.setenv("FIRECRAWL_API_KEY", "k")
         body, degraded = fc.FirecrawlAdapter()._fetch_via_api(
@@ -97,7 +104,9 @@ class TestFirecrawlPath:
 
         payload = _json.dumps({"data": {"markdown": "# real content"}}).encode()
         monkeypatch.setattr(
-            fc, "safe_request", lambda *a, **k: (payload, "https://api.test", "application/json")
+            fc,
+            "safe_request",
+            lambda *a, **k: (payload, "https://api.test", "application/json"),
         )
         monkeypatch.setenv("FIRECRAWL_API_KEY", "k")
         body, degraded = fc.FirecrawlAdapter()._fetch_via_api(

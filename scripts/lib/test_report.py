@@ -96,7 +96,14 @@ def _classify_argv(argv: list[str], *, network: bool) -> tuple[str, str]:
             return "run", ""
         if argv[1] == "file":
             return "rewrite_file", ""
-        if argv[1] in ("url", "hackernews", "youtube", "twitter", "perplexity", "brave"):
+        if argv[1] in (
+            "url",
+            "hackernews",
+            "youtube",
+            "twitter",
+            "perplexity",
+            "brave",
+        ):
             return ("run", "") if network else ("network", f"ingest {argv[1]} needs --network")
     if a0 == "deps":
         return "skip", "optional PDF/Vision deps — run manually: llm-wiki deps check"
@@ -112,7 +119,17 @@ def _classify_argv(argv: list[str], *, network: bool) -> tuple[str, str]:
         return "skip", "destructive teardown"
     if a0 in ("build-site", "build-og") and "--serve" in argv:
         return "skip", "foreground viewer server; stop manually with Ctrl+C"
-    if a0 in ("validate", "build-site", "build-og", "wake-up", "list-topics", "deps", "check", "graph", "graph-knowledge"):
+    if a0 in (
+        "validate",
+        "build-site",
+        "build-og",
+        "wake-up",
+        "list-topics",
+        "deps",
+        "check",
+        "graph",
+        "graph-knowledge",
+    ):
         return "run", ""
     if a0 == "integrations" and len(argv) >= 2 and argv[1] == "status":
         return "run", ""
@@ -250,7 +267,9 @@ def run_test_report(
         )
         if code == 0:
             t0 = time.perf_counter()
-            code, detail = _run([py, str(llm), "raw", "validate", "report-note.md"], cwd=root, env=env_v)
+            code, detail = _run(
+                [py, str(llm), "raw", "validate", "report-note.md"], cwd=root, env=env_v
+            )
             rows.append(
                 ReportRow(
                     "vault.raw_validate",
@@ -388,7 +407,9 @@ def run_test_report(
     if network:
         t0 = time.perf_counter()
         try:
-            req = urllib.request.Request("https://example.com", headers={"User-Agent": "llm-wiki-test-report"})
+            req = urllib.request.Request(
+                "https://example.com", headers={"User-Agent": "llm-wiki-test-report"}
+            )
             with urllib.request.urlopen(req, timeout=20) as resp:
                 ok = resp.status == 200
             detail = ""
@@ -436,7 +457,12 @@ def run_test_report(
     failed = sum(1 for r in rows if not r.ok and not r.skipped)
     skipped = sum(1 for r in rows if r.skipped)
     passed = sum(1 for r in rows if r.ok and not r.skipped)
-    summary = {"passed": passed, "failed": failed, "skipped": skipped, "total": len(rows)}
+    summary = {
+        "passed": passed,
+        "failed": failed,
+        "skipped": skipped,
+        "total": len(rows),
+    }
 
     if markdown:
         print("# llm-wiki test report\n")
@@ -448,7 +474,9 @@ def run_test_report(
             det = (r.detail or "")[:80].replace("|", "\\|")
             print(f"| {mark} | `{r.id}` | {r.category} | {name} | {r.ms:.1f} | {det} |")
         print()
-        print(f"**Summary:** {passed} passed, {failed} failed, {skipped} skipped, {len(rows)} rows.")
+        print(
+            f"**Summary:** {passed} passed, {failed} failed, {skipped} skipped, {len(rows)} rows."
+        )
     else:
         w = max(len(r.id) for r in rows) if rows else 10
         for r in rows:

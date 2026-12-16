@@ -54,9 +54,7 @@ def test_mcp_install_refuses_invalid_existing_server_map(tmp_path: Path, monkeyp
     cursor_config.parent.mkdir()
     cursor_config.write_text('{"mcpServers": []}', encoding="utf-8")
 
-    result = mcp_commands._mcp_install(
-        argparse.Namespace(vault=None, project=None, force=True)
-    )
+    result = mcp_commands._mcp_install(argparse.Namespace(vault=None, project=None, force=True))
 
     assert result == 2
     assert json.loads(cursor_config.read_text(encoding="utf-8")) == {"mcpServers": []}
@@ -67,9 +65,7 @@ def test_mcp_install_rejects_non_path_project_value(tmp_path: Path, monkeypatch)
     plugin.mkdir()
     monkeypatch.setattr(mcp_commands, "plugin_root", lambda: plugin)
 
-    result = mcp_commands._mcp_install(
-        argparse.Namespace(vault=None, project=object(), force=True)
-    )
+    result = mcp_commands._mcp_install(argparse.Namespace(vault=None, project=object(), force=True))
 
     assert result == 2
     assert not (plugin / ".cursor" / "mcp.json").exists()

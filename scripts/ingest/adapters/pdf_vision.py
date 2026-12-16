@@ -1,4 +1,5 @@
 """PDF ingest adapter using Claude Vision (Anthropic API + pdf2image/poppler)."""
+
 from __future__ import annotations
 
 import base64
@@ -31,6 +32,7 @@ _TRANSCRIPTION_PROMPT = (
 def _has_pdf2image() -> bool:
     try:
         import pdf2image  # noqa: F401
+
         return True
     except ImportError:
         return False
@@ -39,6 +41,7 @@ def _has_pdf2image() -> bool:
 def _has_anthropic() -> bool:
     try:
         import anthropic  # noqa: F401
+
         return True
     except ImportError:
         return False
@@ -77,6 +80,7 @@ def pdf_vision_preflight() -> str | None:
 def _page_to_base64(pdf_path: Path, page_num: int, dpi: int) -> str:
     """Convert a single PDF page (1-indexed) to a base64-encoded PNG."""
     from pdf2image import convert_from_path
+
     images = convert_from_path(
         str(pdf_path),
         first_page=page_num,
@@ -167,9 +171,24 @@ def _arg_parser() -> ArgumentParser:
     p = ArgumentParser(prog="llm-wiki ingest pdf")
     p.add_argument("path", type=Path, help="Path to the PDF file")
     p.add_argument("--out", type=Path, help="Output path relative to raw/")
-    p.add_argument("--dpi", type=int, default=DEFAULT_DPI, help=f"Image resolution per page (default: {DEFAULT_DPI})")
-    p.add_argument("--max-pages", type=int, default=None, metavar="N", help="Cap page count (cost control)")
-    p.add_argument("--model", default=DEFAULT_MODEL, help=f"Claude model ID (default: {DEFAULT_MODEL})")
+    p.add_argument(
+        "--dpi",
+        type=int,
+        default=DEFAULT_DPI,
+        help=f"Image resolution per page (default: {DEFAULT_DPI})",
+    )
+    p.add_argument(
+        "--max-pages",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Cap page count (cost control)",
+    )
+    p.add_argument(
+        "--model",
+        default=DEFAULT_MODEL,
+        help=f"Claude model ID (default: {DEFAULT_MODEL})",
+    )
     return p
 
 

@@ -1,4 +1,5 @@
 """MCP write / mutate tool handlers."""
+
 from __future__ import annotations
 
 import json
@@ -32,9 +33,7 @@ from mcp.ctx import (
 )
 
 
-def tool_wiki_agent_diary_append(
-    agent_id: str, line: str, source: str = ""
-) -> dict[str, Any]:
+def tool_wiki_agent_diary_append(agent_id: str, line: str, source: str = "") -> dict[str, Any]:
     """Append one markdown bullet line to an agent diary."""
     if not vault_ok():
         return no_vault()
@@ -81,7 +80,10 @@ def tool_wiki_ingest(
 
     adapters = adapter_map()
     if adapter not in adapters:
-        return {"error": f"Unknown adapter: {adapter}", "available": list(adapters.keys())}
+        return {
+            "error": f"Unknown adapter: {adapter}",
+            "available": list(adapters.keys()),
+        }
     argv = [source]
     if out:
         argv.extend(["--out", out])
@@ -104,13 +106,19 @@ def tool_wiki_ingest(
             manual_tags=manual_tags,
         )
     except Exception as e:
-        return {"success": False, "adapter": adapter, "ingest_message": result.message, "error": str(e)}
+        return {
+            "success": False,
+            "adapter": adapter,
+            "ingest_message": result.message,
+            "error": str(e),
+        }
     return {
         "success": exit_code == 0,
         "adapter": adapter,
         "result": result.message,
         "post_ingest_exit_code": exit_code,
     }
+
 
 def tool_wiki_build_site(if_stale: bool = False) -> dict[str, Any]:
     """Rebuild the static viewer. if_stale=true skips build when site is already current."""
@@ -126,6 +134,7 @@ def tool_wiki_build_site(if_stale: bool = False) -> dict[str, Any]:
         return {"success": True, "output": str(out)}
     except Exception as e:
         return {"success": False, "error": str(e)}
+
 
 def tool_wiki_graph_build(mode: str = "links", out: str = "") -> dict[str, Any]:
     """Build D3 graph bundle (HTML/JS) — distinct from wiki_graph JSON."""
@@ -165,6 +174,7 @@ def tool_wiki_graph_build(mode: str = "links", out: str = "") -> dict[str, Any]:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
+
 def tool_wiki_configure(key: str, value: str) -> dict[str, Any]:
     """Update a config.json key (dot-separated path, e.g. 'mcp.search_backend')."""
     if not vault_ok():
@@ -198,7 +208,11 @@ def tool_wiki_configure(key: str, value: str) -> dict[str, Any]:
         save_config(vault, cfg)
         set_cfg(load_config(vault))
         restart_required = configure_restart_required(key)
-        if key.startswith("mcp.search") or key.startswith("knowledge_graph.") or key == "knowledge_graph":
+        if (
+            key.startswith("mcp.search")
+            or key.startswith("knowledge_graph.")
+            or key == "knowledge_graph"
+        ):
             metrics = factory_metrics(vault, get_cfg())
             set_metrics(metrics)
             search, selection = select_search_backend(vault, get_cfg())
@@ -219,11 +233,13 @@ def tool_wiki_configure(key: str, value: str) -> dict[str, Any]:
             ),
         }
 
+
 def tool_wiki_reindex() -> dict[str, Any]:
     """Rebuild the search index from vault files."""
     if not vault_ok():
         return no_vault()
     return get_search().reindex()
+
 
 def tool_memory_save(
     session_id: str = "",
@@ -265,6 +281,7 @@ def tool_memory_save(
     )
     return {"path": path.relative_to(vault).as_posix(), "ok": True}
 
+
 def tool_memory_log(
     session_id: str = "",
     current: bool = False,
@@ -291,6 +308,7 @@ def tool_memory_log(
         message_preview=message_preview or None,
     )
     return {"path": path.relative_to(vault).as_posix(), "ok": True}
+
 
 def tool_memory_prune(
     session_id: str = "",
@@ -320,6 +338,7 @@ def tool_memory_prune(
     except ValueError as e:
         return {"error": str(e)}
     return out
+
 
 def tool_wiki_benchmark_run(
     suite: str = "lme",
@@ -369,7 +388,9 @@ def tool_wiki_benchmark_run(
         if suite_norm == "lme":
             from benchmarks.lme_bench import download_dataset, finalize_lme_run, run_lme
 
-            cache = Path(os.path.expanduser(bcfg.get("data_cache_dir", "~/.cache/llm-wiki-benchmarks")))
+            cache = Path(
+                os.path.expanduser(bcfg.get("data_cache_dir", "~/.cache/llm-wiki-benchmarks"))
+            )
             if data_resolved is None:
                 lme_data = download_dataset(cache)
             else:
@@ -417,15 +438,22 @@ def tool_wiki_benchmark_run(
             from benchmarks.locomo_bench import run_locomo
 
             return {
-                "summary": run_locomo(vault, cfg_run, limit=lim, data_path=data_resolved).get("summary", {})
+                "summary": run_locomo(vault, cfg_run, limit=lim, data_path=data_resolved).get(
+                    "summary", {}
+                )
             }
         if suite_norm == "convomem":
             from benchmarks.convomem_bench import run_convomem
 
             return {
-                "summary": run_convomem(vault, cfg_run, limit=lim, data_path=data_resolved).get("summary", {})
+                "summary": run_convomem(vault, cfg_run, limit=lim, data_path=data_resolved).get(
+                    "summary", {}
+                )
             }
-        return {"error": f"unknown suite: {suite}", "hint": "use lme | locomo | convomem"}
+        return {
+            "error": f"unknown suite: {suite}",
+            "hint": "use lme | locomo | convomem",
+        }
     finally:
         if old_llm is None:
             os.environ.pop("LLM_WIKI_BENCHMARK_LLM", None)
@@ -496,4 +524,3 @@ def tool_wiki_compile(
             "site_note": "viewer rebuild skipped unless mcp.compile_allow_site=true",
         }
     return result
-

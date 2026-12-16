@@ -177,11 +177,7 @@ def write_claims_index(
                 existing = list(prev.get("claims") or [])
             except (OSError, json.JSONDecodeError, TypeError):
                 existing = []
-        kept = [
-            c
-            for c in existing
-            if str(c.get("page", "")).replace("\\", "/") not in allow
-        ]
+        kept = [c for c in existing if str(c.get("page", "")).replace("\\", "/") not in allow]
         claims = kept + list(claims)
 
     payload = {

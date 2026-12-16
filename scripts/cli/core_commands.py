@@ -260,7 +260,9 @@ def _setup_wizard(vault: Path, cfg: dict) -> None:
     print("─── MCP server (lets agents query your wiki via tools) ───")
     print()
     print("  The MCP server gives AI agents direct access to your wiki")
-    print("  through MCP tools: search, knowledge graph, ingest, validate, memory, metrics, benchmarks.")
+    print(
+        "  through MCP tools: search, knowledge graph, ingest, validate, memory, metrics, benchmarks."
+    )
     print("  Without it, agents must shell out to the CLI for every operation.")
     print()
     if _yn("  Enable MCP server", default=True):
@@ -625,7 +627,9 @@ def cmd_validate(args: argparse.Namespace) -> int:
     errs: list[str] = []
     for p in [vault / "config.json", vault / "wiki" / "index.md", vault / "CLAUDE.md"]:
         if not p.is_file():
-            errs.append(f"missing {p.relative_to(vault) if vault in p.parents or p == vault else p}")
+            errs.append(
+                f"missing {p.relative_to(vault) if vault in p.parents or p == vault else p}"
+            )
     try:
         cfg = load_config(vault)
     except json.JSONDecodeError as e:
@@ -858,7 +862,7 @@ def cmd_raw_finish(args: argparse.Namespace) -> int:
     if not cfg.get("git", {}).get("enabled"):
         print(
             "Vault git disabled — skipped commit. Enable git.enabled, then re-run or: "
-            "llm-wiki git snapshot -m \"…\" --phase prepare",
+            'llm-wiki git snapshot -m "…" --phase prepare',
         )
         return 0
     pfx = vgit.prefix_for_phase(cfg, "prepare") or "[prepare]"
@@ -1070,7 +1074,7 @@ def cmd_integrations(args: argparse.Namespace) -> int:
                 raw_setting = settings_env.get(env_var, "")
                 cur_in_settings = raw_setting if isinstance(raw_setting, str) else ""
                 masked = f"{cur_in_settings[:8]}…" if len(cur_in_settings) > 8 else cur_in_settings
-                prompt = f"               Enter {env_var}{' ['+masked+']' if masked else ''} (blank to skip): "
+                prompt = f"               Enter {env_var}{' [' + masked + ']' if masked else ''} (blank to skip): "
                 try:
                     val = input(prompt).strip()
                 except EOFError:
@@ -1079,7 +1083,10 @@ def cmd_integrations(args: argparse.Namespace) -> int:
                     try:
                         _set_integration_key(env_var, val)
                     except ValueError as exc:
-                        print(f"Refusing to replace Claude settings: {exc}", file=sys.stderr)
+                        print(
+                            f"Refusing to replace Claude settings: {exc}",
+                            file=sys.stderr,
+                        )
                         return 1
                     cfg.setdefault("integrations", {}).setdefault(cls.id, {})["enabled"] = True
                     print(f"               {ok_mark()} Saved to ~/.claude/settings.json")
@@ -1091,7 +1098,11 @@ def cmd_integrations(args: argparse.Namespace) -> int:
             elif not warns:
                 en = slice_.get("enabled", True)
                 try:
-                    v = input(f"               Enable {cls.id}? (y/n) [{'y' if en else 'n'}]: ").strip().lower()
+                    v = (
+                        input(f"               Enable {cls.id}? (y/n) [{'y' if en else 'n'}]: ")
+                        .strip()
+                        .lower()
+                    )
                 except EOFError:
                     v = ""
                 if v in ("y", "n"):
@@ -1119,7 +1130,15 @@ def cmd_git(args: argparse.Namespace) -> int:
         elif sub == "status":
             print(vgit.git_status(vault, cfg))
         elif sub == "log":
-            print(vgit.git_log(vault, cfg, n=options.count or 20, since=options.since, grep=options.grep))
+            print(
+                vgit.git_log(
+                    vault,
+                    cfg,
+                    n=options.count or 20,
+                    since=options.since,
+                    grep=options.grep,
+                )
+            )
         elif sub == "diff":
             print(vgit.git_diff(vault, cfg, staged=options.staged))
         elif sub == "snapshot":
@@ -1210,7 +1229,10 @@ def cmd_list_topics(args: argparse.Namespace) -> int:
     options = VaultArgs.from_namespace(args)
     vault = resolve_vault(override=options.vault)
     p: Path | None = None
-    for candidate in (vault / "raw" / ".tags.json", vault / "llm-wiki" / "raw" / ".tags.json"):
+    for candidate in (
+        vault / "raw" / ".tags.json",
+        vault / "llm-wiki" / "raw" / ".tags.json",
+    ):
         if candidate.exists():
             p = candidate
             break

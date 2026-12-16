@@ -67,7 +67,9 @@ class PerplexityAdapter(Adapter):
             raise SystemExit("Provide a prompt or --prompt-file")
 
         model = ns.model or default_model
-        payload = json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}]}).encode()
+        payload = json.dumps(
+            {"model": model, "messages": [{"role": "user", "content": prompt}]}
+        ).encode()
         try:
             body, _final, _ct = safe_request(
                 f"{base}/v1/sonar",
@@ -86,7 +88,9 @@ class PerplexityAdapter(Adapter):
 
         choices = data.get("choices") or []
         if not choices:
-            raise SystemExit(f"Unexpected Perplexity response (no choices): {json.dumps(data)[:500]}")
+            raise SystemExit(
+                f"Unexpected Perplexity response (no choices): {json.dumps(data)[:500]}"
+            )
         content = (choices[0].get("message") or {}).get("content") or ""
         citations = data.get("citations") or []
         lines = [

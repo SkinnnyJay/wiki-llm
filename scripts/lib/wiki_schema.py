@@ -67,11 +67,7 @@ def parse_wiki_frontmatter(text: str) -> tuple[dict[str, Any], str]:
             continue
         if v.startswith("[") and v.endswith("]"):
             inner = v[1:-1].strip()
-            fm[k] = (
-                [p.strip().strip("\"'") for p in inner.split(",") if p.strip()]
-                if inner
-                else []
-            )
+            fm[k] = [p.strip().strip("\"'") for p in inner.split(",") if p.strip()] if inner else []
             continue
         if v.lower() in ("true", "false"):
             fm[k] = v.lower() == "true"

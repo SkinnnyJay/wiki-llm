@@ -1,4 +1,5 @@
 """Tag detection and tag index management for raw/ ingest."""
+
 from __future__ import annotations
 
 import re
@@ -37,7 +38,21 @@ def detect_tags(text: str, path: Path, cfg: dict[str, Any]) -> TagResult:
     heading = re.search(r"^#{1,2}\s+(.+)", text, re.MULTILINE)
     if heading:
         words = re.findall(r"[a-z]+", heading.group(1).lower())
-        _STOP = {"the", "a", "an", "and", "or", "of", "in", "on", "for", "to", "with", "how", "why"}
+        _STOP = {
+            "the",
+            "a",
+            "an",
+            "and",
+            "or",
+            "of",
+            "in",
+            "on",
+            "for",
+            "to",
+            "with",
+            "how",
+            "why",
+        }
         tags.extend(w for w in words if len(w) > 3 and w not in _STOP)
 
     fm_match = re.search(r"^tags:\s*\[([^\]]+)\]", text, re.MULTILINE)

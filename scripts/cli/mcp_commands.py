@@ -161,9 +161,9 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
             "stderr": subprocess.STDOUT,
         }
         if sys.platform == "win32":
-            popen_kw["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(
-                subprocess, "DETACHED_PROCESS", 0
-            )
+            popen_kw["creationflags"] = getattr(
+                subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+            ) | getattr(subprocess, "DETACHED_PROCESS", 0)
         else:
             popen_kw["start_new_session"] = True
 
@@ -185,7 +185,10 @@ def _mcp_start_background(args: argparse.Namespace) -> int:
                         ),
                     )
                 except OSError as e:
-                    print(f"Warning: could not record the MCP process: {e}", file=sys.stderr)
+                    print(
+                        f"Warning: could not record the MCP process: {e}",
+                        file=sys.stderr,
+                    )
                 print(f"Started MCP HTTP in background — {url}")
                 print(f"Log: {log_path}")
                 return 0
@@ -277,7 +280,10 @@ def _mcp_install(args: argparse.Namespace) -> int:
         print("--force must be a boolean", file=sys.stderr)
         return 2
     if project and not force:
-        print("--project requires --force to avoid modifying an unintended Cursor project.", file=sys.stderr)
+        print(
+            "--project requires --force to avoid modifying an unintended Cursor project.",
+            file=sys.stderr,
+        )
         return 2
     cursor_root = Path(project).resolve() if project else plugin_root()
     if not cursor_root.is_dir():
@@ -289,20 +295,32 @@ def _mcp_install(args: argparse.Namespace) -> int:
         try:
             cursor_data = _load_mcp_config_object(cursor_cfg)
         except ValueError as e:
-            print(f"Refusing to replace invalid Cursor MCP config {cursor_cfg}: {e}", file=sys.stderr)
+            print(
+                f"Refusing to replace invalid Cursor MCP config {cursor_cfg}: {e}",
+                file=sys.stderr,
+            )
             return 2
         try:
             has_existing = _mcp_servers(cursor_data).get("llm-wiki") is not None
         except ValueError as e:
-            print(f"Refusing to replace invalid Cursor MCP config {cursor_cfg}: {e}", file=sys.stderr)
+            print(
+                f"Refusing to replace invalid Cursor MCP config {cursor_cfg}: {e}",
+                file=sys.stderr,
+            )
             return 2
         if has_existing and not force:
-            print(f"{cursor_cfg} already has an llm-wiki entry; rerun with --force to replace it.", file=sys.stderr)
+            print(
+                f"{cursor_cfg} already has an llm-wiki entry; rerun with --force to replace it.",
+                file=sys.stderr,
+            )
             return 2
     try:
         _mcp_servers(cursor_data)["llm-wiki"] = entry
     except ValueError as e:
-        print(f"Refusing to replace invalid Cursor MCP config {cursor_cfg}: {e}", file=sys.stderr)
+        print(
+            f"Refusing to replace invalid Cursor MCP config {cursor_cfg}: {e}",
+            file=sys.stderr,
+        )
         return 2
     cursor_cfg.parent.mkdir(parents=True, exist_ok=True)
     cursor_cfg.write_text(json.dumps(cursor_data, indent=2) + "\n", encoding="utf-8")
@@ -315,12 +333,18 @@ def _mcp_install(args: argparse.Namespace) -> int:
             try:
                 existing = _load_mcp_config_object(claude_cfg)
             except ValueError as e:
-                print(f"Refusing to replace invalid Claude MCP config {claude_cfg}: {e}", file=sys.stderr)
+                print(
+                    f"Refusing to replace invalid Claude MCP config {claude_cfg}: {e}",
+                    file=sys.stderr,
+                )
                 return 2
         try:
             _mcp_servers(existing)["llm-wiki"] = entry
         except ValueError as e:
-            print(f"Refusing to replace invalid Claude MCP config {claude_cfg}: {e}", file=sys.stderr)
+            print(
+                f"Refusing to replace invalid Claude MCP config {claude_cfg}: {e}",
+                file=sys.stderr,
+            )
             return 2
         claude_cfg.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote {claude_cfg}")

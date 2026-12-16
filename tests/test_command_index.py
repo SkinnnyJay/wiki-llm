@@ -31,16 +31,12 @@ def test_index_exists_and_is_nonempty() -> None:
 
 def test_every_command_file_appears_in_the_index() -> None:
     missing = sorted(_on_disk() - _indexed())
-    assert not missing, (
-        "commands/ files absent from docs/SLASH-COMMANDS.md: " + ", ".join(missing)
-    )
+    assert not missing, "commands/ files absent from docs/SLASH-COMMANDS.md: " + ", ".join(missing)
 
 
 def test_index_does_not_link_nonexistent_commands() -> None:
     ghosts = sorted(_indexed() - _on_disk() - ALIAS_ROWS)
-    assert not ghosts, (
-        "index links commands/<name>.md that do not exist: " + ", ".join(ghosts)
-    )
+    assert not ghosts, "index links commands/<name>.md that do not exist: " + ", ".join(ghosts)
 
 
 def test_alias_allowlist_is_still_needed() -> None:

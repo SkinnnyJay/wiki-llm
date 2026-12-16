@@ -1,4 +1,5 @@
 """ChromaDB semantic search backend (optional dependency: pip install chromadb)."""
+
 from __future__ import annotations
 
 import re
@@ -111,7 +112,11 @@ class ChromaDBSearchBackend:
             )
         elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
         if self._metrics:
-            self._metrics.record("search.reindex_ms", elapsed_ms, meta={"files": len(files), "backend": "chromadb"})
+            self._metrics.record(
+                "search.reindex_ms",
+                elapsed_ms,
+                meta={"files": len(files), "backend": "chromadb"},
+            )
         return {
             "indexed": len(files),
             "backend": "chromadb",

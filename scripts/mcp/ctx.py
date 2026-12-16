@@ -4,6 +4,7 @@ This module is the single owner of MCP runtime state. ``mcp_server`` proxies rea
 of ``_vault``/``_cfg``/``_metrics``/``_search``/``_kg`` for backward compatibility
 but cannot write them. Patch attributes on *this* module.
 """
+
 from __future__ import annotations
 
 import copy
@@ -28,6 +29,7 @@ _search: Any = None
 _kg: Any = None
 _search_selection: BackendSelection | None = None
 _state_lock = threading.RLock()
+
 
 def _key_matches(rule: str, key: str) -> bool:
     """A rule ending in '.' matches the namespace and its bare name; else exact."""
@@ -172,9 +174,7 @@ def configure_key_allowed(key: str, rules: list[Any]) -> bool:
     # Writing a parent ("memory") or a child ("memory.dir.x") of a protected key
     # replaces its value just as writing the key itself does.
     is_sensitive = any(
-        _key_matches(r, key)
-        or r.startswith(f"{key}.")
-        or key.startswith(f"{r.rstrip('.')}.")
+        _key_matches(r, key) or r.startswith(f"{key}.") or key.startswith(f"{r.rstrip('.')}.")
         for r in _CONFIGURE_DENY_RULES
     )
     if not rules:
@@ -204,11 +204,7 @@ def cached_md_counts() -> tuple[int, int]:
     rs, ws = _dir_sig(raw_dir), _dir_sig(wiki_dir)
     now = time.monotonic()
     c = _vault_md_count_cache
-    if (
-        c.get("raw_sig") == rs
-        and c.get("wiki_sig") == ws
-        and now - float(c.get("t", 0)) < ttl
-    ):
+    if c.get("raw_sig") == rs and c.get("wiki_sig") == ws and now - float(c.get("t", 0)) < ttl:
         return (int(c["raw_n"]), int(c["wiki_n"]))
     raw_n = len(list(raw_dir.rglob("*.md"))) if raw_dir.exists() else 0
     wiki_n = len(list(wiki_dir.rglob("*.md"))) if wiki_dir.exists() else 0

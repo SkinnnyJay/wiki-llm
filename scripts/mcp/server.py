@@ -44,9 +44,7 @@ def _legacy() -> _LegacyMCPServer:
     return cast(_LegacyMCPServer, mcp_server)
 
 
-def initialize(
-    vault: Path | None = None, *, require_enabled: bool = False
-) -> bool:
+def initialize(vault: Path | None = None, *, require_enabled: bool = False) -> bool:
     """Initialize the configured vault on demand."""
     return _legacy().initialize(vault, require_enabled=require_enabled)
 

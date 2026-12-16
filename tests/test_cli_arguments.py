@@ -373,9 +373,7 @@ def test_simple_operational_args_decode_their_contracts() -> None:
         argparse.Namespace(vault=None, task="topic-1", dry_run=True, force=False)
     )
     security = SecurityArgs.from_namespace(argparse.Namespace(file="raw/note.md"))
-    wakeup = WakeupArgs.from_namespace(
-        argparse.Namespace(vault="/tmp/wiki", update_claude=True)
-    )
+    wakeup = WakeupArgs.from_namespace(argparse.Namespace(vault="/tmp/wiki", update_claude=True))
     vault = VaultArgs.from_namespace(argparse.Namespace(vault="/tmp/wiki"))
 
     assert research.task == "topic-1"

@@ -1,4 +1,5 @@
 """Pluggable vault search: FTS5 (default, stdlib) and grep (fallback)."""
+
 from __future__ import annotations
 
 import json
@@ -379,14 +380,8 @@ class FTS5SearchBackend:
 
     def _ensure_table(self) -> None:
         with self._conn() as conn:
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS meta ("
-                "  key TEXT PRIMARY KEY, value TEXT"
-                ")"
-            )
-            row = conn.execute(
-                "SELECT value FROM meta WHERE key = 'fts_schema_version'"
-            ).fetchone()
+            conn.execute("CREATE TABLE IF NOT EXISTS meta (  key TEXT PRIMARY KEY, value TEXT)")
+            row = conn.execute("SELECT value FROM meta WHERE key = 'fts_schema_version'").fetchone()
             ver = row[0] if row else None
             if ver != _FTS_SCHEMA_VERSION:
                 conn.execute("DROP TABLE IF EXISTS pages")
@@ -422,6 +417,7 @@ class FTS5SearchBackend:
                 (str(len(files)),),
             )
             import datetime
+
             conn.execute(
                 "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_indexed', ?)",
                 (datetime.datetime.now().isoformat(),),
@@ -429,7 +425,11 @@ class FTS5SearchBackend:
         elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
         if self._metrics:
             self._metrics.record("search.reindex_ms", elapsed_ms, meta={"files": len(files)})
-        return {"indexed": len(files), "db": str(self._db_path), "elapsed_ms": elapsed_ms}
+        return {
+            "indexed": len(files),
+            "db": str(self._db_path),
+            "elapsed_ms": elapsed_ms,
+        }
 
     def _auto_index_if_empty(self) -> None:
         with self._conn() as conn:
@@ -496,7 +496,8 @@ class FTS5SearchBackend:
         if self._metrics:
             elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
             self._metrics.record(
-                "search.query_ms", elapsed_ms,
+                "search.query_ms",
+                elapsed_ms,
                 meta={"query": query[:100], "results": len(results), "scope": scope},
             )
         return results
@@ -504,7 +505,9 @@ class FTS5SearchBackend:
     def find_related(self, page_path: str, *, limit: int = 5) -> list[SearchResult]:
         self._auto_index_if_empty()
         with self._conn() as conn:
-            row = conn.execute("SELECT title, tags FROM pages WHERE path = ?", (page_path,)).fetchone()
+            row = conn.execute(
+                "SELECT title, tags FROM pages WHERE path = ?", (page_path,)
+            ).fetchone()
             if not row:
                 return []
             terms = (row["title"] or "") + " " + (row["tags"] or "")
@@ -544,12 +547,8 @@ class GrepSearchBackend:
         room: str | None = None,
     ) -> list[SearchResult]:
         if self._has_rg:
-            return self._search_rg(
-                query, limit=limit, tag=tag, scope=scope, wing=wing, room=room
-            )
-        return self._search_re(
-            query, limit=limit, tag=tag, scope=scope, wing=wing, room=room
-        )
+            return self._search_rg(query, limit=limit, tag=tag, scope=scope, wing=wing, room=room)
+        return self._search_re(query, limit=limit, tag=tag, scope=scope, wing=wing, room=room)
 
     def _search_rg(
         self,
@@ -579,9 +578,7 @@ class GrepSearchBackend:
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
         except (subprocess.TimeoutExpired, FileNotFoundError):
-            return self._search_re(
-                query, limit=limit, tag=tag, scope=scope, wing=wing, room=room
-            )
+            return self._search_re(query, limit=limit, tag=tag, scope=scope, wing=wing, room=room)
 
         results: list[SearchResult] = []
         seen: set[str] = set()
@@ -780,9 +777,7 @@ class HybridSearchBackend:
         room: str | None = None,
     ) -> list[SearchResult]:
         n = max(limit * 4, 20)
-        fts_results = self._fts.search(
-            query, limit=n, tag=tag, scope=scope, wing=wing, room=room
-        )
+        fts_results = self._fts.search(query, limit=n, tag=tag, scope=scope, wing=wing, room=room)
         chroma_results = self._chroma.search(
             query, limit=n, tag=tag, scope=scope, wing=wing, room=room
         )
@@ -850,11 +845,20 @@ def select_search_backend(
                 requested,
                 fallback,
             )
-            backend = GrepSearchBackend(vault) if fallback == "grep" else FTS5SearchBackend(vault, cfg)
+            backend = (
+                GrepSearchBackend(vault) if fallback == "grep" else FTS5SearchBackend(vault, cfg)
+            )
             return backend, BackendSelection(requested, fallback, "chromadb-not-installed")
         except Exception as e:
-            log.warning("ChromaDB init failed (%s); %s falling back to %s.", e, requested, fallback)
-            backend = GrepSearchBackend(vault) if fallback == "grep" else FTS5SearchBackend(vault, cfg)
+            log.warning(
+                "ChromaDB init failed (%s); %s falling back to %s.",
+                e,
+                requested,
+                fallback,
+            )
+            backend = (
+                GrepSearchBackend(vault) if fallback == "grep" else FTS5SearchBackend(vault, cfg)
+            )
             return backend, BackendSelection(requested, fallback, "chromadb-init-failed")
         if requested == "chromadb":
             return chroma, BackendSelection(requested, "chromadb")

@@ -1,4 +1,5 @@
 """Detect conflicting facts before adding KG triples."""
+
 from __future__ import annotations
 
 from typing import Any, Protocol

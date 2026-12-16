@@ -1,4 +1,5 @@
 """SQLite-backed knowledge graph (stdlib sqlite3; temporal validity)."""
+
 from __future__ import annotations
 
 import hashlib
@@ -63,7 +64,9 @@ class SQLiteKG:
             self._migrate_legacy_triples(conn)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_s ON triples(s)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_o ON triples(o)")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_valid ON triples(valid_from, valid_until)")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_triples_valid ON triples(valid_from, valid_until)"
+            )
             conn.execute("CREATE INDEX IF NOT EXISTS idx_triples_fact ON triples(fact_key)")
             conn.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_triples_active_fact "
@@ -117,9 +120,7 @@ class SQLiteKG:
         from lib.entity_aliases import canonicalize_triple
         from lib.kg_ontology import ontology_error
 
-        subject, predicate, object_ = canonicalize_triple(
-            subject, predicate, object_, self._cfg
-        )
+        subject, predicate, object_ = canonicalize_triple(subject, predicate, object_, self._cfg)
         err = ontology_error(predicate, self._cfg)
         if err:
             raise ValueError(err)
@@ -147,7 +148,9 @@ class SQLiteKG:
                     (entity, vf),
                 )
         if self._metrics:
-            self._metrics.record("kg.add_triple", 1, meta={"subject": subject, "predicate": predicate})
+            self._metrics.record(
+                "kg.add_triple", 1, meta={"subject": subject, "predicate": predicate}
+            )
         return tid
 
     def query_entity(self, entity: str, *, as_of: str | None = None) -> list[dict[str, Any]]:
@@ -186,7 +189,9 @@ class SQLiteKG:
         if self._metrics:
             elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
             self._metrics.record(
-                "kg.query_ms", elapsed_ms, meta={"entity": entity, "results": len(results)}
+                "kg.query_ms",
+                elapsed_ms,
+                meta={"entity": entity, "results": len(results)},
             )
         return results
 
@@ -195,9 +200,7 @@ class SQLiteKG:
     ) -> bool:
         from lib.entity_aliases import canonicalize_triple
 
-        subject, predicate, object_ = canonicalize_triple(
-            subject, predicate, object_, self._cfg
-        )
+        subject, predicate, object_ = canonicalize_triple(subject, predicate, object_, self._cfg)
         tid = _triple_id(subject, predicate, object_)
         end = ended or _today()
         with self._conn() as conn:

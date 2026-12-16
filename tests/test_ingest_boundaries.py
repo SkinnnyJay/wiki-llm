@@ -11,7 +11,9 @@ from ingest.adapters import web_playwright
 from lib.paths import raw_destination
 
 
-def test_raw_symlink_leaving_the_vault_is_refused_before_writing(tmp_path: Path) -> None:
+def test_raw_symlink_leaving_the_vault_is_refused_before_writing(
+    tmp_path: Path,
+) -> None:
     vault, outside = tmp_path / "vault", tmp_path / "outside"
     vault.mkdir()
     outside.mkdir()
@@ -40,7 +42,10 @@ class _Route:
         assert max_redirects == 0
         self.sent.append(url)
         location = self.redirects.get(url)
-        return SimpleNamespace(status=302 if location else 200, headers={"location": location} if location else {})
+        return SimpleNamespace(
+            status=302 if location else 200,
+            headers={"location": location} if location else {},
+        )
 
     def fulfill(self, **_: Any) -> None:
         self.outcome = "fulfilled"
@@ -50,7 +55,9 @@ class _Route:
 
 
 @pytest.mark.parametrize("navigation", [True, False])
-def test_playwright_redirect_to_a_private_address_is_never_requested(navigation: bool) -> None:
+def test_playwright_redirect_to_a_private_address_is_never_requested(
+    navigation: bool,
+) -> None:
     start = "http://8.8.8.8/"
     route = _Route(start, {start: "http://127.0.0.1/admin"}, navigation=navigation)
 
@@ -72,7 +79,11 @@ def test_playwright_request_to_a_private_address_is_never_sent() -> None:
 @pytest.mark.parametrize(
     ("target", "sent", "outcome"),
     [
-        ("http://8.8.8.8/next", ["http://8.8.8.8/", "http://8.8.8.8/next"], "fulfilled"),
+        (
+            "http://8.8.8.8/next",
+            ["http://8.8.8.8/", "http://8.8.8.8/next"],
+            "fulfilled",
+        ),
         ("http://1.1.1.1/next", ["http://8.8.8.8/"], "aborted"),
     ],
 )
@@ -101,7 +112,9 @@ def test_playwright_subresources_only_follow_same_origin_redirects(
         "http://\uff11\uff12\uff17.0.0.1/",
     ],
 )
-def test_playwright_refuses_redirects_that_two_url_parsers_could_read_differently(location: str) -> None:
+def test_playwright_refuses_redirects_that_two_url_parsers_could_read_differently(
+    location: str,
+) -> None:
     start = "http://8.8.8.8/"
     route = _Route(start, {start: location}, navigation=True)
 
@@ -113,7 +126,12 @@ def test_playwright_refuses_redirects_that_two_url_parsers_could_read_differentl
 
 @pytest.mark.parametrize(
     "url",
-    ["https://example.com/a?b=c@d", "http://8.8.8.8:8080/x", "http://[2606:4700::1111]/", "https://a-b.example.co.uk."],
+    [
+        "https://example.com/a?b=c@d",
+        "http://8.8.8.8:8080/x",
+        "http://[2606:4700::1111]/",
+        "https://a-b.example.co.uk.",
+    ],
 )
 def test_playwright_accepts_ordinary_urls(url: str) -> None:
     assert web_playwright._is_unambiguous(url)

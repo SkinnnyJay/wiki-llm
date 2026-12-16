@@ -21,7 +21,9 @@ def _env_with_scripts(base_env: dict[str, str] | None = None) -> dict[str, str]:
     return env
 
 
-def _run(argv: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def _run(
+    argv: list[str], *, cwd: Path, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     base = _env_with_scripts(env)
     return subprocess.run(
         [sys.executable, str(LLM_WIKI), *argv],
@@ -63,7 +65,15 @@ def test_full_e2e_cli_flow(tmp_path: Path) -> None:
     )
 
     r_ing = _run(
-        ["ingest", "--tags", "qa,test", "file", str(qa_src), "--out", "clips/qa-test.md"],
+        [
+            "ingest",
+            "--tags",
+            "qa,test",
+            "file",
+            str(qa_src),
+            "--out",
+            "clips/qa-test.md",
+        ],
         cwd=REPO,
         env=env,
     )

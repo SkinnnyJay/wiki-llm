@@ -125,7 +125,9 @@ def test_pdf_mineru_preflight_exits(tmp_path: Path) -> None:
     _run_bad_args(PdfMineruAdapter, [str(fake)], tmp_path)
 
 
-def test_firecrawl_setup_warns_without_key_or_cli(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_firecrawl_setup_warns_without_key_or_cli(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from ingest.adapters.web_firecrawl import FirecrawlAdapter
 
     monkeypatch.delenv("FIRECRAWL_API_KEY", raising=False)
@@ -144,7 +146,9 @@ def test_firecrawl_bad_url_exits(tmp_path: Path) -> None:
     _run_bad_args(FirecrawlAdapter, [""], tmp_path)
 
 
-def test_playwright_setup_warns_without_package(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_playwright_setup_warns_without_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import ingest.adapters.web_playwright as wp
 
     monkeypatch.setattr(wp, "_playwright_import_ok", lambda: False)
@@ -225,7 +229,9 @@ def test_perplexity_missing_key_exits(tmp_path: Path, monkeypatch: pytest.Monkey
     _run_bad_args(PerplexityAdapter, ["hello"], tmp_path)
 
 
-def test_twitter_setup_warns_without_bird_or_token(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_twitter_setup_warns_without_bird_or_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from ingest.adapters.twitter import TwitterAdapter
 
     monkeypatch.delenv("TWITTER_AUTH_TOKEN", raising=False)

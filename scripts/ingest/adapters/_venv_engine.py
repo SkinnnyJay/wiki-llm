@@ -120,7 +120,14 @@ def run_engine(
     os.close(fd)
     tmp = Path(tmp_name)
     try:
-        cmd = [str(python), str(worker), str(pdf), "--out", str(tmp), *(extra_argv or [])]
+        cmd = [
+            str(python),
+            str(worker),
+            str(pdf),
+            "--out",
+            str(tmp),
+            *(extra_argv or []),
+        ]
         result = subprocess.run(
             cmd, capture_output=True, text=True, env=engine_env(engine, env_extra)
         )

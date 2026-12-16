@@ -39,20 +39,138 @@ _DEFAULT_ABBREV: dict[str, str] = {
 }
 
 _STOP_WORDS = {
-    "the", "a", "an", "is", "are", "was", "were", "be", "been", "being",
-    "have", "has", "had", "do", "does", "did", "will", "would", "could",
-    "should", "may", "might", "can", "to", "of", "in", "for", "on", "with",
-    "at", "by", "from", "as", "into", "about", "between", "through", "during",
-    "before", "after", "above", "below", "up", "down", "out", "off", "over",
-    "under", "again", "further", "then", "once", "here", "there", "when",
-    "where", "why", "how", "all", "each", "every", "both", "few", "more",
-    "most", "other", "some", "such", "no", "nor", "not", "only", "own", "same",
-    "so", "than", "too", "very", "just", "don", "now", "and", "but", "or",
-    "if", "while", "that", "this", "these", "those", "it", "its", "i", "we",
-    "you", "he", "she", "they", "me", "him", "her", "us", "them", "my", "your",
-    "his", "our", "their", "what", "which", "who", "whom", "also", "much",
-    "many", "like", "because", "since", "get", "got", "use", "used", "using",
-    "make", "made", "thing", "things", "way", "well", "really", "want", "need",
+    "the",
+    "a",
+    "an",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "have",
+    "has",
+    "had",
+    "do",
+    "does",
+    "did",
+    "will",
+    "would",
+    "could",
+    "should",
+    "may",
+    "might",
+    "can",
+    "to",
+    "of",
+    "in",
+    "for",
+    "on",
+    "with",
+    "at",
+    "by",
+    "from",
+    "as",
+    "into",
+    "about",
+    "between",
+    "through",
+    "during",
+    "before",
+    "after",
+    "above",
+    "below",
+    "up",
+    "down",
+    "out",
+    "off",
+    "over",
+    "under",
+    "again",
+    "further",
+    "then",
+    "once",
+    "here",
+    "there",
+    "when",
+    "where",
+    "why",
+    "how",
+    "all",
+    "each",
+    "every",
+    "both",
+    "few",
+    "more",
+    "most",
+    "other",
+    "some",
+    "such",
+    "no",
+    "nor",
+    "not",
+    "only",
+    "own",
+    "same",
+    "so",
+    "than",
+    "too",
+    "very",
+    "just",
+    "don",
+    "now",
+    "and",
+    "but",
+    "or",
+    "if",
+    "while",
+    "that",
+    "this",
+    "these",
+    "those",
+    "it",
+    "its",
+    "i",
+    "we",
+    "you",
+    "he",
+    "she",
+    "they",
+    "me",
+    "him",
+    "her",
+    "us",
+    "them",
+    "my",
+    "your",
+    "his",
+    "our",
+    "their",
+    "what",
+    "which",
+    "who",
+    "whom",
+    "also",
+    "much",
+    "many",
+    "like",
+    "because",
+    "since",
+    "get",
+    "got",
+    "use",
+    "used",
+    "using",
+    "make",
+    "made",
+    "thing",
+    "things",
+    "way",
+    "well",
+    "really",
+    "want",
+    "need",
 }
 
 
@@ -135,7 +253,11 @@ class StenoCompressor:
 
     def stats(self, original: str, compressed: str) -> dict[str, Any]:
         o, c = _token_estimate(original), _token_estimate(compressed)
-        return {"original_tokens_est": o, "compressed_tokens_est": c, "ratio": round(o / max(c, 1), 3)}
+        return {
+            "original_tokens_est": o,
+            "compressed_tokens_est": c,
+            "ratio": round(o / max(c, 1), 3),
+        }
 
 
 @dataclass
@@ -165,7 +287,11 @@ class PruneCompressor:
 
     def stats(self, original: str, compressed: str) -> dict[str, Any]:
         o, c = _token_estimate(original), _token_estimate(compressed)
-        return {"original_tokens_est": o, "compressed_tokens_est": c, "ratio": round(o / max(c, 1), 3)}
+        return {
+            "original_tokens_est": o,
+            "compressed_tokens_est": c,
+            "ratio": round(o / max(c, 1), 3),
+        }
 
 
 @dataclass
@@ -212,7 +338,11 @@ class ExtractCompressor:
 
     def stats(self, original: str, compressed: str) -> dict[str, Any]:
         o, c = _token_estimate(original), _token_estimate(compressed)
-        return {"original_tokens_est": o, "compressed_tokens_est": c, "ratio": round(o / max(c, 1), 3)}
+        return {
+            "original_tokens_est": o,
+            "compressed_tokens_est": c,
+            "ratio": round(o / max(c, 1), 3),
+        }
 
 
 @dataclass
@@ -229,8 +359,20 @@ class CompactCompressor:
             return text[:4000]
         scored: list[tuple[float, str]] = []
         decision_words = {
-            "decided", "because", "chose", "instead", "prefer", "important", "key",
-            "api", "database", "deploy", "use", "using", "name", "called",
+            "decided",
+            "because",
+            "chose",
+            "instead",
+            "prefer",
+            "important",
+            "key",
+            "api",
+            "database",
+            "deploy",
+            "use",
+            "using",
+            "name",
+            "called",
         }
         for s in sentences:
             sl = s.lower()
@@ -249,7 +391,11 @@ class CompactCompressor:
 
     def stats(self, original: str, compressed: str) -> dict[str, Any]:
         o, c = _token_estimate(original), _token_estimate(compressed)
-        return {"original_tokens_est": o, "compressed_tokens_est": c, "ratio": round(o / max(c, 1), 3)}
+        return {
+            "original_tokens_est": o,
+            "compressed_tokens_est": c,
+            "ratio": round(o / max(c, 1), 3),
+        }
 
 
 def get_compressor(name: str, cfg: dict[str, Any]) -> Compressor:

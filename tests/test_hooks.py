@@ -59,7 +59,9 @@ def hook_env(tmp_path: Path) -> dict[str, str]:
     }
 
 
-def _run_hook(script: str, stdin: str | None, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+def _run_hook(
+    script: str, stdin: str | None, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
     path = REPO / script
     assert path.is_file(), path
     return subprocess.run(

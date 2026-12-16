@@ -32,14 +32,20 @@ def _declared_dests() -> dict[str, list[str]]:
             and node.func.attr == "add_argument"
         ):
             continue
-        flags = [a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+        flags = [
+            a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)
+        ]
         dest = None
         for kw in node.keywords:
             if kw.arg == "dest" and isinstance(kw.value, ast.Constant):
                 dest = kw.value.value
         if dest is None:
             opts = [f for f in flags if f.startswith("--")]
-            dest = opts[0][2:].replace("-", "_") if opts else (flags[0].replace("-", "_") if flags else None)
+            dest = (
+                opts[0][2:].replace("-", "_")
+                if opts
+                else (flags[0].replace("-", "_") if flags else None)
+            )
         if dest and dest != "help":
             dests.setdefault(dest, flags or [dest])
     return dests

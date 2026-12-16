@@ -55,7 +55,10 @@ def run_ingest(
         if choice.adapter_id != adapter_id:
             if choice.reason:
                 # stdout belongs to JSON-RPC when the MCP server calls this.
-                print(f"  [pdf] {choice.reason}; using {choice.adapter_id}.", file=sys.stderr)
+                print(
+                    f"  [pdf] {choice.reason}; using {choice.adapter_id}.",
+                    file=sys.stderr,
+                )
             adapter_id = choice.adapter_id
             # --dpi and --model are Vision-only; the other engines reject them.
             argv = rest

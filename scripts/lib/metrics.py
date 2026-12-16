@@ -1,4 +1,5 @@
 """Optional operational metrics — append-only JSONL flat file."""
+
 from __future__ import annotations
 
 import json
@@ -44,7 +45,6 @@ def _parse_metric_record(line: str) -> dict[str, object] | None:
     except json.JSONDecodeError:
         return None
     return _mapping_or_empty(value) or None
-
 
 
 def iter_metric_records(path: Path) -> "Iterator[tuple[str, dict[str, object] | None]]":
@@ -151,7 +151,12 @@ class MetricsRecorder:
         if self._path is None:
             return {"enabled": False}
         if not self._path.exists():
-            return {"enabled": self._enabled, "path": str(self._path), "records": 0, "size_bytes": 0}
+            return {
+                "enabled": self._enabled,
+                "path": str(self._path),
+                "records": 0,
+                "size_bytes": 0,
+            }
         size = 0
         count = 0
         keys: dict[str, int] = {}

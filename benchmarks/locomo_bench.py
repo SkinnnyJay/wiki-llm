@@ -17,9 +17,7 @@ if str(_SCRIPTS) not in sys.path:
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
-_LOCOMO_URL = (
-    "https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json"
-)
+_LOCOMO_URL = "https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json"
 
 
 def download_locomo(cache_dir: Path) -> Path:

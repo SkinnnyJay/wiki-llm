@@ -21,17 +21,20 @@ from lib.metrics import (  # noqa: E402
 )
 from lib.metrics_report import load_metrics_records  # noqa: E402
 
-HOSTILE = "\n".join(
-    [
-        "",
-        "not json at all",
-        "[1, 2]",
-        '"just a string"',
-        json.dumps({"key": "a", "value": 1, "ts": 20260101}),
-        json.dumps({"key": "a", "value": 2, "ts": "2026-01-02"}),
-        json.dumps({"key": "b", "value": 3, "ts": "2026-01-03"}),
-    ]
-) + "\n"
+HOSTILE = (
+    "\n".join(
+        [
+            "",
+            "not json at all",
+            "[1, 2]",
+            '"just a string"',
+            json.dumps({"key": "a", "value": 1, "ts": 20260101}),
+            json.dumps({"key": "a", "value": 2, "ts": "2026-01-02"}),
+            json.dumps({"key": "b", "value": 3, "ts": "2026-01-03"}),
+        ]
+    )
+    + "\n"
+)
 
 
 @pytest.fixture

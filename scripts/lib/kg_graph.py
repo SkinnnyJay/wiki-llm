@@ -1,4 +1,5 @@
 """Graph traversal helpers for knowledge triples (JSON or SQLite backends)."""
+
 from __future__ import annotations
 
 from collections import deque
@@ -50,11 +51,7 @@ def find_tunnels_triples(triples: list[dict[str, Any]], room: str) -> list[dict[
     r = room.strip()
     if not r:
         return []
-    return [
-        t
-        for t in _active_triples(triples)
-        if t.get("s") == r or t.get("o") == r
-    ]
+    return [t for t in _active_triples(triples) if t.get("s") == r or t.get("o") == r]
 
 
 def shortest_path_triples(

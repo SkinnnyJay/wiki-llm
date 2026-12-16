@@ -27,7 +27,9 @@ def _playwright_import_ok() -> bool:
     return True
 
 
-_DOTTED_QUAD = re.compile(r"(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)")
+_DOTTED_QUAD = re.compile(
+    r"(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
+)
 
 
 def _is_unambiguous(url: str) -> bool:
@@ -100,7 +102,10 @@ class _RequestGuard:
             try:
                 response = route.fetch(url=url, max_redirects=0)
             except Exception as exc:  # playwright is optional, so its Error type is too
-                print(f"playwright: request failed: {url!r}: {str(exc).splitlines()[:1]}", file=sys.stderr)
+                print(
+                    f"playwright: request failed: {url!r}: {str(exc).splitlines()[:1]}",
+                    file=sys.stderr,
+                )
                 break
             location = response.headers.get("location")
             if response.status not in REDIRECT_STATUS_CODES or not location:
@@ -117,7 +122,10 @@ class _RequestGuard:
                 route.fulfill(status=200, content_type="text/html", body="")
                 return
             if _origin(url) != _origin(previous):
-                print(f"playwright: not following cross-origin redirect to {url!r}", file=sys.stderr)
+                print(
+                    f"playwright: not following cross-origin redirect to {url!r}",
+                    file=sys.stderr,
+                )
                 break
         route.abort()
 

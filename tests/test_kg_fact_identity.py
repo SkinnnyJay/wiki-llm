@@ -93,8 +93,12 @@ def test_legacy_v1_store_is_migrated_in_place(tmp_path: Path) -> None:
         "CREATE TABLE triples (id TEXT PRIMARY KEY, s TEXT NOT NULL, p TEXT NOT NULL,"
         " o TEXT NOT NULL, valid_from TEXT, valid_until TEXT, source TEXT)"
     )
-    conn.execute("INSERT INTO triples VALUES ('abc','Alice','works_at','Acme','2026-01-01',NULL,'a.md')")
-    conn.execute("INSERT INTO triples VALUES ('def','Bob','works_at','Globex','2026-01-01','2026-02-01','a.md')")
+    conn.execute(
+        "INSERT INTO triples VALUES ('abc','Alice','works_at','Acme','2026-01-01',NULL,'a.md')"
+    )
+    conn.execute(
+        "INSERT INTO triples VALUES ('def','Bob','works_at','Globex','2026-01-01','2026-02-01','a.md')"
+    )
     conn.commit()
     conn.close()
 
@@ -102,7 +106,10 @@ def test_legacy_v1_store_is_migrated_in_place(tmp_path: Path) -> None:
     cols = {r[1] for r in sqlite3.connect(db).execute("PRAGMA table_info(triples)")}
     assert "fact_key" in cols and "rowid_pk" in cols
     assert len(kg.all_triples()) == 2, "history preserved through migration"
-    tables = {r[0] for r in sqlite3.connect(db).execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    tables = {
+        r[0]
+        for r in sqlite3.connect(db).execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }
     assert "triples_legacy_v1" not in tables
 
     kg.invalidate("Alice", "works_at", "Acme")

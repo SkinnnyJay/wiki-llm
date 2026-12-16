@@ -21,11 +21,13 @@ def test_strip_removes_llm_wiki_keys_from_combined_frontmatter():
     assert "title: Auth" in result
     assert "# Auth" in result
 
+
 def test_strip_removes_separate_llm_wiki_block():
     body = "---\ntitle: Auth\n---\n---\nllm_wiki_tags: [auth]\n---\n\n# Auth\n"
     result = strip_llm_wiki_keys(body)
     assert "llm_wiki_tags" not in result
     assert "title: Auth" in result
+
 
 def test_strip_removes_nested_llm_wiki_keys():
     body = (
@@ -44,21 +46,26 @@ def test_strip_removes_nested_llm_wiki_keys():
     body = "---\ntitle: Auth\nllm_wiki_tags: [auth]\n---\n\n# Content"
     assert strip_llm_wiki_keys(strip_llm_wiki_keys(body)) == strip_llm_wiki_keys(body)
 
+
 def test_content_hash_stable_across_tag_changes():
     body1 = "---\ntitle: Auth\nllm_wiki_tags: [auth]\n---\n\n# Content"
     body2 = "---\ntitle: Auth\nllm_wiki_tags: [auth, billing]\n---\n\n# Content"
     assert content_hash(body1) == content_hash(body2)
 
+
 def test_content_hash_differs_for_different_content():
     assert content_hash("# A\nfoo") != content_hash("# B\nbar")
+
 
 def test_hash_format():
     h = content_hash("hello")
     assert h.startswith("sha256:")
     assert len(h) == 7 + 64
 
+
 def test_check_duplicate_empty_vault(tmp_path):
     assert check_duplicate(tmp_path, "sha256:abc") == []
+
 
 def test_register_and_check_duplicate(tmp_path):
     register_hash(tmp_path, "sha256:abc", tmp_path / "raw" / "file.md")
@@ -66,11 +73,13 @@ def test_register_and_check_duplicate(tmp_path):
     assert len(result) == 1
     assert result[0] == tmp_path / "raw" / "file.md"
 
+
 def test_register_hash_atomic(tmp_path):
     register_hash(tmp_path, "sha256:abc", tmp_path / "a.md")
     register_hash(tmp_path, "sha256:def", tmp_path / "b.md")
     assert check_duplicate(tmp_path, "sha256:abc") == [tmp_path / "a.md"]
     assert check_duplicate(tmp_path, "sha256:def") == [tmp_path / "b.md"]
+
 
 def test_corrupt_hashes_json_fail_closed(tmp_path):
     from lib.json_index import CorruptIndexError
@@ -80,6 +89,7 @@ def test_corrupt_hashes_json_fail_closed(tmp_path):
     with pytest.raises(CorruptIndexError):
         check_duplicate(tmp_path, "sha256:abc")
     assert list((tmp_path / "raw").glob(".hashes.json.corrupt.*"))
+
 
 def test_rebuild_index(tmp_path):
     raw = tmp_path / "raw"

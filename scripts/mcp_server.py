@@ -10,6 +10,7 @@ Exposes vault read, write, search, and knowledge-graph tools over MCP.
 Tool handlers live under :mod:`mcp.tools_read`, :mod:`mcp.tools_kg`, and
 :mod:`mcp.tools_write`. Runtime state is :mod:`mcp.ctx`.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -82,9 +83,7 @@ logger = logging.getLogger("llm_wiki_mcp")
 
 MCP_PROTOCOL_VERSION = "2025-11-25"
 MCP_LEGACY_PROTOCOL_VERSION = "2024-11-05"
-MCP_SUPPORTED_PROTOCOL_VERSIONS = frozenset(
-    {MCP_PROTOCOL_VERSION, MCP_LEGACY_PROTOCOL_VERSION}
-)
+MCP_SUPPORTED_PROTOCOL_VERSIONS = frozenset({MCP_PROTOCOL_VERSION, MCP_LEGACY_PROTOCOL_VERSION})
 
 # Reject oversized JSON-RPC lines on the stdio transport.
 _MAX_JSON_RPC_LINE_BYTES = 32 * 1024 * 1024
@@ -139,9 +138,7 @@ def _require_vault() -> Path:
     return _ctx.require_vault()
 
 
-def initialize(
-    vault: Path | None = None, *, require_enabled: bool = False
-) -> bool:
+def initialize(vault: Path | None = None, *, require_enabled: bool = False) -> bool:
     """Initialize vault-backed services on first use.
 
     Importing this module is intentionally side-effect free so library consumers
@@ -282,7 +279,11 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
     if method == "tools/list":
         active = get_active_tools()
         tool_list = [
-            {"name": name, "description": t["description"], "inputSchema": t["input_schema"]}
+            {
+                "name": name,
+                "description": t["description"],
+                "inputSchema": t["input_schema"],
+            }
             for name, t in active.items()
         ]
         return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": tool_list}}
@@ -297,8 +298,12 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
                 extra=_mcp_log_extra(request_id=req_id, method="tools/call", tool=str(tool_name)),
             )
             return {
-                "jsonrpc": "2.0", "id": req_id,
-                "error": {"code": -32601, "message": f"Unknown or disabled tool: {tool_name}"},
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {
+                    "code": -32601,
+                    "message": f"Unknown or disabled tool: {tool_name}",
+                },
             }
         schema = active[tool_name]["input_schema"]
         tool_args, prep_err = _prepare_tool_arguments(tool_name, raw_args, schema)
@@ -308,7 +313,8 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
                 extra=_mcp_log_extra(request_id=req_id, method="tools/call", tool=str(tool_name)),
             )
             return {
-                "jsonrpc": "2.0", "id": req_id,
+                "jsonrpc": "2.0",
+                "id": req_id,
                 "error": {"code": -32602, "message": prep_err},
             }
 
@@ -326,7 +332,8 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
                 max_c = 0
             text = _maybe_truncate_json_text(text, max_c)
             return {
-                "jsonrpc": "2.0", "id": req_id,
+                "jsonrpc": "2.0",
+                "id": req_id,
                 "result": {"content": [{"type": "text", "text": text}]},
             }
         except Exception as e:
@@ -343,7 +350,8 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
                     tags=["mcp", "error"],
                 )
             return {
-                "jsonrpc": "2.0", "id": req_id,
+                "jsonrpc": "2.0",
+                "id": req_id,
                 "error": {"code": -32000, "message": _sanitize_tool_error_message(e)},
             }
 
@@ -352,7 +360,8 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
         extra=_mcp_log_extra(request_id=req_id, method=str(method)),
     )
     return {
-        "jsonrpc": "2.0", "id": req_id,
+        "jsonrpc": "2.0",
+        "id": req_id,
         "error": {"code": -32601, "message": f"Unknown method: {method}"},
     }
 

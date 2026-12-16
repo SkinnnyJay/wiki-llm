@@ -1,4 +1,5 @@
 """Per-agent append-only diary under raw/agents/<id>/diary.md."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone

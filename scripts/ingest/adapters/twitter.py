@@ -17,9 +17,7 @@ from ingest.base import Adapter, AdapterMeta, IngestResult
 
 _FXTW_API = "https://api.fxtwitter.com"
 
-_TWEET_URL_RE = re.compile(
-    r"(?:twitter\.com|x\.com)/(@?\w+)/status/(\d+)", re.IGNORECASE
-)
+_TWEET_URL_RE = re.compile(r"(?:twitter\.com|x\.com)/(@?\w+)/status/(\d+)", re.IGNORECASE)
 _TWEET_ID_RE = re.compile(r"^\d+$")
 
 
@@ -207,7 +205,9 @@ class TwitterAdapter(Adapter):
             return self._run_user(vault, ns, has_cli and prefer_cli)
         if not ns.url_or_query:
             p.error("Provide a tweet URL/ID, --search QUERY, or --user @handle")
-        return self._run_tweet(vault, ns, has_cli and prefer_cli, os.environ.get("TWITTER_AUTH_TOKEN", ""))
+        return self._run_tweet(
+            vault, ns, has_cli and prefer_cli, os.environ.get("TWITTER_AUTH_TOKEN", "")
+        )
 
     def _run_tweet(self, vault: Path, ns: Any, use_cli: bool, token: str) -> IngestResult:
         url = ns.url_or_query

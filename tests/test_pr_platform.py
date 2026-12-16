@@ -1,4 +1,5 @@
 """Focused regression tests for CLI platform conveniences."""
+
 from __future__ import annotations
 
 import json
@@ -36,7 +37,17 @@ def test_teardown_artifacts_preserves_vault_content(tmp_path: Path) -> None:
     (raw / ".hashes.json").write_text("{}", encoding="utf-8")
     (raw / ".tags.json").write_text("{}", encoding="utf-8")
 
-    args = type("Args", (), {"vault": str(vault), "artifacts": True, "yes": True, "dry_run": False, "purge": False})()
+    args = type(
+        "Args",
+        (),
+        {
+            "vault": str(vault),
+            "artifacts": True,
+            "yes": True,
+            "dry_run": False,
+            "purge": False,
+        },
+    )()
     assert cmd_teardown(args) == 0
 
     assert page.read_text(encoding="utf-8") == "# Kept\n"
@@ -60,7 +71,13 @@ def test_search_cli_uses_configured_backend_and_scope(tmp_path: Path, capsys) ->
     args = type(
         "Args",
         (),
-        {"vault": str(vault), "query": "needle", "limit": 5, "tag": "", "scope": "wiki"},
+        {
+            "vault": str(vault),
+            "query": "needle",
+            "limit": 5,
+            "tag": "",
+            "scope": "wiki",
+        },
     )()
     assert cmd_search(args) == 0
 

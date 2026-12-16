@@ -14,10 +14,14 @@ REPO = Path(__file__).resolve().parent.parent
 LLM_WIKI = REPO / "scripts" / "llm_wiki.py"
 
 
-def _run(argv: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def _run(
+    argv: list[str], *, cwd: Path, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     base = os.environ.copy()
     p = str(REPO / "scripts")
-    base["PYTHONPATH"] = p + os.pathsep + base.get("PYTHONPATH", "") if base.get("PYTHONPATH") else p
+    base["PYTHONPATH"] = (
+        p + os.pathsep + base.get("PYTHONPATH", "") if base.get("PYTHONPATH") else p
+    )
     if env:
         base.update(env)
     return subprocess.run(

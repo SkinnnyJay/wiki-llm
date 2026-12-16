@@ -31,7 +31,9 @@ def test_minimal_vault_example_uses_safe_opt_in_defaults() -> None:
     assert mcp["allow_local_file_ingest"] is False
 
 
-def test_minimal_vault_example_copy_runs_documented_local_workflow(tmp_path: Path) -> None:
+def test_minimal_vault_example_copy_runs_documented_local_workflow(
+    tmp_path: Path,
+) -> None:
     """The example can be copied and validated without altering the checkout."""
     vault = tmp_path / "llm-wiki"
     shutil.copytree(MINIMAL_VAULT, vault)

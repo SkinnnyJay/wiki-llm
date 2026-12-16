@@ -3,6 +3,7 @@
 
 Fails when actual recall_at_5 < max(min_recall_at_5, recall_at_5 - epsilon).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -16,7 +17,9 @@ def _load_summary(*, summary: Path | None, vault: Path | None) -> dict:
         data = json.loads(summary.read_text(encoding="utf-8"))
         return data["summary"] if isinstance(data.get("summary"), dict) else data
     if vault is None:
-        raise SystemExit("Provide --summary PATH or --vault PATH (reads latest .benchmarks/runs/*.json)")
+        raise SystemExit(
+            "Provide --summary PATH or --vault PATH (reads latest .benchmarks/runs/*.json)"
+        )
     runs_dir = vault / ".benchmarks" / "runs"
     runs = sorted(runs_dir.glob("*.json")) if runs_dir.is_dir() else []
     if not runs:

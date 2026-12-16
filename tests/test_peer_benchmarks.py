@@ -40,7 +40,9 @@ def test_get_peer_supermemory_uses_configured_headless_bridge(monkeypatch) -> No
     ).ranked_session_ids == ["S0"]
 
 
-def test_peer_bridge_does_not_interpret_shell_control_operators(monkeypatch, tmp_path: Path) -> None:
+def test_peer_bridge_does_not_interpret_shell_control_operators(
+    monkeypatch, tmp_path: Path
+) -> None:
     marker = tmp_path / "must-not-exist"
     bridge_code = 'import json; print(json.dumps({"ranked_session_ids": ["S0"]}))'
     monkeypatch.setenv(

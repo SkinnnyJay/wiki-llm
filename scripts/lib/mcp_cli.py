@@ -5,9 +5,7 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-MCP_DISABLED_MESSAGE = (
-    "MCP server disabled in config.json (mcp.enabled=false). Enable it to start."
-)
+MCP_DISABLED_MESSAGE = "MCP server disabled in config.json (mcp.enabled=false). Enable it to start."
 
 
 def mcp_enabled(cfg: dict[str, Any]) -> bool:

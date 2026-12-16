@@ -39,7 +39,9 @@ class Snapshot:
 
 def _require_git(cfg: dict[str, Any]) -> None:
     if not cfg.get("git", {}).get("enabled"):
-        raise GitDisabledError("Vault git is disabled in llm-wiki/config.json (git.enabled: false).")
+        raise GitDisabledError(
+            "Vault git is disabled in llm-wiki/config.json (git.enabled: false)."
+        )
 
 
 def has_repo(vault: Path) -> bool:
@@ -80,7 +82,13 @@ def git_status(vault: Path, cfg: dict[str, Any]) -> str:
     return p.stdout or "(clean)"
 
 
-def git_log(vault: Path, cfg: dict[str, Any], n: int = 20, since: str | None = None, grep: str | None = None) -> str:
+def git_log(
+    vault: Path,
+    cfg: dict[str, Any],
+    n: int = 20,
+    since: str | None = None,
+    grep: str | None = None,
+) -> str:
     _require_git(cfg)
     if not (vault / ".git").exists():
         return "No .git in vault."
@@ -191,7 +199,12 @@ def git_log_json(
         parts = line.split("\x1f")
         if len(parts) >= 4:
             rows.append(
-                {"hash": parts[0], "subject": parts[1], "author": parts[2], "date": parts[3]}
+                {
+                    "hash": parts[0],
+                    "subject": parts[1],
+                    "author": parts[2],
+                    "date": parts[3],
+                }
             )
     return rows
 
@@ -211,7 +224,12 @@ def git_snapshot(vault: Path, cfg: dict[str, Any], message: str) -> Snapshot:
     _require_git(cfg)
     if not has_repo(vault):
         raise GitRepoMissingError("No .git in vault. Run: llm-wiki git init")
-    globs = cfg.get("git", {}).get("tracked_globs") or ["wiki/", "raw/", "CLAUDE.md", "config.json"]
+    globs = cfg.get("git", {}).get("tracked_globs") or [
+        "wiki/",
+        "raw/",
+        "CLAUDE.md",
+        "config.json",
+    ]
     for g in globs:
         path = vault / g.rstrip("/")
         if path.is_file() or path.is_dir():

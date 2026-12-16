@@ -1,4 +1,5 @@
 """Content hash and duplicate detection for raw/ ingest."""
+
 from __future__ import annotations
 
 import hashlib
@@ -6,9 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-_SOLO_LLM_BLOCK = re.compile(
-    r"^---\n(?:llm_wiki_\S+:.*\n)+---\n?", re.MULTILINE
-)
+_SOLO_LLM_BLOCK = re.compile(r"^---\n(?:llm_wiki_\S+:.*\n)+---\n?", re.MULTILINE)
 
 
 def strip_llm_wiki_keys(body: str) -> str:

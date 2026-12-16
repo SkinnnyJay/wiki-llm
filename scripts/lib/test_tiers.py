@@ -76,8 +76,16 @@ class Tier:
 
     def missing_requirements(self) -> list[str]:
         """Requirements this tier needs that are not available here."""
-        missing = [f"executable {exe!r} (not on PATH)" for exe in self.requires_exe if not shutil.which(exe)]
-        missing += [f"module {mod!r} (not importable)" for mod in self.requires_module if not _module_present(mod)]
+        missing = [
+            f"executable {exe!r} (not on PATH)"
+            for exe in self.requires_exe
+            if not shutil.which(exe)
+        ]
+        missing += [
+            f"module {mod!r} (not importable)"
+            for mod in self.requires_module
+            if not _module_present(mod)
+        ]
         return missing
 
 
@@ -133,7 +141,6 @@ EXTRA_COST_NOTICES: tuple[tuple[str, str], ...] = (
         "RUN_MINIMAL_SKILL_EVALS=1 — only core wiki-query/wiki-status/wiki-session-memory skill evals.",
     ),
 )
-
 
 
 def gate_tier(tier: Tier, env: Mapping[str, str] | None = None) -> tuple[str, str] | None:

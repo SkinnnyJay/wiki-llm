@@ -14,7 +14,9 @@ sys.path.insert(0, str(REPO / "scripts"))
 from cli import core_commands
 
 
-def test_integration_key_writer_preserves_invalid_settings_file(tmp_path: Path, monkeypatch) -> None:
+def test_integration_key_writer_preserves_invalid_settings_file(
+    tmp_path: Path, monkeypatch
+) -> None:
     settings = tmp_path / "settings.json"
     settings.write_text("{invalid", encoding="utf-8")
     monkeypatch.setattr(core_commands, "_claude_settings_path", lambda: settings)
@@ -25,7 +27,9 @@ def test_integration_key_writer_preserves_invalid_settings_file(tmp_path: Path, 
     assert settings.read_text(encoding="utf-8") == "{invalid"
 
 
-def test_integration_key_writer_preserves_existing_settings_fields(tmp_path: Path, monkeypatch) -> None:
+def test_integration_key_writer_preserves_existing_settings_fields(
+    tmp_path: Path, monkeypatch
+) -> None:
     settings = tmp_path / "settings.json"
     settings.write_text('{"theme":"dark","env":{"EXISTING":"keep"}}', encoding="utf-8")
     monkeypatch.setattr(core_commands, "_claude_settings_path", lambda: settings)

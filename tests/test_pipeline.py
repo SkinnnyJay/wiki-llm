@@ -10,8 +10,16 @@ def _make_vault(tmp_path):
     (vault / "raw").mkdir(parents=True)
     (vault / "wiki").mkdir()
     cfg = {
-        "ingestion_security": {"enabled": True, "log_to_raw_frontmatter": True, "block_on_suspected": False},
-        "ingestion_tagging": {"enabled": True, "auto_detect": True, "llm_detect": False},
+        "ingestion_security": {
+            "enabled": True,
+            "log_to_raw_frontmatter": True,
+            "block_on_suspected": False,
+        },
+        "ingestion_tagging": {
+            "enabled": True,
+            "auto_detect": True,
+            "llm_detect": False,
+        },
         "ingestion_dedup": {"enabled": True, "block_on_duplicate": False},
     }
     return vault, cfg
@@ -86,7 +94,11 @@ def test_post_ingest_runs_kg_rebuild_when_auto_update_enabled(tmp_path, capsys):
     (vault / "wiki" / "index.md").write_text("# Index\n", encoding="utf-8")
     cfg = {
         "ingestion_security": {"enabled": False},
-        "ingestion_tagging": {"enabled": True, "auto_detect": True, "llm_detect": False},
+        "ingestion_tagging": {
+            "enabled": True,
+            "auto_detect": True,
+            "llm_detect": False,
+        },
         "ingestion_dedup": {"enabled": False},
         "knowledge_graph": {
             "enabled": True,

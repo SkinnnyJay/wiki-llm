@@ -22,9 +22,15 @@ TEMPLATE = REPO / "templates" / "llm-wiki" / "config.json"
 EXAMPLE = REPO / "examples" / "minimal-vault" / "config.json"
 
 INTENTIONAL_OVERRIDES: dict[tuple[str, str], str] = {
-    ("llm-wiki", "git.enabled"): "interactive `setup` opts the user into git; an embedded consumer resolving DEFAULTS should not get git side effects",
+    (
+        "llm-wiki",
+        "git.enabled",
+    ): "interactive `setup` opts the user into git; an embedded consumer resolving DEFAULTS should not get git side effects",
     ("llm-wiki", "git.init_on_setup"): "same rationale as git.enabled",
-    ("minimal-vault", "benchmark.enabled"): "the worked example is a demo; benchmarks are opt-in",
+    (
+        "minimal-vault",
+        "benchmark.enabled",
+    ): "the worked example is a demo; benchmarks are opt-in",
 }
 
 
@@ -60,9 +66,7 @@ def test_value_divergences_are_declared_intentional(path: Path) -> None:
     undeclared = {
         key: (defaults[key], value)
         for key, value in _config_leaves(path).items()
-        if key in defaults
-        and value != defaults[key]
-        and (stem, key) not in INTENTIONAL_OVERRIDES
+        if key in defaults and value != defaults[key] and (stem, key) not in INTENTIONAL_OVERRIDES
     }
     assert not undeclared, (
         f"{stem} diverges from DEFAULTS without a declared reason: {undeclared}\n"

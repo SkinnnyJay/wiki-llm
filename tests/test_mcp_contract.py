@@ -98,7 +98,10 @@ def test_mcp_stdio_tools_list_and_call(mcp_proc) -> None:
             "jsonrpc": "2.0",
             "method": "tools/call",
             "id": 2,
-            "params": {"name": "wiki_search", "arguments": {"query": "OAuth", "limit": 5}},
+            "params": {
+                "name": "wiki_search",
+                "arguments": {"query": "OAuth", "limit": 5},
+            },
         },
     )
     resp2 = _readline(proc.stdout)
@@ -108,7 +111,15 @@ def test_mcp_stdio_tools_list_and_call(mcp_proc) -> None:
     data = json.loads(text)
     assert "results" in data or "error" in data
 
-    _send(proc.stdin, {"jsonrpc": "2.0", "method": "tools/call", "id": 3, "params": {"name": "wiki_status", "arguments": {}}})
+    _send(
+        proc.stdin,
+        {
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "id": 3,
+            "params": {"name": "wiki_status", "arguments": {}},
+        },
+    )
     resp3 = _readline(proc.stdout)
     assert resp3.get("id") == 3
     assert "result" in resp3

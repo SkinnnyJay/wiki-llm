@@ -8,6 +8,7 @@ synchronous HTTP POST with JSON-RPC request/response (not Server-Sent Events).
 Uses stdlib only. Clients POST a single JSON-RPC object; the response is returned
 as application/json.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -61,12 +62,13 @@ class BoundedMCPHTTPServer(ThreadingHTTPServer):
             self._worker_slots.release()
             raise
 
-    def process_request_thread(self, request: socket.socket, client_address: tuple[str, int]) -> None:
+    def process_request_thread(
+        self, request: socket.socket, client_address: tuple[str, int]
+    ) -> None:
         try:
             super().process_request_thread(request, client_address)
         finally:
             self._worker_slots.release()
-
 
 
 def is_loopback_host(host: str) -> bool:
@@ -207,7 +209,10 @@ def run_sse_server(
                 self.end_headers()
                 self.wfile.write(
                     json.dumps(
-                        {"jsonrpc": "2.0", "error": {"code": -32700, "message": "Invalid JSON"}}
+                        {
+                            "jsonrpc": "2.0",
+                            "error": {"code": -32700, "message": "Invalid JSON"},
+                        }
                     ).encode()
                 )
                 return
@@ -219,7 +224,10 @@ def run_sse_server(
                     json.dumps(
                         {
                             "jsonrpc": "2.0",
-                            "error": {"code": -32600, "message": "JSON-RPC request must be an object"},
+                            "error": {
+                                "code": -32600,
+                                "message": "JSON-RPC request must be an object",
+                            },
                         }
                     ).encode()
                 )
@@ -231,7 +239,8 @@ def run_sse_server(
                 raw_request_id = request.get("id")
                 rid = (
                     raw_request_id
-                    if isinstance(raw_request_id, (str, int, float)) and not isinstance(raw_request_id, bool)
+                    if isinstance(raw_request_id, (str, int, float))
+                    and not isinstance(raw_request_id, bool)
                     else None
                 )
                 raw_method = request.get("method")

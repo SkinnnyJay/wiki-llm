@@ -13,6 +13,7 @@ Usage (internal — called by pdf_marker.py):
 API keys for LLM modes are read from the environment (e.g. ANTHROPIC_API_KEY, GOOGLE_API_KEY,
 OPENAI_API_KEY) — never passed on the worker command line.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -68,7 +69,11 @@ def _build_converter(args: argparse.Namespace):
             base_cfg["block_correction_prompt"] = bp
 
     config_parser = ConfigParser(base_cfg)
-    print("  Marker: loading models (first run downloads ~1.5GB)…", file=sys.stderr, flush=True)
+    print(
+        "  Marker: loading models (first run downloads ~1.5GB)…",
+        file=sys.stderr,
+        flush=True,
+    )
     return PdfConverter(
         config=config_parser.generate_config_dict(),
         artifact_dict=create_model_dict(),
@@ -84,13 +89,22 @@ def main() -> int:
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--max-pages", type=int, default=None)
     p.add_argument("--no-force-ocr", action="store_true")
-    p.add_argument("--strip-existing-ocr", action="store_true",
-                   help="Remove existing OCR text and re-OCR with Surya")
-    p.add_argument("--use-llm", action="store_true",
-                   help="Use an LLM to improve accuracy (merges tables, fixes inline math, etc.)")
-    p.add_argument("--llm-service", default=None,
-                   choices=["claude", "gemini", "ollama", "openai"],
-                   help="LLM backend to use with --use-llm (default: claude)")
+    p.add_argument(
+        "--strip-existing-ocr",
+        action="store_true",
+        help="Remove existing OCR text and re-OCR with Surya",
+    )
+    p.add_argument(
+        "--use-llm",
+        action="store_true",
+        help="Use an LLM to improve accuracy (merges tables, fixes inline math, etc.)",
+    )
+    p.add_argument(
+        "--llm-service",
+        default=None,
+        choices=["claude", "gemini", "ollama", "openai"],
+        help="LLM backend to use with --use-llm (default: claude)",
+    )
     p.add_argument("--ollama-model", default=None)
     p.add_argument("--openai-model", default=None)
     args = p.parse_args()
@@ -99,7 +113,11 @@ def main() -> int:
 
     if args.use_llm:
         svc_name = args.llm_service or "claude"
-        print(f"  Marker: LLM mode enabled (service: {svc_name})", file=sys.stderr, flush=True)
+        print(
+            f"  Marker: LLM mode enabled (service: {svc_name})",
+            file=sys.stderr,
+            flush=True,
+        )
 
     converter = _build_converter(args)
     print(f"  Marker: converting {args.pdf_path.name}…", file=sys.stderr, flush=True)

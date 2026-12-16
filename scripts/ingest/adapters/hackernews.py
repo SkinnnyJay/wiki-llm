@@ -122,7 +122,9 @@ class HackerNewsAdapter(Adapter):
                 continue
             title = item.get("title") or "(no title)"
             url = item.get("url") or f"https://news.ycombinator.com/item?id={i}"
-            lines.append(f"## {title}\n\n- **id:** {i}\n- **url:** {url}\n- **score:** {item.get('score')}\n\n")
+            lines.append(
+                f"## {title}\n\n- **id:** {i}\n- **url:** {url}\n- **score:** {item.get('score')}\n\n"
+            )
             if item.get("text"):
                 body = (item.get("text") or "").replace("<p>", "\n").replace("</p>", "\n")
                 lines.append(f"{body}\n\n")

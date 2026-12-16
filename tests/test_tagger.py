@@ -18,28 +18,34 @@ def test_detect_tags_from_h1():
     assert "auth" in result.tags
     assert "migration" in result.tags
 
+
 def test_detect_tags_from_obsidian_frontmatter():
     body = "---\ntitle: Note\ntags: [auth, billing]\n---\n\n# Content"
     result = detect_tags(body, Path("raw/note.md"), {})
     assert "auth" in result.tags
     assert "billing" in result.tags
 
+
 def test_detect_tags_source_is_auto():
     result = detect_tags("# Auth\nContent", Path("raw/note.md"), {})
     assert result.source == "auto"
+
 
 def test_merge_manual_overrides():
     result = merge_tags(auto=["auth"], manual=["billing"], llm=[])
     assert "billing" in result.tags
     assert "auto+manual" == result.source
 
+
 def test_merge_source_sorted():
     result = merge_tags(auto=["auth"], manual=["x"], llm=["y"])
     assert result.source == "auto+llm+manual"
 
+
 def test_merge_deduplicates():
     result = merge_tags(auto=["auth", "auth"], manual=["auth"], llm=[])
     assert result.tags.count("auth") == 1
+
 
 def test_register_and_lookup_tags(tmp_path):
     register_tags(tmp_path, ["auth", "billing"], tmp_path / "raw" / "a.md")
@@ -49,11 +55,13 @@ def test_register_and_lookup_tags(tmp_path):
     assert str(tmp_path / "raw" / "a.md") in data["auth"]
     assert str(tmp_path / "raw" / "a.md") in data["billing"]
 
+
 def test_register_tags_atomic(tmp_path):
     register_tags(tmp_path, ["auth"], tmp_path / "raw" / "a.md")
     register_tags(tmp_path, ["auth"], tmp_path / "raw" / "b.md")
     data = json.loads((tmp_path / "raw" / ".tags.json").read_text())
     assert len(data["auth"]) == 2
+
 
 def test_corrupt_tags_json_fail_closed(tmp_path):
     from lib.json_index import CorruptIndexError
@@ -63,6 +71,7 @@ def test_corrupt_tags_json_fail_closed(tmp_path):
     with pytest.raises(CorruptIndexError):
         register_tags(tmp_path, ["auth"], tmp_path / "raw" / "a.md")
     assert list((tmp_path / "raw").glob(".tags.json.corrupt.*"))
+
 
 def test_rebuild_tag_index(tmp_path):
     raw = tmp_path / "raw"
@@ -112,7 +121,11 @@ def test_llm_detect_off_produces_no_warning(tmp_path, capsys):
     cfg = {
         "ingestion_security": {"enabled": False},
         "ingestion_dedup": {"enabled": False},
-        "ingestion_tagging": {"enabled": True, "auto_detect": True, "llm_detect": False},
+        "ingestion_tagging": {
+            "enabled": True,
+            "auto_detect": True,
+            "llm_detect": False,
+        },
     }
     md = vault / "raw" / "doc.md"
     md.write_text("# Doc\n\nbody\n", encoding="utf-8")

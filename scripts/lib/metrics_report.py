@@ -1,4 +1,5 @@
 """Build metrics HTML report (Chart.js) and text/JSON summaries from JSONL."""
+
 from __future__ import annotations
 
 import json
@@ -161,7 +162,9 @@ def build_metrics_summary(
         else:
             lines.append(f"| {row['key']} | {row['count']} | — | — | — | — |")
     lines.append("")
-    lines.append(f"Records: {agg['record_count']} | File: {payload['file_kb']} KB | Keys: {agg['key_count']}")
+    lines.append(
+        f"Records: {agg['record_count']} | File: {payload['file_kb']} KB | Keys: {agg['key_count']}"
+    )
     return "\n".join(lines)
 
 
@@ -221,7 +224,16 @@ def _build_timeline_series(
     labels = sorted(all_buckets)
 
     series: list[dict[str, Any]] = []
-    palette = ["#38bdf8", "#a78bfa", "#67C4FF", "#9B82FF", "#69BFFF", "#c084fc", "#22d3ee", "#818cf8"]
+    palette = [
+        "#38bdf8",
+        "#a78bfa",
+        "#67C4FF",
+        "#9B82FF",
+        "#69BFFF",
+        "#c084fc",
+        "#22d3ee",
+        "#818cf8",
+    ]
     for idx, (k, pairs) in enumerate(sorted(key_nums.items())[:12]):
         bucket_sum: dict[str, list[float]] = {}
         for b, val in pairs:
@@ -230,13 +242,15 @@ def _build_timeline_series(
         for lab in labels:
             vals = bucket_sum.get(lab, [])
             data.append(round(sum(vals) / len(vals), 4) if vals else None)
-        series.append({
-            "key": k,
-            "label": k,
-            "data": data,
-            "borderColor": palette[idx % len(palette)],
-            "backgroundColor": palette[idx % len(palette)] + "33",
-        })
+        series.append(
+            {
+                "key": k,
+                "label": k,
+                "data": data,
+                "borderColor": palette[idx % len(palette)],
+                "backgroundColor": palette[idx % len(palette)] + "33",
+            }
+        )
     return labels, series
 
 

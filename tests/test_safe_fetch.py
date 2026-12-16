@@ -61,7 +61,9 @@ class _FakeResp:
         return None
 
 
-def test_safe_fetch_rejects_redirect_to_loopback(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_safe_fetch_rejects_redirect_to_loopback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls: list[str] = []
 
     class _Opener:
@@ -71,7 +73,10 @@ def test_safe_fetch_rejects_redirect_to_loopback(monkeypatch: pytest.MonkeyPatch
             if "evil.example" in url or url.startswith("https://public.example"):
                 return _FakeResp(
                     status=302,
-                    headers={"Location": "http://127.0.0.1/secret", "Content-Type": "text/plain"},
+                    headers={
+                        "Location": "http://127.0.0.1/secret",
+                        "Content-Type": "text/plain",
+                    },
                     body=b"",
                 )
             return _FakeResp(body=b"should not reach")
@@ -113,7 +118,9 @@ def test_safe_fetch_ok_no_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "text/plain" in ct
 
 
-def test_safe_fetch_disables_ambient_proxy_routing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_safe_fetch_disables_ambient_proxy_routing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     handlers: tuple[object, ...] = ()
 
     class _Opener:
@@ -261,7 +268,10 @@ class TestSafeRequestPolicy:
 
         class _Resp:
             status = 302
-            headers = {"Location": "https://evil.example/steal", "Content-Type": "text/plain"}
+            headers = {
+                "Location": "https://evil.example/steal",
+                "Content-Type": "text/plain",
+            }
 
             def read(self, *_a):
                 return b""
@@ -282,9 +292,7 @@ class TestSafeRequestPolicy:
 
         monkeypatch.setattr(url_safety, "build_safe_opener", lambda: _Opener())
         monkeypatch.setattr(url_safety, "_assert_peer_allowed", lambda *a, **k: None)
-        monkeypatch.setattr(
-            url_safety, "validate_public_http_url", lambda u, context="URL": u
-        )
+        monkeypatch.setattr(url_safety, "validate_public_http_url", lambda u, context="URL": u)
         with pytest.raises(SystemExit):
             url_safety.safe_request(
                 "https://api.example/v1", method="POST", data=b"{}", max_redirects=5

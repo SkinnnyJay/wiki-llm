@@ -77,8 +77,7 @@ class PeerAdapter(Protocol):
         """Return whether the peer is runnable (deps, keys, binaries)."""
         ...
 
-    def capabilities(self) -> PeerCapabilities:
-        ...
+    def capabilities(self) -> PeerCapabilities: ...
 
     def ingest_and_query(
         self,

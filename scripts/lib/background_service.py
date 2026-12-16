@@ -163,7 +163,9 @@ def resolve_state(
             return ServiceState("legacy_record", None, "record predates the current format")
         if listening:
             return ServiceState(
-                "foreign_port", None, f"{host}:{port} is in use by a process we did not start"
+                "foreign_port",
+                None,
+                f"{host}:{port} is in use by a process we did not start",
             )
         return ServiceState("not_running")
 
@@ -194,7 +196,13 @@ def new_token() -> str:
 
 
 def make_record(
-    kind: ServiceKind, *, pid: int, host: str, port: int, vault: Path, token: str | None = None
+    kind: ServiceKind,
+    *,
+    pid: int,
+    host: str,
+    port: int,
+    vault: Path,
+    token: str | None = None,
 ) -> ServiceRecord:
     return ServiceRecord(
         version=RECORD_VERSION,
@@ -217,4 +225,3 @@ def describe(state: ServiceState) -> str:
 
 def legacy_files_present(*paths: Path) -> bool:
     return any(p.exists() for p in paths)
-

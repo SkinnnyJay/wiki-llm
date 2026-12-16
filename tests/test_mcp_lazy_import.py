@@ -15,9 +15,7 @@ SCRIPTS = REPO / "scripts"
 def test_disabled_mcp_is_importable_as_a_library(tmp_path: Path) -> None:
     vault = tmp_path / "llm-wiki"
     vault.mkdir()
-    (vault / "config.json").write_text(
-        json.dumps({"mcp": {"enabled": False}}), encoding="utf-8"
-    )
+    (vault / "config.json").write_text(json.dumps({"mcp": {"enabled": False}}), encoding="utf-8")
     env = os.environ.copy()
     env["LLM_WIKI_VAULT"] = str(vault)
     env["PYTHONPATH"] = str(SCRIPTS) + os.pathsep + env.get("PYTHONPATH", "")

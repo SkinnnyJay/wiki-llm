@@ -1,4 +1,5 @@
 """Pluggable knowledge graph: JSON file (default) with Protocol for future SQLite."""
+
 from __future__ import annotations
 
 import hashlib
@@ -12,15 +13,24 @@ from lib.config_loader import resolve_storage_path
 
 class KGBackend(Protocol):
     def add_triple(
-        self, subject: str, predicate: str, object_: str,
-        *, valid_from: str | None = None, source: str | None = None,
+        self,
+        subject: str,
+        predicate: str,
+        object_: str,
+        *,
+        valid_from: str | None = None,
+        source: str | None = None,
     ) -> str: ...
 
     def query_entity(self, entity: str, *, as_of: str | None = None) -> list[dict[str, Any]]: ...
 
     def invalidate(
-        self, subject: str, predicate: str, object_: str,
-        *, ended: str | None = None,
+        self,
+        subject: str,
+        predicate: str,
+        object_: str,
+        *,
+        ended: str | None = None,
     ) -> bool: ...
 
     def timeline(self, entity: str | None = None) -> list[dict[str, Any]]: ...
@@ -87,7 +97,6 @@ def _today() -> str:
     return datetime.now().strftime("%Y-%m-%d")
 
 
-
 def _fact_key_of(triple: dict[str, Any]) -> str:
     """Fact key for a stored row, back-filling rows that lack one.
 
@@ -110,15 +119,18 @@ class JSONFileKG:
         self._lock = threading.RLock()
 
     def add_triple(
-        self, subject: str, predicate: str, object_: str,
-        *, valid_from: str | None = None, source: str | None = None,
+        self,
+        subject: str,
+        predicate: str,
+        object_: str,
+        *,
+        valid_from: str | None = None,
+        source: str | None = None,
     ) -> str:
         from lib.entity_aliases import canonicalize_triple
         from lib.kg_ontology import ontology_error
 
-        subject, predicate, object_ = canonicalize_triple(
-            subject, predicate, object_, self._cfg
-        )
+        subject, predicate, object_ = canonicalize_triple(subject, predicate, object_, self._cfg)
         err = ontology_error(predicate, self._cfg)
         if err:
             raise ValueError(err)
@@ -149,7 +161,11 @@ class JSONFileKG:
 
             _save_kg(self._path, data)
             if self._metrics:
-                self._metrics.record("kg.add_triple", 1, meta={"subject": subject, "predicate": predicate})
+                self._metrics.record(
+                    "kg.add_triple",
+                    1,
+                    meta={"subject": subject, "predicate": predicate},
+                )
             return tid
 
     def query_entity(self, entity: str, *, as_of: str | None = None) -> list[dict[str, Any]]:
@@ -174,18 +190,24 @@ class JSONFileKG:
             results.append(t)
         if self._metrics:
             elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
-            self._metrics.record("kg.query_ms", elapsed_ms, meta={"entity": entity, "results": len(results)})
+            self._metrics.record(
+                "kg.query_ms",
+                elapsed_ms,
+                meta={"entity": entity, "results": len(results)},
+            )
         return results
 
     def invalidate(
-        self, subject: str, predicate: str, object_: str,
-        *, ended: str | None = None,
+        self,
+        subject: str,
+        predicate: str,
+        object_: str,
+        *,
+        ended: str | None = None,
     ) -> bool:
         from lib.entity_aliases import canonicalize_triple
 
-        subject, predicate, object_ = canonicalize_triple(
-            subject, predicate, object_, self._cfg
-        )
+        subject, predicate, object_ = canonicalize_triple(subject, predicate, object_, self._cfg)
         with self._lock:
             data = _load_kg(self._path)
             tid = _triple_id(subject, predicate, object_)
@@ -233,19 +255,23 @@ class JSONFileKG:
             data = _load_kg(self._path)
             added = 0
             # Keyed on active facts: an expired row must not block re-assertion.
-            existing = {
-                _fact_key_of(t) for t in data["triples"] if not t.get("valid_until")
-            }
+            existing = {_fact_key_of(t) for t in data["triples"] if not t.get("valid_until")}
             today = _today()
 
             for fact in iter_vault_facts(vault, self._cfg):
                 tid = _triple_id(fact.s, fact.p, fact.o)
                 if tid not in existing:
-                    data["triples"].append({
-                        "id": tid, "fact_key": tid,
-                        "s": fact.s, "p": fact.p, "o": fact.o,
-                        "valid_from": today, "source": fact.source,
-                    })
+                    data["triples"].append(
+                        {
+                            "id": tid,
+                            "fact_key": tid,
+                            "s": fact.s,
+                            "p": fact.p,
+                            "o": fact.o,
+                            "valid_from": today,
+                            "source": fact.source,
+                        }
+                    )
                     existing.add(tid)
                     added += 1
                 for entity in (fact.s, fact.o):
@@ -253,7 +279,11 @@ class JSONFileKG:
                         data["entities"][entity] = {"first_seen": today}
 
             _save_kg(self._path, data)
-            return {"added": added, "total_triples": len(data["triples"]), "entities": len(data["entities"])}
+            return {
+                "added": added,
+                "total_triples": len(data["triples"]),
+                "entities": len(data["entities"]),
+            }
 
     def all_triples(self) -> list[dict[str, Any]]:
         return self._all_triples()
@@ -285,6 +315,7 @@ def get_kg_backend(vault: Path, cfg: dict[str, Any]) -> KGBackend:
     if backend_name == "sqlite":
         try:
             from lib.kg_sqlite import SQLiteKG
+
             return SQLiteKG(vault, cfg)
         except ImportError:
             pass

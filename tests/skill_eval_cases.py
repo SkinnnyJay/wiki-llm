@@ -22,9 +22,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-MINIMAL_SKILL_IDS: frozenset[str] = frozenset(
-    {"wiki-query", "wiki-status", "wiki-session-memory"}
-)
+MINIMAL_SKILL_IDS: frozenset[str] = frozenset({"wiki-query", "wiki-status", "wiki-session-memory"})
 
 SKILL_EVAL_EXCLUDE: frozenset[str] = frozenset(
     {

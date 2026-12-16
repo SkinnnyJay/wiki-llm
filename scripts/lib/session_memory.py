@@ -29,8 +29,7 @@ def memory_dir(vault: Path, cfg: dict[str, Any]) -> Path:
     resolved = resolve_under(vault, rel)
     if resolved is None:
         raise ValueError(
-            f"memory.dir escapes vault ({rel!r}); use a path under the vault "
-            "(default raw/memory)"
+            f"memory.dir escapes vault ({rel!r}); use a path under the vault (default raw/memory)"
         )
     return resolved
 
@@ -55,7 +54,9 @@ def sanitize_session_id(session_id: str) -> str:
 def resolve_current_session(vault: Path) -> str:
     p = vault / ".current-session"
     if not p.is_file():
-        raise FileNotFoundError("No .current-session in vault — run from Claude Code hooks or pass --session-id")
+        raise FileNotFoundError(
+            "No .current-session in vault — run from Claude Code hooks or pass --session-id"
+        )
     sid = p.read_text(encoding="utf-8", errors="replace").strip()
     if not sid:
         raise ValueError(".current-session is empty")
@@ -189,7 +190,9 @@ def memory_save(
     if metadata is not None:
         fm["meta_json"] = json.dumps(metadata, ensure_ascii=False)
     if not body.strip():
-        body = f"# Session {sid}\n\n{_SECTION_COMPACT}\n\n\n{_SECTION_AGENT}\n\n\n{_ROUNDS_MARKER}\n"
+        body = (
+            f"# Session {sid}\n\n{_SECTION_COMPACT}\n\n\n{_SECTION_AGENT}\n\n\n{_ROUNDS_MARKER}\n"
+        )
     elif _ROUNDS_MARKER not in body:
         body = body.rstrip() + f"\n\n{_ROUNDS_MARKER}\n"
     if compact_summary is not None:
@@ -251,7 +254,9 @@ def memory_log_round(
     n += 1
     fm["rounds"] = str(n)
     if not body.strip():
-        body = f"# Session {sid}\n\n{_SECTION_COMPACT}\n\n\n{_SECTION_AGENT}\n\n\n{_ROUNDS_MARKER}\n"
+        body = (
+            f"# Session {sid}\n\n{_SECTION_COMPACT}\n\n\n{_SECTION_AGENT}\n\n\n{_ROUNDS_MARKER}\n"
+        )
     elif _ROUNDS_MARKER not in body:
         body = body.rstrip() + f"\n\n{_ROUNDS_MARKER}\n"
     block = f"\n---\n\n**{now}** | Round {n}\n\n{preview}\n"
@@ -312,9 +317,7 @@ def memory_recall(
     room: str | None = None,
 ) -> list[SearchResult]:
     backend = get_search_backend(vault, cfg)
-    raw = backend.search(
-        query, limit=limit * 4, tag=tag, scope="memory", wing=wing, room=room
-    )
+    raw = backend.search(query, limit=limit * 4, tag=tag, scope="memory", wing=wing, room=room)
     if not session_id:
         return raw[:limit]
     stems = {

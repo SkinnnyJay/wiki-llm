@@ -126,9 +126,10 @@ class Mem0PeerAdapter:
                 rows2 = _extract_rows(r2)
                 if rows2:
                     t0 = str(rows2[0].get("memory") or "")
-                    roundtrip_ok = len(t0) > 10 and (bodies[first][:80] in t0 or t0[:80] in bodies[first])
+                    roundtrip_ok = len(t0) > 10 and (
+                        bodies[first][:80] in t0 or t0[:80] in bodies[first]
+                    )
             except Exception:
                 roundtrip_ok = None
 
         return PeerQueryResult(ranked_session_ids=ranked, roundtrip_ok=roundtrip_ok)
-

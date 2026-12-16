@@ -76,7 +76,7 @@ def test_missing_chromadb_names_the_reason(
 def test_broken_chromadb_is_distinguished_from_missing(
     vault: Path, requested: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """"not installed" and "installed but broken" are reported differently."""
+    """ "not installed" and "installed but broken" are reported differently."""
     import lib.search as search_mod
 
     class Boom:
@@ -99,7 +99,9 @@ def test_valid_backends_is_the_single_vocabulary() -> None:
     assert set(FALLBACK_BACKEND.values()) <= VALID_BACKENDS
 
 
-def test_hybrid_status_has_no_always_true_field(vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_hybrid_status_has_no_always_true_field(
+    vault: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """`chromadb_available: True` could never be False — the failure path
     returns an FTS5 backend whose status has no such key."""
     import lib.search as search_mod

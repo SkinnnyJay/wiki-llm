@@ -9,6 +9,7 @@ Usage (internal — called by pdf_mineru.py):
     --out <output.md> [--max-pages N] [--backend pipeline|vlm|hybrid]
     [--lang <code>]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -22,25 +23,37 @@ from pathlib import Path
 def main() -> int:
     p = argparse.ArgumentParser(prog="_mineru_subprocess")
     p.add_argument("pdf_path", type=Path)
-    p.add_argument("--out", type=Path, default=None,
-                   help="Write final markdown here")
-    p.add_argument("--max-pages", type=int, default=None,
-                   help="Process at most N pages (0-indexed end page)")
+    p.add_argument("--out", type=Path, default=None, help="Write final markdown here")
     p.add_argument(
-        "--backend", default="pipeline",
+        "--max-pages",
+        type=int,
+        default=None,
+        help="Process at most N pages (0-indexed end page)",
+    )
+    p.add_argument(
+        "--backend",
+        default="pipeline",
         choices=["pipeline", "vlm", "hybrid"],
         help="MinerU inference backend (default: pipeline — pure CPU compatible)",
     )
-    p.add_argument("--lang", default=None,
-                   help="OCR language hint (e.g. 'en', 'ch'). Leave unset for auto.")
+    p.add_argument(
+        "--lang",
+        default=None,
+        help="OCR language hint (e.g. 'en', 'ch'). Leave unset for auto.",
+    )
     args = p.parse_args()
 
     with tempfile.TemporaryDirectory() as tmpdir:
         cmd_parts = [
-            sys.executable, "-m", "mineru.cli.main",
-            "-p", str(args.pdf_path),
-            "-o", tmpdir,
-            "-b", args.backend,
+            sys.executable,
+            "-m",
+            "mineru.cli.main",
+            "-p",
+            str(args.pdf_path),
+            "-o",
+            tmpdir,
+            "-b",
+            args.backend,
         ]
         if args.max_pages is not None:
             cmd_parts += ["--end-page", str(args.max_pages - 1)]
@@ -48,8 +61,12 @@ def main() -> int:
             cmd_parts += ["--lang", args.lang]
 
         import subprocess
-        print(f"  MinerU: converting {args.pdf_path.name} (backend={args.backend})…",
-              file=sys.stderr, flush=True)
+
+        print(
+            f"  MinerU: converting {args.pdf_path.name} (backend={args.backend})…",
+            file=sys.stderr,
+            flush=True,
+        )
         result = subprocess.run(cmd_parts, capture_output=False, text=True)
         if result.returncode != 0:
             print(f"  MinerU CLI failed (exit {result.returncode})", file=sys.stderr)

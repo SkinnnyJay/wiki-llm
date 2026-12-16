@@ -31,6 +31,7 @@ from lib.claude_env import strip_anthropic_api_credentials
 RECORDINGS = REPO / "tests" / "fixtures" / "recordings"
 BIN_LLM_WIKI = REPO / "bin" / "llm-wiki"
 
+
 def recording_path(name: str, ts: str) -> Path:
     """Recording filename; scripts/qa_extract_fixture.scenario_name reverses it."""
     return RECORDINGS / f"{name}-{ts}.jsonl"
@@ -78,9 +79,7 @@ RECORD_SCENARIOS = [
     },
     {
         "name": "full-pipeline",
-        "prompt": (
-            "Run: llm-wiki validate && llm-wiki build-site\nReport OK or errors."
-        ),
+        "prompt": ("Run: llm-wiki validate && llm-wiki build-site\nReport OK or errors."),
         "budget": "2.00",
         "timeout": 300,
         "fresh_project": False,
@@ -205,10 +204,18 @@ def main() -> int:
     args = ap.parse_args()
     if not args.scenario and not args.all:
         ap.print_help()
-        print("\nScenarios:", ", ".join(s["name"] for s in RECORD_SCENARIOS), file=sys.stderr)
+        print(
+            "\nScenarios:",
+            ", ".join(s["name"] for s in RECORD_SCENARIOS),
+            file=sys.stderr,
+        )
         return 1
 
-    scenarios = RECORD_SCENARIOS if args.all else [s for s in RECORD_SCENARIOS if s["name"] == args.scenario]
+    scenarios = (
+        RECORD_SCENARIOS
+        if args.all
+        else [s for s in RECORD_SCENARIOS if s["name"] == args.scenario]
+    )
     if not scenarios:
         print(f"Unknown scenario: {args.scenario}", file=sys.stderr)
         return 1

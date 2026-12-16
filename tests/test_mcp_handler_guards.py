@@ -37,9 +37,7 @@ def uninitialized_mcp(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("tool_name", _no_arg_tools())
-def test_handler_returns_dict_without_vault(
-    tool_name: str, uninitialized_mcp: None
-) -> None:
+def test_handler_returns_dict_without_vault(tool_name: str, uninitialized_mcp: None) -> None:
     handler = TOOLS[tool_name]["handler"]
     result = handler()
     assert isinstance(result, dict), f"{tool_name} returned {type(result).__name__}"
@@ -76,9 +74,7 @@ def test_every_kg_tool_uses_the_same_disabled_envelope(
     monkeypatch.setattr(ctx, "_cfg", {"knowledge_graph": {"enabled": False}})
 
     kg_handlers = [
-        v
-        for k, v in vars(tools_kg).items()
-        if k.startswith("tool_wiki_") and callable(v)
+        v for k, v in vars(tools_kg).items() if k.startswith("tool_wiki_") and callable(v)
     ]
     assert len(kg_handlers) >= 7
     for handler in kg_handlers:

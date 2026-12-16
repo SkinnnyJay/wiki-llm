@@ -98,7 +98,9 @@ def validate_public_http_url(url: str, *, context: str = "URL") -> str:
         pass
     else:
         if _is_blocked_ssrf_ip(host):
-            raise SystemExit(f"{context}: address {host!r} is not allowed (private/loopback/link-local).")
+            raise SystemExit(
+                f"{context}: address {host!r} is not allowed (private/loopback/link-local)."
+            )
         return url
 
     try:
@@ -174,9 +176,7 @@ def validate_https_api_host(
     parsed = urlparse(raw if "://" in raw else f"https://{raw}")
     scheme = (parsed.scheme or "https").lower()
     if scheme != "https":
-        raise SystemExit(
-            f"{integration_name}: api_base_url must use https (got {scheme!r})."
-        )
+        raise SystemExit(f"{integration_name}: api_base_url must use https (got {scheme!r}).")
     host = (parsed.hostname or "").lower()
     if not host:
         raise SystemExit(f"{integration_name}: api_base_url has no hostname.")
@@ -188,9 +188,7 @@ def validate_https_api_host(
     try:
         port = parsed.port
     except ValueError as exc:
-        raise SystemExit(
-            f"{integration_name}: api_base_url has an invalid port."
-        ) from exc
+        raise SystemExit(f"{integration_name}: api_base_url has an invalid port.") from exc
     if port and port != 443:
         return f"https://{host}:{port}"
     return f"https://{host}"
@@ -228,13 +226,14 @@ def _peer_ip_from_response(resp: _FetchResponse) -> str | None:
 def _assert_peer_allowed(resp: _FetchResponse, *, context: str, url: str) -> None:
     peer = _peer_ip_from_response(resp)
     if peer is None:
-        allow_missing = os.environ.get(
-            SAFE_FETCH_ALLOW_MISSING_PEER_ENV, ""
-        ).strip().lower() in ("1", "true", "yes")
+        allow_missing = os.environ.get(SAFE_FETCH_ALLOW_MISSING_PEER_ENV, "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+        )
         if allow_missing:
             _log.warning(
-                "safe_fetch: could not read peer IP for %r "
-                "(%s set)",
+                "safe_fetch: could not read peer IP for %r (%s set)",
                 url,
                 SAFE_FETCH_ALLOW_MISSING_PEER_ENV,
             )
@@ -262,7 +261,11 @@ def build_safe_opener() -> Any:
     ``LLM_WIKI_ALLOW_AMBIENT_PROXY=1``; peer verification is then best-effort.
     """
     handlers: list[Any] = []
-    if os.environ.get(ALLOW_AMBIENT_PROXY_ENV, "").strip().lower() not in ("1", "true", "yes"):
+    if os.environ.get(ALLOW_AMBIENT_PROXY_ENV, "").strip().lower() not in (
+        "1",
+        "true",
+        "yes",
+    ):
         handlers.append(ProxyHandler({}))
     handlers += [HTTPHandler(), HTTPSHandler(), _NoRedirect()]
     return build_opener(*handlers)
@@ -337,9 +340,7 @@ def safe_request(
                         break
                     total += len(block)
                     if total > max_bytes:
-                        raise SystemExit(
-                            f"{context}: response exceeds max_bytes={max_bytes}"
-                        )
+                        raise SystemExit(f"{context}: response exceeds max_bytes={max_bytes}")
                     chunks.append(block)
                 body = b"".join(chunks)
                 ct = resp.headers.get("Content-Type", "") or ""

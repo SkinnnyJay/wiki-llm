@@ -112,8 +112,7 @@ def format_diff_text(report: dict[str, Any]) -> str:
     kg = report.get("kg_stats") or {}
     if kg:
         lines.append(
-            "  kg: "
-            + ", ".join(f"{k}={v}" for k, v in kg.items() if not str(k).startswith("_"))
+            "  kg: " + ", ".join(f"{k}={v}" for k, v in kg.items() if not str(k).startswith("_"))
         )
     return "\n".join(lines) + "\n"
 

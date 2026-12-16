@@ -20,6 +20,7 @@ Optional LLM image description (for PDFs with embedded images):
   pip install openai
   See: https://github.com/microsoft/markitdown
 """
+
 from __future__ import annotations
 
 import os
@@ -87,15 +88,15 @@ def _build_llm_client(llm_service: str | None, api_key: str | None) -> Any:
     if svc == "openai":
         try:
             from openai import OpenAI
+
             return OpenAI(api_key=api_key or os.environ.get("OPENAI_API_KEY"))
         except ImportError:
             return None
     if svc == "anthropic":
         try:
             import anthropic
-            return anthropic.Anthropic(
-                api_key=api_key or os.environ.get("ANTHROPIC_API_KEY")
-            )
+
+            return anthropic.Anthropic(api_key=api_key or os.environ.get("ANTHROPIC_API_KEY"))
         except ImportError:
             return None
     return None
@@ -112,13 +113,16 @@ def _arg_parser() -> ArgumentParser:
     p.add_argument("path", type=Path, help="Path to the PDF file")
     p.add_argument("--out", type=Path, help="Output path relative to raw/")
     p.add_argument(
-        "--llm-service", default=None, choices=["openai", "anthropic"],
+        "--llm-service",
+        default=None,
+        choices=["openai", "anthropic"],
         help="LLM service for image descriptions in the PDF (optional)",
     )
     p.add_argument("--llm-model", default=None, help="LLM model name for image descriptions")
     p.add_argument("--api-key", default=None, help="API key for the LLM service")
     p.add_argument(
-        "--llm-prompt", default=None,
+        "--llm-prompt",
+        default=None,
         help="Custom prompt for LLM image descriptions",
     )
     return p
@@ -126,9 +130,7 @@ def _arg_parser() -> ArgumentParser:
 
 class PdfMarkitdownAdapter(Adapter):
     id: ClassVar[str] = "pdf-markitdown"
-    label: ClassVar[str] = (
-        "PDF → markdown via MarkItDown (Microsoft, MIT, fast, digital PDFs only)"
-    )
+    label: ClassVar[str] = "PDF → markdown via MarkItDown (Microsoft, MIT, fast, digital PDFs only)"
 
     META: ClassVar[AdapterMeta] = AdapterMeta(
         setup_hint="pip install 'markitdown[pdf]'",
@@ -195,6 +197,7 @@ class PdfMarkitdownAdapter(Adapter):
 def _markitdown_version() -> str:
     try:
         import markitdown
+
         return getattr(markitdown, "__version__", "?")
     except ImportError:
         return "?"

@@ -133,7 +133,9 @@ def cmd_kg(args: argparse.Namespace) -> int:
         if result.get("disabled"):
             print("Knowledge graph is disabled in config.json.", file=sys.stderr)
             return 1
-        print(f"Rebuilt: {result.get('added', 0)} triples added, {result.get('total_triples', 0)} total, {result.get('entities', 0)} entities")
+        print(
+            f"Rebuilt: {result.get('added', 0)} triples added, {result.get('total_triples', 0)} total, {result.get('entities', 0)} entities"
+        )
         return 0
 
     if sub == "conflicts":
@@ -161,10 +163,7 @@ def cmd_kg(args: argparse.Namespace) -> int:
                 return 0
             print(f"{len(conflicts)} conflict(s):")
             for c in conflicts:
-                print(
-                    f"  {c['subject']} → {c['predicate']} → "
-                    + " | ".join(c["objects"])
-                )
+                print(f"  {c['subject']} → {c['predicate']} → " + " | ".join(c["objects"]))
         return 1 if conflicts else 0
 
     print(
@@ -174,7 +173,9 @@ def cmd_kg(args: argparse.Namespace) -> int:
     return 1
 
 
-def _resolve_message_preview_for_log(options: MemoryArgs) -> tuple[str | None, int | None]:
+def _resolve_message_preview_for_log(
+    options: MemoryArgs,
+) -> tuple[str | None, int | None]:
     """Return (preview, exit_code). exit_code is set on fatal read errors.
 
     Prefer ``--message-preview-file`` so hooks avoid shell-quoting issues with
@@ -394,7 +395,11 @@ def cmd_metrics(args: argparse.Namespace) -> int:
                 print("--meta must be a JSON object", file=sys.stderr)
                 return 1
             meta = cast(dict[str, object], decoded_meta)
-        tags = [tag.strip() for tag in options.tags.split(",") if tag.strip()] if options.tags else None
+        tags = (
+            [tag.strip() for tag in options.tags.split(",") if tag.strip()]
+            if options.tags
+            else None
+        )
         m.record(key, value, meta=meta, tags=tags)
         print(f"Recorded: {key}={value}")
         return 0
@@ -483,9 +488,11 @@ def cmd_metrics(args: argparse.Namespace) -> int:
             print(text)
         return 0
 
-    print("Usage: llm-wiki metrics {record|query|stats|clear|report|summary}", file=sys.stderr)
+    print(
+        "Usage: llm-wiki metrics {record|query|stats|clear|report|summary}",
+        file=sys.stderr,
+    )
     return 1
-
 
 
 def _benchmark_run_config(
@@ -530,7 +537,11 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         compress_arg = options.compress
         compress = compress_arg if compress_arg is not None else bcfg.get("compress_method", "raw")
         backend_arg = options.backend
-        backend = backend_arg if backend_arg is not None else (bcfg.get("search") or {}).get("backend", "fts5")
+        backend = (
+            backend_arg
+            if backend_arg is not None
+            else (bcfg.get("search") or {}).get("backend", "fts5")
+        )
         limit = options.limit or 0
         data_arg = options.data
         top_k = options.top_k or 5
@@ -549,7 +560,9 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         if suite == "lme":
             from benchmarks.lme_bench import download_dataset, finalize_lme_run, run_lme
 
-            cache = Path(os.path.expanduser(bcfg.get("data_cache_dir", "~/.cache/llm-wiki-benchmarks")))
+            cache = Path(
+                os.path.expanduser(bcfg.get("data_cache_dir", "~/.cache/llm-wiki-benchmarks"))
+            )
             data_path = Path(data_arg).resolve() if data_arg else download_dataset(cache)
 
             peer_list = options.peers or []
@@ -579,9 +592,7 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
             last_fail: Path | None = None
             for be in backends:
                 for comp in compressors:
-                    cfg_run = _benchmark_run_config(
-                        vault, no_metrics=no_metrics, compress=comp
-                    )
+                    cfg_run = _benchmark_run_config(vault, no_metrics=no_metrics, compress=comp)
                     result = run_lme(
                         data_path,
                         vault,
@@ -715,7 +726,9 @@ def cmd_interactive_configure() -> int:
     og = input(f"viewer.og_base_url [{cfg.get('viewer', {}).get('og_base_url', '')}]: ").strip()
     if og:
         cfg.setdefault("viewer", {})["og_base_url"] = og
-    cur_name = (cfg.get("persona") or {}).get("name") or DEFAULTS.get("persona", {}).get("name", "Gennie")
+    cur_name = (cfg.get("persona") or {}).get("name") or DEFAULTS.get("persona", {}).get(
+        "name", "Gennie"
+    )
     pn = input(f"persona.name (wiki display name) [{cur_name}]: ").strip()
     if pn:
         cfg.setdefault("persona", {})["name"] = pn
@@ -726,7 +739,11 @@ def cmd_interactive_configure() -> int:
         ("viewer", "Static viewer", "browse wiki in a local web page"),
         ("git", "Vault git", "track changes, undo mistakes"),
         ("research_loop", "Research loop", "batch web research from task lists"),
-        ("ingestion_security", "Ingestion security", "scan ingested content for threats"),
+        (
+            "ingestion_security",
+            "Ingestion security",
+            "scan ingested content for threats",
+        ),
     ]:
         cur = cfg.get(key, {}).get("enabled", DEFAULTS.get(key, {}).get("enabled"))
         v = input(f"  {label} — {reason} (y/n) [{'y' if cur else 'n'}]: ").strip().lower()
@@ -736,12 +753,20 @@ def cmd_interactive_configure() -> int:
     print()
     print("─── MCP server ───")
     mcp_cur = (cfg.get("mcp") or {}).get("enabled", True)
-    v = input(f"  MCP server — agents query the wiki via MCP tools (y/n) [{'y' if mcp_cur else 'n'}]: ").strip().lower()
+    v = (
+        input(
+            f"  MCP server — agents query the wiki via MCP tools (y/n) [{'y' if mcp_cur else 'n'}]: "
+        )
+        .strip()
+        .lower()
+    )
     if v in ("y", "n"):
         cfg.setdefault("mcp", {})["enabled"] = v == "y"
 
     sb_cur = (cfg.get("mcp") or {}).get("search_backend", "fts5")
-    print("  Search backend: fts5 (ranked) | grep (simple) | chromadb (semantic) | hybrid (FTS+Chroma RRF)")
+    print(
+        "  Search backend: fts5 (ranked) | grep (simple) | chromadb (semantic) | hybrid (FTS+Chroma RRF)"
+    )
     sb = input(f"  Search backend [{sb_cur}]: ").strip().lower()
     if sb in ("fts5", "grep", "chromadb", "hybrid"):
         cfg.setdefault("mcp", {})["search_backend"] = sb
@@ -749,7 +774,13 @@ def cmd_interactive_configure() -> int:
     print()
     print("─── Knowledge graph ───")
     kg_cur = (cfg.get("knowledge_graph") or {}).get("enabled", True)
-    v = input(f"  Knowledge graph — entity relationships from wiki (y/n) [{'y' if kg_cur else 'n'}]: ").strip().lower()
+    v = (
+        input(
+            f"  Knowledge graph — entity relationships from wiki (y/n) [{'y' if kg_cur else 'n'}]: "
+        )
+        .strip()
+        .lower()
+    )
     if v in ("y", "n"):
         cfg.setdefault("knowledge_graph", {})["enabled"] = v == "y"
 

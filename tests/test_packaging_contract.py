@@ -60,5 +60,7 @@ def test_packaged_code_never_imports_an_unpackaged_top_level_module() -> None:
 
 
 def test_declared_py_modules_all_exist() -> None:
-    missing = sorted(m for m in _packaged_top_level_modules() if not (SCRIPTS / f"{m}.py").is_file())
+    missing = sorted(
+        m for m in _packaged_top_level_modules() if not (SCRIPTS / f"{m}.py").is_file()
+    )
     assert not missing, f"py-modules names a nonexistent module: {missing}"

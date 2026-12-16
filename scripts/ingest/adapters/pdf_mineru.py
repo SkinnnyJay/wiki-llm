@@ -21,6 +21,7 @@ Install:
 Note: first run downloads model weights (~2-4GB depending on backend).
 See: https://github.com/opendatalab/MinerU
 """
+
 from __future__ import annotations
 
 from argparse import ArgumentParser
@@ -81,11 +82,15 @@ def _arg_parser() -> ArgumentParser:
     p.add_argument("path", type=Path, help="Path to the PDF file")
     p.add_argument("--out", type=Path, help="Output path relative to raw/")
     p.add_argument(
-        "--max-pages", type=int, default=None, metavar="N",
+        "--max-pages",
+        type=int,
+        default=None,
+        metavar="N",
         help="Process at most N pages",
     )
     p.add_argument(
-        "--backend", default="pipeline",
+        "--backend",
+        default="pipeline",
         choices=["pipeline", "vlm", "hybrid"],
         help=(
             "MinerU inference backend: pipeline (CPU/GPU, default), "
@@ -94,7 +99,9 @@ def _arg_parser() -> ArgumentParser:
         ),
     )
     p.add_argument(
-        "--lang", default=None, metavar="CODE",
+        "--lang",
+        default=None,
+        metavar="CODE",
         help="OCR language hint (e.g. 'en', 'ch', 'fr'). Auto-detected if not set.",
     )
     return p

@@ -16,6 +16,7 @@ Optional LLM enhancement (--use-llm):
     llm-wiki ingest pdf-marker file.pdf --use-llm
     GOOGLE_API_KEY=... llm-wiki ingest pdf-marker file.pdf --use-llm --llm-service gemini
 """
+
 from __future__ import annotations
 
 import os
@@ -135,26 +136,33 @@ def _arg_parser() -> ArgumentParser:
     p.add_argument("path", type=Path, help="Path to the PDF file")
     p.add_argument("--out", type=Path, help="Output path relative to raw/")
     p.add_argument(
-        "--max-pages", type=int, default=None, metavar="N",
+        "--max-pages",
+        type=int,
+        default=None,
+        metavar="N",
         help="Process at most N pages",
     )
     p.add_argument(
-        "--no-force-ocr", action="store_true",
+        "--no-force-ocr",
+        action="store_true",
         help="Skip --force_ocr (let Marker decide per page)",
     )
     p.add_argument(
-        "--strip-existing-ocr", action="store_true",
+        "--strip-existing-ocr",
+        action="store_true",
         help="Remove existing OCR text and re-OCR with Surya (useful for bad embedded text)",
     )
     p.add_argument(
-        "--use-llm", action="store_true",
+        "--use-llm",
+        action="store_true",
         help=(
             "Use an LLM alongside Surya to merge tables, fix inline math, and correct "
             "OCR errors. Significantly improves accuracy on complex layouts."
         ),
     )
     p.add_argument(
-        "--llm-service", default=None,
+        "--llm-service",
+        default=None,
         choices=["claude", "gemini", "ollama", "openai"],
         help="LLM backend for --use-llm (default: claude if ANTHROPIC_API_KEY is set)",
     )

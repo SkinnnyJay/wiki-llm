@@ -83,7 +83,9 @@ def test_configure_survives_concurrent_dispatch(isolated_ctx: Path) -> None:
     assert ms._cfg["generation"] == "after-configure"
 
 
-def test_init_runtime_publishes_all_state_atomically(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_init_runtime_publishes_all_state_atomically(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """No reader may see a refreshed cfg beside a stale search/kg backend."""
     vault = tmp_path / "llm-wiki"
     (vault / "wiki").mkdir(parents=True)

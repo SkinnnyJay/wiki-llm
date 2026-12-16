@@ -1,4 +1,5 @@
 """Non-destructive vault diagnostics and narrowly scoped safe repairs."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -145,15 +146,21 @@ def doctor_report(vault: Path, *, fix: bool = False) -> dict[str, Any]:
                 )
             )
         elif backend in {"fts5", "hybrid"} and not _fts5_available():
-            checks.append(_check("search_backend", "error", "SQLite was built without FTS5 support"))
+            checks.append(
+                _check("search_backend", "error", "SQLite was built without FTS5 support")
+            )
         else:
-            checks.append(_check("search_backend", "ok", f"{backend} available", configured=backend))
+            checks.append(
+                _check("search_backend", "ok", f"{backend} available", configured=backend)
+            )
 
-    quarantined = sorted(
-        str(path.relative_to(vault))
-        for path in vault.rglob("*.corrupt.*")
-        if path.is_file()
-    ) if vault.is_dir() else []
+    quarantined = (
+        sorted(
+            str(path.relative_to(vault)) for path in vault.rglob("*.corrupt.*") if path.is_file()
+        )
+        if vault.is_dir()
+        else []
+    )
     checks.append(
         _check(
             "corrupt_indexes",

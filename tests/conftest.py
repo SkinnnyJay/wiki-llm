@@ -87,7 +87,13 @@ def cleanup_claude() -> Iterator[None]:
                 pid = data.get("pid")
                 if pid is not None:
                     os.kill(int(pid), 0)
-            except (OSError, ProcessLookupError, ValueError, TypeError, json.JSONDecodeError):
+            except (
+                OSError,
+                ProcessLookupError,
+                ValueError,
+                TypeError,
+                json.JSONDecodeError,
+            ):
                 f.unlink(missing_ok=True)
     env_dir = claude_dir / "session-env"
     if env_dir.is_dir():
@@ -114,14 +120,32 @@ def seeded_vault(tmp_path_factory: pytest.TempPathFactory) -> Path:
     cfg: dict[str, Any] = {
         "version": 1,
         "wiki_root": "llm-wiki",
-        "_meta": {"setup_completed": True, "setup_date": "2026-01-01", "setup_version": "1"},
+        "_meta": {
+            "setup_completed": True,
+            "setup_date": "2026-01-01",
+            "setup_version": "1",
+        },
         "persona": {"name": "EvalBot"},
-        "viewer": {"enabled": True, "port": 8765, "og_base_url": "", "open_file_scheme": "file"},
-        "graph": {"port": 8890, "tag_edges": True, "include_raw_nodes": True, "curated_by_edges": True},
+        "viewer": {
+            "enabled": True,
+            "port": 8765,
+            "og_base_url": "",
+            "open_file_scheme": "file",
+        },
+        "graph": {
+            "port": 8890,
+            "tag_edges": True,
+            "include_raw_nodes": True,
+            "curated_by_edges": True,
+        },
         "integrations": {},
         "git": {"enabled": False},
         "mcp": {"enabled": True, "search_backend": "fts5"},
-        "knowledge_graph": {"enabled": True, "backend": "json", "auto_update_on_ingest": False},
+        "knowledge_graph": {
+            "enabled": True,
+            "backend": "json",
+            "auto_update_on_ingest": False,
+        },
         "memory": {"enabled": True, "dir": "raw/memory", "max_sessions": 50},
         "benchmark": {"enabled": False},
         "metrics": {"enabled": True},

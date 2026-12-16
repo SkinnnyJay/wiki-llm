@@ -1,4 +1,5 @@
 """Shared post-ingest pipeline: merged frontmatter write, dedup, tagging, security, git."""
+
 from __future__ import annotations
 
 import json
@@ -127,7 +128,10 @@ def post_ingest(
         scan = secscan.scan_text(clean_body)
         security_result = scan.to_dict()
         if scan.prompt_injection == "suspected":
-            print("SECURITY: prompt_injection suspected — signals:", ", ".join(scan.signals))
+            print(
+                "SECURITY: prompt_injection suspected — signals:",
+                ", ".join(scan.signals),
+            )
             if sec_cfg.get("llm_triage"):
                 print(
                     "ingestion_security.llm_triage is on — review before merging.",
@@ -150,7 +154,9 @@ def post_ingest(
             tag_path = output_path.relative_to(vault)
         except ValueError:
             tag_path = output_path
-        auto_result = detect_tags(clean_body, tag_path, cfg) if tag_cfg.get("auto_detect", True) else None
+        auto_result = (
+            detect_tags(clean_body, tag_path, cfg) if tag_cfg.get("auto_detect", True) else None
+        )
         auto_tags = auto_result.tags if auto_result else []
         llm_tags: list[str] = []
         if tag_cfg.get("llm_detect", False):

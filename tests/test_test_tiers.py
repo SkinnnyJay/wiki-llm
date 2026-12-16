@@ -118,7 +118,9 @@ def test_tier_off_skips() -> None:
     assert tier.flag in reason
 
 
-def test_enabled_tier_with_missing_executable_fails_not_skips(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_enabled_tier_with_missing_executable_fails_not_skips(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     tier = Tier(
         marker="fake_tier",
         env="RUN_FAKE_TIER",
@@ -152,7 +154,9 @@ def test_enabled_tier_with_missing_module_fails_not_skips() -> None:
     assert "llm_wiki_module_that_does_not_exist" in decision[1]
 
 
-def test_enabled_tier_with_satisfied_requirements_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_enabled_tier_with_satisfied_requirements_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     tier = Tier(
         marker="fake_tier",
         env="RUN_FAKE_TIER",
@@ -167,7 +171,9 @@ def test_enabled_tier_with_satisfied_requirements_runs(monkeypatch: pytest.Monke
     assert gate_tier(tier, {"RUN_FAKE_TIER": "1"}) is None
 
 
-def test_claude_tier_would_fail_when_claude_cli_is_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_claude_tier_would_fail_when_claude_cli_is_absent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """RUN_CLAUDE_TESTS=1 with no `claude` on PATH (as in CI) must fail, not pass with
     zero evals.
     """
@@ -178,7 +184,9 @@ def test_claude_tier_would_fail_when_claude_cli_is_absent(monkeypatch: pytest.Mo
     assert "claude" in decision[1]
 
 
-def test_requires_module_never_imports_the_module(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_requires_module_never_imports_the_module(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Checking an off tier's requirement must not pay Playwright's import cost."""
     import builtins
 
@@ -235,7 +243,15 @@ def test_conftest_fails_an_enabled_tier_whose_tool_is_missing(tmp_path: Path) ->
     env["RUN_CODEX_SKILL_EVALS"] = "1"
     env["PATH"] = str(empty_bin)
     r = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_skill_evals_codex.py"],
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_skill_evals_codex.py",
+        ],
         cwd=str(REPO),
         env=env,
         capture_output=True,

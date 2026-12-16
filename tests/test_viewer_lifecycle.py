@@ -18,11 +18,15 @@ def vault(tmp_path: Path) -> Path:
     return v
 
 
-def _record(vault: Path, *, pid: int = 4321, port: int = 8765, kind: str = "viewer",
-            other_vault: Path | None = None) -> bgsvc.ServiceRecord:
-    rec = bgsvc.make_record(
-        kind, pid=pid, host="127.0.0.1", port=port, vault=other_vault or vault
-    )
+def _record(
+    vault: Path,
+    *,
+    pid: int = 4321,
+    port: int = 8765,
+    kind: str = "viewer",
+    other_vault: Path | None = None,
+) -> bgsvc.ServiceRecord:
+    rec = bgsvc.make_record(kind, pid=pid, host="127.0.0.1", port=port, vault=other_vault or vault)
     bgsvc.write_record(vault, rec)
     return rec
 
@@ -121,7 +125,9 @@ def test_stop_removes_a_stale_record_without_killing(vault: Path, monkeypatch) -
     assert bgsvc.read_record(vault, "viewer") is None
 
 
-def test_stop_refuses_a_record_naming_another_vault(vault: Path, tmp_path: Path, monkeypatch, capsys) -> None:
+def test_stop_refuses_a_record_naming_another_vault(
+    vault: Path, tmp_path: Path, monkeypatch, capsys
+) -> None:
     """PID reuse plus a stale record must never kill an unrelated process."""
     other = tmp_path / "elsewhere"
     other.mkdir()

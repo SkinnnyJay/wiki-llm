@@ -1,4 +1,5 @@
 """MCP read / query tool handlers."""
+
 from __future__ import annotations
 
 import json
@@ -28,7 +29,9 @@ def tool_wiki_wake_up() -> dict[str, Any]:
         return no_vault()
     vault = require_vault()
     from lib.layers import build_wake_up
+
     return {"context": build_wake_up(vault, get_cfg())}
+
 
 def tool_wiki_status() -> dict[str, Any]:
     """Vault overview: file counts, config, backend modes, health."""
@@ -59,12 +62,14 @@ def tool_wiki_status() -> dict[str, Any]:
         out["storage_warnings"] = sw
     return out
 
+
 def tool_wiki_doctor() -> dict[str, Any]:
     """Run the same non-mutating checks as ``llm-wiki doctor``."""
     if not vault_ok():
         return no_vault()
     vault = require_vault()
     return doctor_report(vault)
+
 
 def tool_wiki_list_topics() -> dict[str, Any]:
     """Tag index with wiki coverage markers."""
@@ -73,19 +78,26 @@ def tool_wiki_list_topics() -> dict[str, Any]:
     vault = require_vault()
     tags_path = vault / "raw" / ".tags.json"
     if not tags_path.exists():
-        return {"topics": [], "hint": "No tag index. Run: llm-wiki ingest ... --tags <topics>"}
+        return {
+            "topics": [],
+            "hint": "No tag index. Run: llm-wiki ingest ... --tags <topics>",
+        }
     index = json.loads(tags_path.read_text(encoding="utf-8"))
     from lib.layers import wiki_page_for_tag
+
     topics = []
     for tag, files in sorted(index.items(), key=lambda kv: -len(kv[1])):
         wp = wiki_page_for_tag(vault, tag)
-        topics.append({
-            "tag": tag,
-            "raw_files": len(files),
-            "wiki_page": wp,
-            "has_wiki": wp is not None,
-        })
+        topics.append(
+            {
+                "tag": tag,
+                "raw_files": len(files),
+                "wiki_page": wp,
+                "has_wiki": wp is not None,
+            }
+        )
     return {"topics": topics}
+
 
 def tool_wiki_validate() -> dict[str, Any]:
     """Vault health check — returns list of issues (empty = healthy)."""
@@ -157,6 +169,7 @@ def tool_wiki_read_page(path: str, max_chars: int = 0) -> dict[str, Any]:
         return {"error": f"File not found: {path}"}
     text = full.read_text(encoding="utf-8", errors="replace")
     from lib.search import _parse_frontmatter, _tags_for_file, _title_from
+
     fm, body = _parse_frontmatter(text)
     if max_chars is not None and max_chars != 0:
         lim = int(max_chars)
@@ -176,15 +189,21 @@ def tool_wiki_read_page(path: str, max_chars: int = 0) -> dict[str, Any]:
         "truncated": truncated,
     }
 
+
 def tool_wiki_graph() -> dict[str, Any]:
     """JSON graph of wiki pages: nodes + edges."""
     if not vault_ok():
         return no_vault()
     vault = require_vault()
     from lib.sitegen import collect_wiki
+
     raw = collect_wiki(vault, get_cfg())
-    nodes = [{"id": n["id"], "title": n.get("title", n["id"]), "path": n.get("path")} for n in raw.get("nodes", [])]
+    nodes = [
+        {"id": n["id"], "title": n.get("title", n["id"]), "path": n.get("path")}
+        for n in raw.get("nodes", [])
+    ]
     return {"nodes": nodes, "edges": raw.get("edges", []), "count": len(nodes)}
+
 
 def tool_wiki_git_status() -> dict[str, Any]:
     """Vault git state."""
@@ -194,6 +213,7 @@ def tool_wiki_git_status() -> dict[str, Any]:
     if not (get_cfg().get("git") or {}).get("enabled"):
         return {"enabled": False, "hint": "Git disabled in config.json"}
     from lib import git as vgit
+
     try:
         if not vgit.has_repo(vault):
             return {"enabled": True, "initialized": False, "status": ""}
@@ -201,6 +221,7 @@ def tool_wiki_git_status() -> dict[str, Any]:
         return {"enabled": True, "initialized": True, "status": status}
     except vgit.GitDisabledError as e:
         return {"enabled": False, "error": str(e)}
+
 
 def tool_wiki_search(
     query: str,
@@ -221,7 +242,12 @@ def tool_wiki_search(
         wing=wing or None,
         room=room or None,
     )
-    return {"results": [r.to_dict() for r in results], "count": len(results), "backend": get_search().index_status().get("backend", "unknown")}
+    return {
+        "results": [r.to_dict() for r in results],
+        "count": len(results),
+        "backend": get_search().index_status().get("backend", "unknown"),
+    }
+
 
 def tool_wiki_find_related(page_path: str, limit: int = 5) -> dict[str, Any]:
     """Find pages semantically similar to a given page."""
@@ -230,11 +256,13 @@ def tool_wiki_find_related(page_path: str, limit: int = 5) -> dict[str, Any]:
     results = get_search().find_related(page_path, limit=limit)
     return {"results": [r.to_dict() for r in results], "count": len(results)}
 
+
 def tool_wiki_search_index_status() -> dict[str, Any]:
     """Show search index stats."""
     if not vault_ok():
         return no_vault()
     return get_search().index_status()
+
 
 def tool_wiki_check_duplicate(content: str = "", path: str = "") -> dict[str, Any]:
     """Return paths with same content hash as the given body or file (ingest dedup index)."""
@@ -265,6 +293,7 @@ def tool_wiki_check_duplicate(content: str = "", path: str = "") -> dict[str, An
             rels.append(str(x))
     return {"content_hash": h, "duplicates": rels, "count": len(rels)}
 
+
 def tool_wiki_agent_diary_read(agent_id: str, max_chars: int = 8000) -> dict[str, Any]:
     """Read per-agent diary under raw/agents/<id>/diary.md."""
     if not vault_ok():
@@ -274,6 +303,7 @@ def tool_wiki_agent_diary_read(agent_id: str, max_chars: int = 8000) -> dict[str
 
     text = read_diary(vault, agent_id, max_chars=max_chars or 0)
     return {"agent_id": agent_id, "text": text, "chars": len(text)}
+
 
 def tool_wiki_raw_validate(path: str, autofix: bool = False) -> dict[str, Any]:
     """Validate a raw/ file (optional deterministic autofix, same as CLI)."""
@@ -302,12 +332,14 @@ def tool_wiki_raw_validate(path: str, autofix: bool = False) -> dict[str, Any]:
         out["autofix_applied"] = r["autofix_applied"]
     return out
 
+
 def tool_wiki_metrics_stats() -> dict[str, Any]:
     """Operational metrics summary (same data as `llm-wiki metrics stats`)."""
     if not vault_ok():
         return no_vault()
     m = metrics_recorder_for_read()
     return {"stats": m.stats()}
+
 
 def tool_wiki_metrics_query(key: str = "", since: str = "", limit: int = 100) -> dict[str, Any]:
     """Query metrics records (read-only; use CLI for record/clear/report)."""
@@ -316,6 +348,7 @@ def tool_wiki_metrics_query(key: str = "", since: str = "", limit: int = 100) ->
     m = metrics_recorder_for_read()
     records = m.query(key=key or None, since=since or None, limit=int(limit))
     return {"records": records, "count": len(records)}
+
 
 def tool_wiki_benchmark_suites() -> dict[str, Any]:
     """Describe benchmark suites (same text as `llm-wiki benchmark suites`)."""
@@ -328,6 +361,7 @@ def tool_wiki_benchmark_suites() -> dict[str, Any]:
 
     return {"text": describe_benchmark_suites()}
 
+
 def tool_memory_list(session_id: str = "", tag: str = "") -> dict[str, Any]:
     """List session memory files."""
     from lib import session_memory as mem
@@ -337,6 +371,7 @@ def tool_memory_list(session_id: str = "", tag: str = "") -> dict[str, Any]:
     vault = require_vault()
     rows = mem.memory_list(vault, get_cfg(), session_id=session_id or None, tag=tag or None)
     return {"sessions": rows, "count": len(rows)}
+
 
 def tool_memory_show(session_id: str = "", current: bool = False) -> dict[str, Any]:
     """Read one session memory file."""
@@ -356,6 +391,7 @@ def tool_memory_show(session_id: str = "", current: bool = False) -> dict[str, A
     except FileNotFoundError as e:
         return {"error": str(e)}
     return {"content": text, "session_id": sid}
+
 
 def tool_memory_recall(
     query: str,

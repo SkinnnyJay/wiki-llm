@@ -1,4 +1,5 @@
 """MCP tool registry (schemas + handlers)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -104,7 +105,10 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "path": {"type": "string", "description": "Relative path within vault, e.g. wiki/auth.md"},
+                "path": {
+                    "type": "string",
+                    "description": "Relative path within vault, e.g. wiki/auth.md",
+                },
                 "max_chars": {
                     "type": "integer",
                     "description": "Truncate body (0 = use mcp.read_page_max_chars; both 0 = full file)",
@@ -160,7 +164,10 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "page_path": {"type": "string", "description": "Path to the page, e.g. wiki/auth.md"},
+                "page_path": {
+                    "type": "string",
+                    "description": "Path to the page, e.g. wiki/auth.md",
+                },
                 "limit": {"type": "integer", "description": "Max results (default 5)"},
             },
             "required": ["page_path"],
@@ -180,7 +187,10 @@ TOOLS: dict[str, dict[str, Any]] = {
             "type": "object",
             "properties": {
                 "entity": {"type": "string", "description": "Entity name to look up"},
-                "as_of": {"type": "string", "description": "Point-in-time filter (YYYY-MM-DD, optional)"},
+                "as_of": {
+                    "type": "string",
+                    "description": "Point-in-time filter (YYYY-MM-DD, optional)",
+                },
             },
             "required": ["entity"],
         },
@@ -191,7 +201,12 @@ TOOLS: dict[str, dict[str, Any]] = {
         "description": "Chronological history of an entity, or all facts if no entity given.",
         "input_schema": {
             "type": "object",
-            "properties": {"entity": {"type": "string", "description": "Entity (optional — omit for full timeline)"}},
+            "properties": {
+                "entity": {
+                    "type": "string",
+                    "description": "Entity (optional — omit for full timeline)",
+                }
+            },
         },
         "handler": tool_wiki_kg_timeline,
         "mutates": False,
@@ -207,8 +222,14 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "content": {"type": "string", "description": "Raw markdown to hash (optional if path set)"},
-                "path": {"type": "string", "description": "Vault-relative path to a file to hash"},
+                "content": {
+                    "type": "string",
+                    "description": "Raw markdown to hash (optional if path set)",
+                },
+                "path": {
+                    "type": "string",
+                    "description": "Vault-relative path to a file to hash",
+                },
             },
         },
         "handler": tool_wiki_check_duplicate,
@@ -220,7 +241,10 @@ TOOLS: dict[str, dict[str, Any]] = {
             "type": "object",
             "properties": {
                 "start": {"type": "string", "description": "Starting entity name"},
-                "max_depth": {"type": "integer", "description": "Hop depth (default 2)"},
+                "max_depth": {
+                    "type": "integer",
+                    "description": "Hop depth (default 2)",
+                },
             },
             "required": ["start"],
         },
@@ -234,7 +258,10 @@ TOOLS: dict[str, dict[str, Any]] = {
             "properties": {
                 "entity_a": {"type": "string"},
                 "entity_b": {"type": "string"},
-                "max_depth": {"type": "integer", "description": "Max triples on path (default 12)"},
+                "max_depth": {
+                    "type": "integer",
+                    "description": "Max triples on path (default 12)",
+                },
             },
             "required": ["entity_a", "entity_b"],
         },
@@ -260,8 +287,14 @@ TOOLS: dict[str, dict[str, Any]] = {
             "type": "object",
             "properties": {
                 "agent_id": {"type": "string"},
-                "line": {"type": "string", "description": "One log line (markdown bullet added)"},
-                "source": {"type": "string", "description": "Optional provenance label"},
+                "line": {
+                    "type": "string",
+                    "description": "One log line (markdown bullet added)",
+                },
+                "source": {
+                    "type": "string",
+                    "description": "Optional provenance label",
+                },
             },
             "required": ["agent_id", "line"],
         },
@@ -274,10 +307,19 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "adapter": {"type": "string", "description": "Adapter name (url, file, pdf, youtube, brave, etc.)"},
+                "adapter": {
+                    "type": "string",
+                    "description": "Adapter name (url, file, pdf, youtube, brave, etc.)",
+                },
                 "source": {"type": "string", "description": "Source URL or file path"},
-                "tags": {"type": "string", "description": "Comma-separated tags (optional)"},
-                "out": {"type": "string", "description": "Output path under raw/ (optional)"},
+                "tags": {
+                    "type": "string",
+                    "description": "Comma-separated tags (optional)",
+                },
+                "out": {
+                    "type": "string",
+                    "description": "Output path under raw/ (optional)",
+                },
                 "force": {
                     "type": "boolean",
                     "description": "Bypass integration enable check and dedup/security gates where applicable (matches CLI --force)",
@@ -297,8 +339,14 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "path": {"type": "string", "description": "Path under raw/, e.g. notes/auth.md"},
-                "autofix": {"type": "boolean", "description": "Apply safe deterministic fixes before validating"},
+                "path": {
+                    "type": "string",
+                    "description": "Path under raw/, e.g. notes/auth.md",
+                },
+                "autofix": {
+                    "type": "boolean",
+                    "description": "Apply safe deterministic fixes before validating",
+                },
             },
             "required": ["path"],
         },
@@ -330,9 +378,18 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "key": {"type": "string", "description": "Filter by metric key (optional)"},
-                "since": {"type": "string", "description": "ISO timestamp lower bound (optional)"},
-                "limit": {"type": "integer", "description": "Max records (default 100)"},
+                "key": {
+                    "type": "string",
+                    "description": "Filter by metric key (optional)",
+                },
+                "since": {
+                    "type": "string",
+                    "description": "ISO timestamp lower bound (optional)",
+                },
+                "limit": {
+                    "type": "integer",
+                    "description": "Max records (default 100)",
+                },
             },
         },
         "handler": tool_wiki_metrics_query,
@@ -351,7 +408,10 @@ TOOLS: dict[str, dict[str, Any]] = {
             "type": "object",
             "properties": {
                 "mode": {"type": "string", "description": "links | knowledge"},
-                "out": {"type": "string", "description": "Output directory (default: .tmp/llm-wiki-graph under the vault)"},
+                "out": {
+                    "type": "string",
+                    "description": "Output directory (default: .tmp/llm-wiki-graph under the vault)",
+                },
             },
         },
         "handler": tool_wiki_graph_build,
@@ -362,8 +422,14 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "key": {"type": "string", "description": "Config key path (dot-separated)"},
-                "value": {"type": "string", "description": "New value (JSON-parsed if valid, string otherwise)"},
+                "key": {
+                    "type": "string",
+                    "description": "Config key path (dot-separated)",
+                },
+                "value": {
+                    "type": "string",
+                    "description": "New value (JSON-parsed if valid, string otherwise)",
+                },
             },
             "required": ["key", "value"],
         },
@@ -441,11 +507,23 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "subject": {"type": "string", "description": "Entity doing/being something"},
-                "predicate": {"type": "string", "description": "Relationship (e.g. 'uses', 'decided_to_use', 'assigned_to')"},
+                "subject": {
+                    "type": "string",
+                    "description": "Entity doing/being something",
+                },
+                "predicate": {
+                    "type": "string",
+                    "description": "Relationship (e.g. 'uses', 'decided_to_use', 'assigned_to')",
+                },
                 "object_": {"type": "string", "description": "Connected entity"},
-                "valid_from": {"type": "string", "description": "When this became true (YYYY-MM-DD, optional)"},
-                "source": {"type": "string", "description": "Source file path (optional)"},
+                "valid_from": {
+                    "type": "string",
+                    "description": "When this became true (YYYY-MM-DD, optional)",
+                },
+                "source": {
+                    "type": "string",
+                    "description": "Source file path (optional)",
+                },
             },
             "required": ["subject", "predicate", "object_"],
         },
@@ -460,7 +538,10 @@ TOOLS: dict[str, dict[str, Any]] = {
                 "subject": {"type": "string", "description": "Entity"},
                 "predicate": {"type": "string", "description": "Relationship"},
                 "object_": {"type": "string", "description": "Connected entity"},
-                "ended": {"type": "string", "description": "When it stopped being true (YYYY-MM-DD, default: today)"},
+                "ended": {
+                    "type": "string",
+                    "description": "When it stopped being true (YYYY-MM-DD, default: today)",
+                },
             },
             "required": ["subject", "predicate", "object_"],
         },
@@ -478,12 +559,24 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "session_id": {"type": "string", "description": "Chat session id (omit if current=true)"},
-                "current": {"type": "boolean", "description": "Use .current-session in vault"},
+                "session_id": {
+                    "type": "string",
+                    "description": "Chat session id (omit if current=true)",
+                },
+                "current": {
+                    "type": "boolean",
+                    "description": "Use .current-session in vault",
+                },
                 "summary": {"type": "string", "description": "Agent notes section"},
-                "compact_summary": {"type": "string", "description": "Compact summary section"},
+                "compact_summary": {
+                    "type": "string",
+                    "description": "Compact summary section",
+                },
                 "tags": {"type": "string", "description": "Comma-separated tags"},
-                "metadata": {"type": "string", "description": "JSON object string (optional)"},
+                "metadata": {
+                    "type": "string",
+                    "description": "JSON object string (optional)",
+                },
             },
         },
         "handler": tool_memory_save,
@@ -494,9 +587,18 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "session_id": {"type": "string", "description": "Chat session id (omit if current=true)"},
-                "current": {"type": "boolean", "description": "Use .current-session in vault"},
-                "message_preview": {"type": "string", "description": "Short preview of the conversation round (max 500 chars)"},
+                "session_id": {
+                    "type": "string",
+                    "description": "Chat session id (omit if current=true)",
+                },
+                "current": {
+                    "type": "boolean",
+                    "description": "Use .current-session in vault",
+                },
+                "message_preview": {
+                    "type": "string",
+                    "description": "Short preview of the conversation round (max 500 chars)",
+                },
             },
         },
         "handler": tool_memory_log,
@@ -507,7 +609,10 @@ TOOLS: dict[str, dict[str, Any]] = {
         "input_schema": {
             "type": "object",
             "properties": {
-                "session_id": {"type": "string", "description": "Filter: id, glob, or comma list"},
+                "session_id": {
+                    "type": "string",
+                    "description": "Filter: id, glob, or comma list",
+                },
                 "tag": {"type": "string", "description": "Filter by frontmatter tag"},
             },
         },
@@ -535,7 +640,10 @@ TOOLS: dict[str, dict[str, Any]] = {
                 "session_id": {"type": "string", "description": "Scope to session(s)"},
                 "tag": {"type": "string"},
                 "limit": {"type": "integer"},
-                "current": {"type": "boolean", "description": "Scope to current session"},
+                "current": {
+                    "type": "boolean",
+                    "description": "Scope to current session",
+                },
             },
             "required": ["query"],
         },
@@ -569,13 +677,24 @@ TOOLS: dict[str, dict[str, Any]] = {
                     "description": "lme | locomo | convomem (aliases: longmemeval → lme)",
                 },
                 "limit": {"type": "integer", "description": "Max questions (0 = all)"},
-                "backend": {"type": "string", "enum": ["fts5", "grep", "chromadb", "hybrid"], "description": "fts5 | grep | chromadb | hybrid"},
-                "compressor": {"type": "string", "enum": ["raw", "steno", "prune", "extract", "compact"], "description": "raw | steno | prune | extract | compact"},
+                "backend": {
+                    "type": "string",
+                    "enum": ["fts5", "grep", "chromadb", "hybrid"],
+                    "description": "fts5 | grep | chromadb | hybrid",
+                },
+                "compressor": {
+                    "type": "string",
+                    "enum": ["raw", "steno", "prune", "extract", "compact"],
+                    "description": "raw | steno | prune | extract | compact",
+                },
                 "use_llm": {
                     "type": "boolean",
                     "description": "Set LLM_WIKI_BENCHMARK_LLM=1 for this run (rerank per benchmark.search.rerank_llm)",
                 },
-                "top_k": {"type": "integer", "description": "Retrieval depth for LME (default 5)"},
+                "top_k": {
+                    "type": "integer",
+                    "description": "Retrieval depth for LME (default 5)",
+                },
                 "data_path": {
                     "type": "string",
                     "description": "Optional dataset path (must be under vault or benchmark cache dir)",
@@ -603,5 +722,3 @@ TOOLS: dict[str, dict[str, Any]] = {
 READ_ONLY_TOOL_NAMES: frozenset[str] = frozenset(
     name for name, spec in TOOLS.items() if not spec.get("mutates")
 )
-
-

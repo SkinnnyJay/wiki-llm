@@ -1,4 +1,5 @@
 """Layered context protocol: wake-up blob and CLAUDE.md Memory Stack update."""
+
 from __future__ import annotations
 
 import re

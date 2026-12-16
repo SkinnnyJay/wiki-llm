@@ -25,21 +25,31 @@ def test_every_tool_declares_whether_it_mutates() -> None:
 
 
 def test_read_only_set_is_derived_not_hand_written() -> None:
-    assert READ_ONLY_TOOL_NAMES == frozenset(
-        n for n, s in TOOLS.items() if not s["mutates"]
-    )
+    assert READ_ONLY_TOOL_NAMES == frozenset(n for n, s in TOOLS.items() if not s["mutates"])
     assert isinstance(READ_ONLY_TOOL_NAMES, frozenset)
 
 
 def test_mutating_tools_are_absent_from_read_only_mode() -> None:
-    cfg = {"mcp": {"tools_mode": "read_only", "ingest_enabled": True, "compile_enabled": True}}
+    cfg = {
+        "mcp": {
+            "tools_mode": "read_only",
+            "ingest_enabled": True,
+            "compile_enabled": True,
+        }
+    }
     active = build_active_tools(cfg, TOOLS, READ_ONLY_TOOL_NAMES)
     leaked = sorted(n for n in active if TOOLS[n]["mutates"])
     assert not leaked, f"write tools exposed in read_only mode: {leaked}"
 
 
 def test_known_write_tools_are_classified_as_mutating() -> None:
-    for name in ("wiki_ingest", "wiki_configure", "wiki_kg_add", "wiki_kg_rebuild", "memory_save"):
+    for name in (
+        "wiki_ingest",
+        "wiki_configure",
+        "wiki_kg_add",
+        "wiki_kg_rebuild",
+        "memory_save",
+    ):
         assert TOOLS[name]["mutates"] is True, name
 
 

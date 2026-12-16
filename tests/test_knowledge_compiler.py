@@ -120,7 +120,12 @@ def test_knowledge_tests(vault: Path) -> None:
     from lib.knowledge_tests import run_knowledge_tests
 
     tests = [
-        {"id": "topic", "path": "topic.md", "contains": ["Topic"], "absent": ["ZZZNOPE"]},
+        {
+            "id": "topic",
+            "path": "topic.md",
+            "contains": ["Topic"],
+            "absent": ["ZZZNOPE"],
+        },
     ]
     report = run_knowledge_tests(vault, tests)
     assert report["ok"] is True
@@ -212,9 +217,7 @@ def test_empty_raw_scope_does_not_full_vault_lint(vault: Path) -> None:
     full = lint_vault(vault, cfg, check_schema=False)
     assert any(i["code"] == "orphan" for i in full["issues"])
 
-    result = run_compile(
-        vault, cfg, skip_site=True, skip_kg=True, raw_path="raw/does-not-exist.md"
-    )
+    result = run_compile(vault, cfg, skip_site=True, skip_kg=True, raw_path="raw/does-not-exist.md")
     assert result["exit_code"] == 0
     scope = next(s for s in result["steps"] if s.get("step") == "scope")
     assert scope["page_count"] == 0

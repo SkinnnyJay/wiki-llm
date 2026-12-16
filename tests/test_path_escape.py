@@ -72,7 +72,9 @@ def _patch_mcp_vault(monkeypatch: pytest.MonkeyPatch, vault: Path, cfg: dict) ->
     monkeypatch.setattr(ctx, "_cfg", cfg)
 
 
-def test_mcp_check_duplicate_path_escape(vault: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_mcp_check_duplicate_path_escape(
+    vault: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """wiki_check_duplicate must not read files outside the vault."""
     import mcp_server as ms
 
@@ -161,9 +163,10 @@ def test_wiki_read_page_denies_config(vault: Path, monkeypatch: pytest.MonkeyPat
     (vault / "config.json").write_text('{"mcp":{"sse_token":"secret"}}\n', encoding="utf-8")
     out = ms.tool_wiki_read_page("config.json")
     assert "error" in out
-    assert "wiki/" in str(out.get("error", "")).lower() or "refusing" in str(
-        out.get("error", "")
-    ).lower()
+    assert (
+        "wiki/" in str(out.get("error", "")).lower()
+        or "refusing" in str(out.get("error", "")).lower()
+    )
 
 
 class TestContainmentPolicy:

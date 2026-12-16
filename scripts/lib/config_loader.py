@@ -316,9 +316,7 @@ def resolve_storage_path(vault: Path, cfg: dict[str, Any], key: StorageKey) -> P
     rel = str(raw or "").strip() or str(defaults.get(key) or key)
     resolved = resolve_under(vault, rel)
     if resolved is None:
-        raise ValueError(
-            f"storage.{key} escapes vault ({rel!r}); use a vault-relative path"
-        )
+        raise ValueError(f"storage.{key} escapes vault ({rel!r}); use a vault-relative path")
     return resolved
 
 

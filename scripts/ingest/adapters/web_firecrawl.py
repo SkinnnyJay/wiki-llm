@@ -26,8 +26,7 @@ _FIRECRAWL_API_HOSTS = frozenset({"api.firecrawl.dev"})
 class FirecrawlAdapter(Adapter):
     id: ClassVar[str] = "firecrawl"
     label: ClassVar[str] = (
-        "Scrape URL via Firecrawl CLI (preferred) or REST API fallback "
-        "(requires FIRECRAWL_API_KEY)"
+        "Scrape URL via Firecrawl CLI (preferred) or REST API fallback (requires FIRECRAWL_API_KEY)"
     )
 
     META: ClassVar[AdapterMeta] = AdapterMeta(
@@ -112,11 +111,7 @@ class FirecrawlAdapter(Adapter):
         if output.startswith("{"):
             try:
                 data = json.loads(output)
-                return (
-                    data.get("markdown")
-                    or data.get("data", {}).get("markdown")
-                    or output
-                )
+                return data.get("markdown") or data.get("data", {}).get("markdown") or output
             except json.JSONDecodeError:
                 pass
         return output

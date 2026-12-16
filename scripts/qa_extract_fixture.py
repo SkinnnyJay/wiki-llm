@@ -109,7 +109,11 @@ def extract_from_recording(path: Path) -> dict:
                         if _looks_like_llm_wiki_bash(cmd):
                             argv = _split_llm_wiki_argv(cmd)
                             if argv:
-                                step: dict = {"argv": argv, "expect_exit_0": True, "stdout_contains": []}
+                                step: dict = {
+                                    "argv": argv,
+                                    "expect_exit_0": True,
+                                    "stdout_contains": [],
+                                }
                                 steps.append(step)
                             else:
                                 steps.append(
@@ -124,8 +128,10 @@ def extract_from_recording(path: Path) -> dict:
 
     deduped: list[dict] = []
     for s in steps:
-        if deduped and deduped[-1].get("argv") == s.get("argv") and deduped[-1].get("command") == s.get(
-            "command"
+        if (
+            deduped
+            and deduped[-1].get("argv") == s.get("argv")
+            and deduped[-1].get("command") == s.get("command")
         ):
             continue
         deduped.append(s)
@@ -133,7 +139,8 @@ def extract_from_recording(path: Path) -> dict:
     return {
         "name": scenario_name(path),
         "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "steps": deduped or [{"argv": ["validate"], "expect_exit_0": True, "stdout_contains": ["OK"]}],
+        "steps": deduped
+        or [{"argv": ["validate"], "expect_exit_0": True, "stdout_contains": ["OK"]}],
         "file_checks": [
             {"path": "wiki/index.md", "exists": True},
             {"path": "config.json", "exists": True},

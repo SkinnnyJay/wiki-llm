@@ -35,7 +35,14 @@ KNOWLEDGE_GRAPH_COMMANDS: tuple[KnowledgeGraphCommand, ...] = (
     "conflicts",
 )
 MemoryCommand = Literal["save", "log", "list", "show", "recall", "prune"]
-MEMORY_COMMANDS: tuple[MemoryCommand, ...] = ("save", "log", "list", "show", "recall", "prune")
+MEMORY_COMMANDS: tuple[MemoryCommand, ...] = (
+    "save",
+    "log",
+    "list",
+    "show",
+    "recall",
+    "prune",
+)
 MetricsCommand = Literal["record", "query", "stats", "clear", "report", "summary"]
 METRICS_COMMANDS: tuple[MetricsCommand, ...] = (
     "record",
@@ -283,9 +290,7 @@ class KnowledgeGraphArgs:
     def from_namespace(cls, args: argparse.Namespace) -> KnowledgeGraphArgs:
         command = _required_text(args, "kg_sub")
         if command not in KNOWLEDGE_GRAPH_COMMANDS:
-            raise ValueError(
-                f"kg_sub must be one of: {', '.join(KNOWLEDGE_GRAPH_COMMANDS)}"
-            )
+            raise ValueError(f"kg_sub must be one of: {', '.join(KNOWLEDGE_GRAPH_COMMANDS)}")
         return cls(
             vault=_optional_text(args, "vault"),
             command=cast(KnowledgeGraphCommand, command),
@@ -481,9 +486,7 @@ class IntegrationsArgs:
     def from_namespace(cls, args: argparse.Namespace) -> IntegrationsArgs:
         command = _required_text(args, "integrations_cmd")
         if command not in INTEGRATIONS_COMMANDS:
-            raise ValueError(
-                f"integrations_cmd must be one of: {', '.join(INTEGRATIONS_COMMANDS)}"
-            )
+            raise ValueError(f"integrations_cmd must be one of: {', '.join(INTEGRATIONS_COMMANDS)}")
         return cls(
             vault=_optional_text(args, "vault"),
             command=cast(IntegrationsCommand, command),

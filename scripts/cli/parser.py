@@ -92,7 +92,10 @@ def _add_build_site_args(ap: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="llm-wiki")
     p.add_argument("--version", action="version", version=__version__)
-    p.add_argument("--vault", help="Path to vault directory (default: ./llm-wiki or LLM_WIKI_VAULT)")
+    p.add_argument(
+        "--vault",
+        help="Path to vault directory (default: ./llm-wiki or LLM_WIKI_VAULT)",
+    )
 
     sub = p.add_subparsers(dest="cmd", required=False)
 
@@ -103,12 +106,16 @@ def build_parser() -> argparse.ArgumentParser:
     pc.add_argument("--git-enabled", dest="git_enabled", type=boolean)
     pc.add_argument("--research-enabled", dest="research_enabled", type=boolean)
     pc.add_argument("--security-enabled", dest="security_enabled", type=boolean)
-    pc.add_argument("--persona-name", dest="persona_name", help="Display name for the wiki (config persona.name, default Gennie)")
+    pc.add_argument(
+        "--persona-name",
+        dest="persona_name",
+        help="Display name for the wiki (config persona.name, default Gennie)",
+    )
     pc.add_argument("-i", "--interactive", action="store_true")
     pc.set_defaults(
-        func=lambda a: cmd_interactive_configure()
-        if getattr(a, "interactive", False)
-        else cmd_configure(a)
+        func=lambda a: (
+            cmd_interactive_configure() if getattr(a, "interactive", False) else cmd_configure(a)
+        )
     )
 
     ps = sub.add_parser("setup", help="Scaffold vault from templates")
@@ -120,14 +127,23 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="Vault directory (default: <root>/llm-wiki). Same as: llm-wiki --vault PATH setup …",
     )
-    ps.add_argument("-i", "--interactive", action="store_true", help="Force step-by-step wizard even in non-TTY")
+    ps.add_argument(
+        "-i",
+        "--interactive",
+        action="store_true",
+        help="Force step-by-step wizard even in non-TTY",
+    )
     ps.add_argument("--defaults", action="store_true", help="Skip wizard, use defaults")
     ps.set_defaults(func=cmd_setup)
 
     pt = sub.add_parser("teardown", help="Remove generated artifacts (or --purge vault)")
     pt.add_argument("--dry-run", action="store_true")
     pt.add_argument("--purge", action="store_true")
-    pt.add_argument("--artifacts", action="store_true", help="Remove generated indexes without deleting raw/ or wiki/")
+    pt.add_argument(
+        "--artifacts",
+        action="store_true",
+        help="Remove generated indexes without deleting raw/ or wiki/",
+    )
     pt.add_argument("--yes", action="store_true")
     pt.set_defaults(func=cmd_teardown)
 
@@ -139,7 +155,11 @@ def build_parser() -> argparse.ArgumentParser:
     pbo.set_defaults(func=cmd_build_site)
 
     pv = sub.add_parser("validate", help="Check vault layout")
-    pv.add_argument("--wikilinks", action="store_true", help="Fail if wikilinks point to missing wiki pages")
+    pv.add_argument(
+        "--wikilinks",
+        action="store_true",
+        help="Fail if wikilinks point to missing wiki pages",
+    )
     pv.add_argument(
         "--schema",
         action="store_true",
@@ -162,7 +182,9 @@ def build_parser() -> argparse.ArgumentParser:
     pdiff = sub.add_parser("diff", help="Knowledge diff: wiki/.kg changes since a git ref")
     pdiff.add_argument("--since", default="HEAD~1", help="Git ref (default: HEAD~1)")
     pdiff.add_argument("--json", dest="json_out", action="store_true")
-    pdiff.add_argument("--write-report", action="store_true", help="Write outputs/knowledge-diff.json")
+    pdiff.add_argument(
+        "--write-report", action="store_true", help="Write outputs/knowledge-diff.json"
+    )
     pdiff.set_defaults(func=cmd_diff)
 
     pcomp = sub.add_parser(
@@ -197,7 +219,9 @@ def build_parser() -> argparse.ArgumentParser:
     pkt.add_argument("--json", dest="json_out", action="store_true")
     pkt.set_defaults(func=cmd_knowledge_test)
 
-    pdoctor = sub.add_parser("doctor", help="Diagnose vault health; --fix applies safe repairs only")
+    pdoctor = sub.add_parser(
+        "doctor", help="Diagnose vault health; --fix applies safe repairs only"
+    )
     pdoctor.add_argument(
         "--fix",
         action="store_true",
@@ -245,7 +269,10 @@ def build_parser() -> argparse.ArgumentParser:
     int_sub.add_parser("status", help="Show each adapter's readiness")
     int_sub.add_parser("validate", help="Exit non-zero if any adapter is misconfigured")
     int_sub.add_parser("wizard", help="Interactive setup for all integrations")
-    psk = int_sub.add_parser("set-key", help="Set an API key for an adapter (saved to ~/.claude/settings.json)")
+    psk = int_sub.add_parser(
+        "set-key",
+        help="Set an API key for an adapter (saved to ~/.claude/settings.json)",
+    )
     psk.add_argument("adapter", help="Adapter id (e.g. firecrawl, perplexity, twitter)")
     psk.add_argument("key_value", help="The API key value to store")
     pint.set_defaults(func=cmd_integrations, integrations_cmd="status")
@@ -287,15 +314,28 @@ def build_parser() -> argparse.ArgumentParser:
         "graph",
         help="Generate D3 wiki link graph into .tmp/llm-wiki-graph (serve with http.server)",
     )
-    pgr.add_argument("--mode", choices=["links", "knowledge"], default="links", help="links: degree-colored; knowledge: connected-component clusters")
-    pgr.add_argument("--out", type=Path, help="Output directory (default: <vault>/.tmp/llm-wiki-graph)")
+    pgr.add_argument(
+        "--mode",
+        choices=["links", "knowledge"],
+        default="links",
+        help="links: degree-colored; knowledge: connected-component clusters",
+    )
+    pgr.add_argument(
+        "--out",
+        type=Path,
+        help="Output directory (default: <vault>/.tmp/llm-wiki-graph)",
+    )
     pgr.set_defaults(func=cmd_graph)
 
     pgk = sub.add_parser(
         "graph-knowledge",
         help="Alias for graph --mode knowledge (cluster pages that link into the same component)",
     )
-    pgk.add_argument("--out", type=Path, help="Output directory (default: <vault>/.tmp/llm-wiki-graph)")
+    pgk.add_argument(
+        "--out",
+        type=Path,
+        help="Output directory (default: <vault>/.tmp/llm-wiki-graph)",
+    )
     pgk.set_defaults(func=cmd_graph_knowledge)
 
     pwakeup = sub.add_parser("wake-up", help="Print L0+L1 context blob")
@@ -485,7 +525,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Bind address for --transport sse (default: config mcp.host or 127.0.0.1)",
     )
     pmcp_sub = pmcp.add_subparsers(dest="mcp_sub")
-    pmcp_install = pmcp_sub.add_parser("install", help="Write MCP config for Claude Code / Cursor discovery")
+    pmcp_install = pmcp_sub.add_parser(
+        "install", help="Write MCP config for Claude Code / Cursor discovery"
+    )
     pmcp_install.add_argument(
         "--project",
         type=Path,
@@ -516,7 +558,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pmcp.set_defaults(func=cmd_mcp)
 
-    pkg = sub.add_parser("kg", help="Knowledge graph: add/query/invalidate/timeline/stats/rebuild/conflicts")
+    pkg = sub.add_parser(
+        "kg",
+        help="Knowledge graph: add/query/invalidate/timeline/stats/rebuild/conflicts",
+    )
     pkg_sub = pkg.add_subparsers(dest="kg_sub", required=True)
 
     pkg_add = pkg_sub.add_parser("add", help="Add a fact triple")
@@ -550,7 +595,10 @@ def build_parser() -> argparse.ArgumentParser:
     pkg_conf.add_argument("--json", dest="json_out", action="store_true")
     pkg.set_defaults(func=cmd_kg)
 
-    pmet = sub.add_parser("metrics", help="Operational metrics: record/query/stats/clear/report/summary (.metrics.jsonl)")
+    pmet = sub.add_parser(
+        "metrics",
+        help="Operational metrics: record/query/stats/clear/report/summary (.metrics.jsonl)",
+    )
     pmet_sub = pmet.add_subparsers(dest="metrics_sub", required=True)
 
     pmet_rec = pmet_sub.add_parser("record", help="Write one metric entry")
@@ -562,13 +610,24 @@ def build_parser() -> argparse.ArgumentParser:
     pmet_query = pmet_sub.add_parser("query", help="Read/filter metric records")
     pmet_query.add_argument("--key", default=None, help="Filter by metric key")
     pmet_query.add_argument("--since", default=None, help="Filter records after this ISO date")
-    pmet_query.add_argument("--limit", type=positive_int, default=100, help="Max records to return (default 100)")
-    pmet_query.add_argument("--json", dest="metrics_json", action="store_true", help="Output as JSON")
+    pmet_query.add_argument(
+        "--limit",
+        type=positive_int,
+        default=100,
+        help="Max records to return (default 100)",
+    )
+    pmet_query.add_argument(
+        "--json", dest="metrics_json", action="store_true", help="Output as JSON"
+    )
 
     pmet_sub.add_parser("stats", help="Summary: keys, counts, file size, date range")
 
     pmet_clear = pmet_sub.add_parser("clear", help="Truncate or prune old entries")
-    pmet_clear.add_argument("--before", default=None, help="Remove entries before this ISO date (omit to clear all)")
+    pmet_clear.add_argument(
+        "--before",
+        default=None,
+        help="Remove entries before this ISO date (omit to clear all)",
+    )
     pmet_clear.add_argument("--yes", action="store_true", help="Confirm clear")
 
     pmet_report = pmet_sub.add_parser("report", help="Generate Chart.js HTML metrics dashboard")
@@ -578,7 +637,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Filter records after this ISO date/time (default: last 30 days)",
     )
-    pmet_report.add_argument("--key", dest="metrics_report_key", default=None, help="Filter by metric key")
+    pmet_report.add_argument(
+        "--key", dest="metrics_report_key", default=None, help="Filter by metric key"
+    )
     pmet_report.add_argument(
         "--out",
         dest="metrics_report_out",
@@ -586,14 +647,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: .tmp/llm-wiki-metrics under cwd)",
     )
 
-    pmet_summary = pmet_sub.add_parser("summary", help="Print metrics summary table for chat/terminal")
+    pmet_summary = pmet_sub.add_parser(
+        "summary", help="Print metrics summary table for chat/terminal"
+    )
     pmet_summary.add_argument(
         "--since",
         dest="metrics_summary_since",
         default=None,
         help="Filter records after this ISO date/time (default: last 30 days)",
     )
-    pmet_summary.add_argument("--key", dest="metrics_summary_key", default=None, help="Filter by metric key")
+    pmet_summary.add_argument(
+        "--key", dest="metrics_summary_key", default=None, help="Filter by metric key"
+    )
     pmet_summary.add_argument(
         "--json",
         dest="metrics_summary_json",
@@ -766,7 +831,11 @@ def build_parser() -> argparse.ArgumentParser:
     mlog = pmemory_sub.add_parser("log", help="Append a round entry (typically from Stop hook)")
     mlog.add_argument("--session-id", "-s", dest="session_id", default=None)
     mlog.add_argument("-c", "--current", action="store_true")
-    mlog.add_argument("--message-preview", default=None, help="Inline preview (avoid for multiline; use --message-preview-file from hooks)")
+    mlog.add_argument(
+        "--message-preview",
+        default=None,
+        help="Inline preview (avoid for multiline; use --message-preview-file from hooks)",
+    )
     mlog.add_argument(
         "--message-preview-file",
         metavar="PATH",

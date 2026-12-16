@@ -55,6 +55,8 @@ def ndcg_at_k(
 def recall_at_k(rankings: list[int], correct_indices: set[int], k: int) -> float:
     top = set(rankings[:k])
     return 1.0 if correct_indices & top else 0.0
+
+
 @dataclass
 class RetrievalScorer:
     """Accumulates recall@k / nDCG@k over the *retrieved* order.
@@ -107,7 +109,6 @@ class RetrievalScorer:
         for k in (5, 10):
             out[f"ndcg_at_{k}"] = avg(self.ndcg[k])
         return out
-
 
 
 def reciprocal_rank_fusion_weighted(
@@ -182,9 +183,14 @@ def write_benchmark_vault(
     return path_to_sid
 
 
-def build_benchmark_config(base_cfg: dict[str, Any], overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+def build_benchmark_config(
+    base_cfg: dict[str, Any], overrides: dict[str, Any] | None = None
+) -> dict[str, Any]:
     cfg = deep_merge(deep_merge(DEFAULTS, base_cfg), overrides or {})
-    cfg.setdefault("benchmark", deep_merge(DEFAULTS.get("benchmark", {}), cfg.get("benchmark") or {}))
+    cfg.setdefault(
+        "benchmark",
+        deep_merge(DEFAULTS.get("benchmark", {}), cfg.get("benchmark") or {}),
+    )
     return cfg
 
 
@@ -268,20 +274,138 @@ def dual_fts_retrieve_paths(
 
 _PRF_SKIP = frozenset(
     {
-        "the", "a", "an", "is", "are", "was", "were", "be", "been", "being",
-        "have", "has", "had", "do", "does", "did", "will", "would", "could",
-        "should", "may", "might", "can", "to", "of", "in", "for", "on", "with",
-        "at", "by", "from", "as", "into", "about", "between", "through", "during",
-        "before", "after", "above", "below", "up", "down", "out", "off", "over",
-        "under", "again", "further", "then", "once", "here", "there", "when",
-        "where", "why", "how", "all", "each", "every", "both", "few", "more",
-        "most", "other", "some", "such", "no", "nor", "not", "only", "own", "same",
-        "so", "than", "too", "very", "just", "don", "now", "and", "but", "or",
-        "if", "while", "that", "this", "these", "those", "it", "its", "i", "we",
-        "you", "he", "she", "they", "me", "him", "her", "us", "them", "my", "your",
-        "his", "our", "their", "what", "which", "who", "whom", "also", "much",
-        "many", "like", "because", "since", "get", "got", "use", "used", "using",
-        "make", "made", "thing", "things", "way", "well", "really", "want", "need",
+        "the",
+        "a",
+        "an",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "have",
+        "has",
+        "had",
+        "do",
+        "does",
+        "did",
+        "will",
+        "would",
+        "could",
+        "should",
+        "may",
+        "might",
+        "can",
+        "to",
+        "of",
+        "in",
+        "for",
+        "on",
+        "with",
+        "at",
+        "by",
+        "from",
+        "as",
+        "into",
+        "about",
+        "between",
+        "through",
+        "during",
+        "before",
+        "after",
+        "above",
+        "below",
+        "up",
+        "down",
+        "out",
+        "off",
+        "over",
+        "under",
+        "again",
+        "further",
+        "then",
+        "once",
+        "here",
+        "there",
+        "when",
+        "where",
+        "why",
+        "how",
+        "all",
+        "each",
+        "every",
+        "both",
+        "few",
+        "more",
+        "most",
+        "other",
+        "some",
+        "such",
+        "no",
+        "nor",
+        "not",
+        "only",
+        "own",
+        "same",
+        "so",
+        "than",
+        "too",
+        "very",
+        "just",
+        "don",
+        "now",
+        "and",
+        "but",
+        "or",
+        "if",
+        "while",
+        "that",
+        "this",
+        "these",
+        "those",
+        "it",
+        "its",
+        "i",
+        "we",
+        "you",
+        "he",
+        "she",
+        "they",
+        "me",
+        "him",
+        "her",
+        "us",
+        "them",
+        "my",
+        "your",
+        "his",
+        "our",
+        "their",
+        "what",
+        "which",
+        "who",
+        "whom",
+        "also",
+        "much",
+        "many",
+        "like",
+        "because",
+        "since",
+        "get",
+        "got",
+        "use",
+        "used",
+        "using",
+        "make",
+        "made",
+        "thing",
+        "things",
+        "way",
+        "well",
+        "really",
+        "want",
+        "need",
     }
 )
 
@@ -647,8 +771,7 @@ def compute_rerank_confidence(
         return 0.0
     head_n = max(1, min(int(head), len(paths)))
     max_h = max(
-        lexical_overlap_score_path(question, vault, p, max_chars=max_chars)
-        for p in paths[:head_n]
+        lexical_overlap_score_path(question, vault, p, max_chars=max_chars) for p in paths[:head_n]
     )
     end = min(len(paths), head_n + max(0, int(lookback)))
     if end <= head_n:
@@ -875,8 +998,10 @@ def _default_rerank_cli_argv(invoke: str) -> list[str]:
         return ["claude", "--print", "--tools", "", "--no-session-persistence"]
     if invoke == "codex_cli":
         return [
-            "codex", "exec",
-            "-s", "read-only",
+            "codex",
+            "exec",
+            "-s",
+            "read-only",
             "--skip-git-repo-check",
             "-",
         ]
@@ -930,7 +1055,14 @@ def _rerank_paths_llm_openai_api(
             result = json.loads(resp.read())
         msg = (result.get("choices") or [{}])[0].get("message") or {}
         raw = _strip_rerank_model_output(_openai_chat_message_text(msg))
-    except (urllib.error.URLError, KeyError, ValueError, IndexError, OSError, TypeError) as exc:
+    except (
+        urllib.error.URLError,
+        KeyError,
+        ValueError,
+        IndexError,
+        OSError,
+        TypeError,
+    ) as exc:
         print(f"[rerank] OpenAI API error: {exc}", file=sys.stderr)
         return None
     picked = _parse_rerank_doc_indices(raw, n_paths, max_picks=max_picks)
@@ -971,7 +1103,14 @@ def _rerank_paths_llm_anthropic_api(
         with urllib.request.urlopen(req, timeout=90) as resp:
             result = json.loads(resp.read())
         raw = _strip_rerank_model_output(result["content"][0]["text"])
-    except (urllib.error.URLError, KeyError, ValueError, IndexError, OSError, TypeError) as exc:
+    except (
+        urllib.error.URLError,
+        KeyError,
+        ValueError,
+        IndexError,
+        OSError,
+        TypeError,
+    ) as exc:
         print(f"[rerank] Anthropic API error: {exc}", file=sys.stderr)
         return None
     picked = _parse_rerank_doc_indices(raw, n_paths, max_picks=max_picks)
@@ -1188,20 +1327,17 @@ class PersistentCLIPool:
         if invoke != "claude_cli" or not oneshot:
             self._workers: list[_ClaudeStreamWorker] = []
             return
-        stream_argv = (
-            [oneshot[0]]
-            + [
-                "--print",
-                "--input-format",
-                "stream-json",
-                "--output-format",
-                "stream-json",
-                "--verbose",
-                "--tools",
-                "",
-                "--no-session-persistence",
-            ]
-        )
+        stream_argv = [oneshot[0]] + [
+            "--print",
+            "--input-format",
+            "stream-json",
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--tools",
+            "",
+            "--no-session-persistence",
+        ]
         n = max(1, int(pool_size))
         self._workers = [_ClaudeStreamWorker(stream_argv, oneshot) for _ in range(n)]
         self._rr = 0
@@ -1260,7 +1396,7 @@ def rerank_paths_cross_encoder(
         if raw.startswith("---"):
             fm_end = raw.find("\n---\n", 3)
             if fm_end != -1:
-                raw = raw[fm_end + 5:]
+                raw = raw[fm_end + 5 :]
         raw = raw.replace("\n", " ").strip()[:max_chars]
         pairs.append((question, raw))
     scores = ce.predict(pairs)
@@ -1269,7 +1405,6 @@ def rerank_paths_cross_encoder(
     seen = set(reranked)
     tail = [p for p in paths if p not in seen]
     return reranked + tail
-
 
 
 def rerank_backend_available(
@@ -1403,7 +1538,7 @@ def rerank_paths_llm(
             if raw.startswith("---"):
                 fm_end = raw.find("\n---\n", 3)
                 if fm_end != -1:
-                    raw = raw[fm_end + 5:]
+                    raw = raw[fm_end + 5 :]
             text = _excerpt_for_llm_rerank(raw, max_chars, mode=excerpt_mode)
             if sid in seen_sids:
                 idx = seen_sids[sid]
@@ -1439,37 +1574,69 @@ def rerank_paths_llm(
 
         if invoke == "anthropic_api":
             payload = json.dumps(
-                {"model": model, "max_tokens": 256,
-                 "messages": [{"role": "user", "content": prompt}]}
+                {
+                    "model": model,
+                    "max_tokens": 256,
+                    "messages": [{"role": "user", "content": prompt}],
+                }
             ).encode("utf-8")
             req = urllib.request.Request(
-                "https://api.anthropic.com/v1/messages", data=payload,
-                headers={"x-api-key": api_key, "anthropic-version": "2023-06-01",
-                         "content-type": "application/json"}, method="POST")
+                "https://api.anthropic.com/v1/messages",
+                data=payload,
+                headers={
+                    "x-api-key": api_key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                method="POST",
+            )
             try:
                 with urllib.request.urlopen(req, timeout=90) as resp:
                     result = json.loads(resp.read())
                 raw_out = _strip_rerank_model_output(result["content"][0]["text"])
-            except (urllib.error.URLError, KeyError, ValueError, IndexError, OSError, TypeError) as exc:
+            except (
+                urllib.error.URLError,
+                KeyError,
+                ValueError,
+                IndexError,
+                OSError,
+                TypeError,
+            ) as exc:
                 print(f"[rerank-dedup] Anthropic API error: {exc}", file=sys.stderr)
                 return _maybe_fuse(None)
             return _maybe_fuse(_dispatch_dedup(raw_out))
 
         if invoke == "openai_api":
             payload = json.dumps(
-                {"model": model, "messages": [{"role": "user", "content": prompt}],
-                 "max_tokens": 256, "temperature": 0}
+                {
+                    "model": model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "max_tokens": 256,
+                    "temperature": 0,
+                }
             ).encode("utf-8")
             req = urllib.request.Request(
-                "https://api.openai.com/v1/chat/completions", data=payload,
-                headers={"Authorization": f"Bearer {api_key}",
-                         "content-type": "application/json"}, method="POST")
+                "https://api.openai.com/v1/chat/completions",
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "content-type": "application/json",
+                },
+                method="POST",
+            )
             try:
                 with urllib.request.urlopen(req, timeout=120) as resp:
                     result = json.loads(resp.read())
                 msg = (result.get("choices") or [{}])[0].get("message") or {}
                 raw_out = _strip_rerank_model_output(_openai_chat_message_text(msg))
-            except (urllib.error.URLError, KeyError, ValueError, IndexError, OSError, TypeError) as exc:
+            except (
+                urllib.error.URLError,
+                KeyError,
+                ValueError,
+                IndexError,
+                OSError,
+                TypeError,
+            ) as exc:
                 print(f"[rerank-dedup] OpenAI API error: {exc}", file=sys.stderr)
                 return _maybe_fuse(None)
             return _maybe_fuse(_dispatch_dedup(raw_out))
@@ -1484,8 +1651,13 @@ def rerank_paths_llm(
         else:
             try:
                 proc = subprocess.run(
-                    argv, input=prompt, text=True, capture_output=True,
-                    timeout=int(cli_timeout_s), env=os.environ.copy())
+                    argv,
+                    input=prompt,
+                    text=True,
+                    capture_output=True,
+                    timeout=int(cli_timeout_s),
+                    env=os.environ.copy(),
+                )
             except (OSError, subprocess.TimeoutExpired):
                 return _maybe_fuse(None)
             raw_out = _strip_rerank_model_output((proc.stdout or "").strip())
@@ -1503,7 +1675,7 @@ def rerank_paths_llm(
         if raw.startswith("---"):
             fm_end = raw.find("\n---\n", 3)
             if fm_end != -1:
-                raw = raw[fm_end + 5:]
+                raw = raw[fm_end + 5 :]
         text = _excerpt_for_llm_rerank(raw, max_chars, mode=excerpt_mode)
         blocks.append(f"Document {i + 1} ({rel}):\n{text}")
     sessions_text = "\n\n".join(blocks)
@@ -1511,14 +1683,22 @@ def rerank_paths_llm(
 
     if invoke == "anthropic_api":
         out = _rerank_paths_llm_anthropic_api(
-            prompt, api_key=api_key, model=model, n_paths=n, paths=paths,
+            prompt,
+            api_key=api_key,
+            model=model,
+            n_paths=n,
+            paths=paths,
             max_picks=max_picks,
         )
         return _maybe_fuse(out)
 
     if invoke == "openai_api":
         out = _rerank_paths_llm_openai_api(
-            prompt, api_key=api_key, model=model, n_paths=n, paths=paths,
+            prompt,
+            api_key=api_key,
+            model=model,
+            n_paths=n,
+            paths=paths,
             max_picks=max_picks,
         )
         return _maybe_fuse(out)
@@ -1611,12 +1791,30 @@ def append_repo_benchmark_runs_jsonl(
     line = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "vault": str(vault),
-        **{k: summary[k] for k in summary if k in (
-            "suite", "backend", "compressor", "questions", "elapsed_s", "config_hash",
-            "recall_at_1", "recall_at_3", "recall_at_5", "recall_at_10",
-            "ndcg_at_5", "ndcg_at_10", "failures", "failure_bucket_counts", "token_ratio_mean",
-            "llm_adaptive_skips", "llm_adaptive_confidence_mean",
-        )},
+        **{
+            k: summary[k]
+            for k in summary
+            if k
+            in (
+                "suite",
+                "backend",
+                "compressor",
+                "questions",
+                "elapsed_s",
+                "config_hash",
+                "recall_at_1",
+                "recall_at_3",
+                "recall_at_5",
+                "recall_at_10",
+                "ndcg_at_5",
+                "ndcg_at_10",
+                "failures",
+                "failure_bucket_counts",
+                "token_ratio_mean",
+                "llm_adaptive_skips",
+                "llm_adaptive_confidence_mean",
+            )
+        },
         "llm_flag": str(os.environ.get("LLM_WIKI_BENCHMARK_LLM", "")).lower()
         in ("1", "true", "yes"),
         "rerank_invoke": str(rl.get("invoke", "")),

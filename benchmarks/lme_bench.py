@@ -136,7 +136,10 @@ def run_lme(
         shutil.rmtree(bench_parent)
     bench_parent.mkdir(parents=True)
     cfg_run = deep_merge(cfg, {})
-    cfg_run["mcp"] = {**(cfg_run.get("mcp") or {}), "search_backend": backend if backend != "hybrid" else "fts5"}
+    cfg_run["mcp"] = {
+        **(cfg_run.get("mcp") or {}),
+        "search_backend": backend if backend != "hybrid" else "fts5",
+    }
     ensure_vault_config(bench_parent, cfg_run)
 
     bcfg0 = (cfg_run.get("benchmark") or {}).get("search") or {}
@@ -179,14 +182,14 @@ def run_lme(
             bench_raw = bench_root / "raw" / "bench"
             if parallel_workers == 1 and bench_raw.exists():
                 shutil.rmtree(bench_raw)
-    
+
             sessions = entry["haystack_sessions"]
             session_ids = entry["haystack_session_ids"]
             dates = entry["haystack_dates"]
             question = entry["question"]
             gold = set(entry["answer_session_ids"])
             qid = entry.get("question_id", str(idx))
-    
+
             path_to_sid = write_benchmark_vault(
                 bench_root,
                 cfg_run,
@@ -196,7 +199,7 @@ def run_lme(
                 compressor=comp,
             )
             corpus_sids = list(session_ids)
-    
+
             cfg_idx = deep_merge(cfg_run, {})
             if backend == "chromadb":
                 cfg_idx = deep_merge(cfg_idx, {"mcp": {"search_backend": "chromadb"}})
@@ -211,23 +214,23 @@ def run_lme(
                 }
             else:
                 cfg_idx = deep_merge(cfg_idx, {"mcp": {"search_backend": "fts5"}})
-    
+
             save_config(bench_root, cfg_idx)
             search_fn = get_benchmark_search_fn(bench_root, cfg_idx, backend_name=backend)
-    
+
             from lib.search import get_search_backend
-    
+
             be = get_search_backend(bench_root, cfg_idx)
             if reindex:
                 be.reindex()
                 if backend == "hybrid":
                     try:
                         from lib.search_chromadb import ChromaDBSearchBackend
-    
+
                         ChromaDBSearchBackend(bench_root, cfg_idx).reindex()
                     except Exception:
                         pass
-    
+
             bcfg = (cfg_idx.get("benchmark") or {}).get("search") or {}
             n_fetch = max(
                 int(bcfg.get("rerank_top_n", 50)),
@@ -240,7 +243,7 @@ def run_lme(
                     _bench_doc_tokens,
                     prf_or_rrf_paths_with_and,
                 )
-    
+
                 max_tok = int(bcfg.get("tfidf_max_chars", 80000))
                 ht = bool(bcfg.get("tfidf_head_tail", True))
                 docs_tokens = {
@@ -263,7 +266,7 @@ def run_lme(
                 late_w = float(bcfg.get("or_late_rrf_weight", 0) or 0)
                 if late_w > 0:
                     from lib.search import FTS5SearchBackend
-    
+
                     fts_late = FTS5SearchBackend(bench_root, cfg_idx)
                     paths_or_late = [r.path for r in fts_late.search(question, limit=n_fetch)]
                     paths = reciprocal_rank_fusion_weighted(
@@ -275,12 +278,12 @@ def run_lme(
                         borda_merge_ranks,
                         tfidf_corpus_rank_from_tokens,
                     )
-    
+
                     pt = tfidf_corpus_rank_from_tokens(question, docs_tokens)
                     paths = borda_merge_ranks(paths, pt)
                 if bcfg.get("refine_head_lexical", False):
                     from benchmarks.bench_harness import refine_head_lexical_overlap
-    
+
                     paths = refine_head_lexical_overlap(
                         question,
                         paths,
@@ -289,7 +292,7 @@ def run_lme(
                     )
             elif backend == "fts5" and bcfg.get("dual_fts_rrf", False):
                 from benchmarks.bench_harness import dual_fts_retrieve_paths
-    
+
                 paths = dual_fts_retrieve_paths(
                     bench_root,
                     cfg_idx,
@@ -299,24 +302,24 @@ def run_lme(
                 )
             else:
                 paths = search_fn(question, n_fetch)
-    
+
             if bcfg.get("lexical_rrf", False):
                 from benchmarks.bench_harness import fuse_paths_rrf_lexical
-    
+
                 paths = fuse_paths_rrf_lexical(
                     question,
                     paths,
                     bench_root,
                     rrf_k=int(bcfg.get("hybrid_k", 60)),
                 )
-    
+
             if bcfg.get("rerank_enabled", False):
                 from benchmarks.bench_harness import rerank_paths_lexical
-    
+
                 paths = rerank_paths_lexical(question, paths, bench_root, max_paths=n_fetch)
-    
+
             paths_before_llm = list(paths)
-    
+
             rl = bcfg.get("rerank_llm") or {}
             key_env = str(rl.get("api_key_env", "ANTHROPIC_API_KEY"))
             api_key = os.environ.get(key_env, "")
@@ -337,9 +340,11 @@ def run_lme(
                 api_key=api_key,
                 cli_argv=_cli_argv if isinstance(_cli_argv, list) else None,
             )
-            want_llm = bool(rl.get("enabled")) or (
-                bool(rl.get("benchmark_auto", False)) and can_run
-            ) or (env_on and can_run)
+            want_llm = (
+                bool(rl.get("enabled"))
+                or (bool(rl.get("benchmark_auto", False)) and can_run)
+                or (env_on and can_run)
+            )
             run_llm = bool(want_llm and can_run)
             adaptive_skip = False
             confidence_score: float | None = None
@@ -369,7 +374,9 @@ def run_lme(
                     question,
                     paths,
                     bench_root,
-                    model_name=str(rl.get("cross_encoder_model", "mixedbread-ai/mxbai-rerank-large-v1")),
+                    model_name=str(
+                        rl.get("cross_encoder_model", "mixedbread-ai/mxbai-rerank-large-v1")
+                    ),
                     max_candidates=max_candidates_used,
                     max_chars=int(rl.get("max_chars", 10000)),
                     top_k=int(rl.get("max_picks", 10)),
@@ -430,7 +437,7 @@ def run_lme(
                     path_to_sid=path_to_sid,
                     persistent_cli_pool=_serial_cli_pool(invoke, cli_list),
                 )
-    
+
             rows.append(
                 {
                     "idx": idx,
@@ -458,7 +465,7 @@ def run_lme(
                     "api_key": api_key,
                 }
             )
-    
+
     finally:
         if cli_pool_serial is not None:
             cli_pool_serial.close()
@@ -475,7 +482,7 @@ def run_lme(
                     if isinstance(p0["rl"].get("cli_argv"), list)
                     else None,
                 )
-    
+
         def _parallel_rerank_one(p: dict[str, Any]) -> list[str]:
             rll = p["rl"]
             cli_argv = rll.get("cli_argv")
@@ -500,7 +507,7 @@ def run_lme(
                 path_to_sid=p["path_to_sid"],
                 persistent_cli_pool=parallel_pool,
             )
-    
+
         if pending_parallel:
             with concurrent.futures.ThreadPoolExecutor(max_workers=parallel_workers) as ex:
                 new_paths_list = list(ex.map(_parallel_rerank_one, pending_parallel))
@@ -645,18 +652,20 @@ def format_lme_failures_analysis(summary: dict[str, Any], *, max_question_chars:
     """Plain-text report for terminal use."""
     lines: list[str] = []
     lines.append(f"path: {summary.get('path')}")
-    lines.append(f"failures: {summary.get('failure_count')}  (file exists: {summary.get('exists')})")
+    lines.append(
+        f"failures: {summary.get('failure_count')}  (file exists: {summary.get('exists')})"
+    )
     bc = summary.get("failure_bucket_counts") or {}
     if bc:
         lines.append("buckets: " + ", ".join(f"{k}={v}" for k, v in sorted(bc.items())))
     lines.append(
         f"gold_in_pool_pre_llm: {summary.get('gold_in_pool_pre_llm_count')}/{summary.get('failure_count')}"
     )
-    lines.append(
-        f"llm_invoked: {summary.get('llm_invoked_count')}/{summary.get('failure_count')}"
-    )
+    lines.append(f"llm_invoked: {summary.get('llm_invoked_count')}/{summary.get('failure_count')}")
     lines.append(f"llm_adaptive_skip (on miss rows): {summary.get('llm_adaptive_skip_count')}")
-    lines.append(f"llm_rerank_reordered (True on miss rows): {summary.get('llm_rerank_reordered_count')}")
+    lines.append(
+        f"llm_rerank_reordered (True on miss rows): {summary.get('llm_rerank_reordered_count')}"
+    )
     lines.append("")
     for r in summary.get("rows") or []:
         qid = r.get("question_id", "")
@@ -670,7 +679,6 @@ def format_lme_failures_analysis(summary: dict[str, Any], *, max_question_chars:
 
 def _avg(xs: list[float]) -> float:
     return round(sum(xs) / max(len(xs), 1), 4)
-
 
 
 def complete_lme_derived_suite(
@@ -751,9 +759,7 @@ def finalize_lme_run(
         meta=meta,
     )
     append_repo_benchmark_runs_jsonl(cfg, summary=result["summary"], vault=vault)
-    write_benchmark_run_sidecar(
-        vault, cfg, suite=suite, summary=result["summary"], result=result
-    )
+    write_benchmark_run_sidecar(vault, cfg, suite=suite, summary=result["summary"], result=result)
     return fail_path
 
 

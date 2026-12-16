@@ -33,12 +33,11 @@ def test_falls_back_to_pdf_when_unset() -> None:
 
 def test_no_cap_means_no_page_count(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Counting pages needs poppler; the free path must not require it."""
+
     def boom(*a, **k):  # pragma: no cover - must not be reached
         raise AssertionError("pdfinfo_from_path called without a cost cap")
 
-    monkeypatch.setitem(
-        sys.modules, "pdf2image", type(sys)("pdf2image")
-    )
+    monkeypatch.setitem(sys.modules, "pdf2image", type(sys)("pdf2image"))
     sys.modules["pdf2image"].pdfinfo_from_path = boom  # type: ignore[attr-defined]
     cfg = {"pdf": {"default_adapter": "pdf", "max_cost_usd": None}}
     assert resolve_pdf_adapter(cfg, tmp_path / "x.pdf").adapter_id == "pdf"
@@ -52,7 +51,9 @@ def test_cap_not_exceeded_keeps_vision(monkeypatch: pytest.MonkeyPatch, tmp_path
     assert resolve_pdf_adapter(cfg, tmp_path / "x.pdf").adapter_id == "pdf"
 
 
-def test_cap_exceeded_falls_back_with_a_reason(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cap_exceeded_falls_back_with_a_reason(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     fake = type(sys)("pdf2image")
     fake.pdfinfo_from_path = lambda p: {"Pages": 400}  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "pdf2image", fake)
@@ -79,7 +80,9 @@ def test_cost_estimate_uses_the_shared_constant() -> None:
     assert estimate_vision_cost(50) == pytest.approx(50 * VISION_USD_PER_PAGE)
 
 
-def test_cost_fallback_respects_a_disabled_adapter(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cost_fallback_respects_a_disabled_adapter(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """The fallback goes through run_ingest's gate."""
     from ingest.registry import run_ingest
 

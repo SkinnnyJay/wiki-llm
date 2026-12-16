@@ -65,13 +65,19 @@ def cmd_check(args) -> int:
 
     print()
     print("Next steps:")
-    print("  llm-wiki sync-agent-docs --check # verify AGENTS.md / rules match docs/AGENTS.shared.md")
+    print(
+        "  llm-wiki sync-agent-docs --check # verify AGENTS.md / rules match docs/AGENTS.shared.md"
+    )
     print("  llm-wiki smoke-test              # full pytest (offline by default)")
     print("  llm-wiki smoke-test --replay     # only replay tests (@pytest.mark.replay)")
     for tier in TIERS:
         print(f"{'  llm-wiki smoke-test ' + tier.flag:<34} # also run {tier.label} ({tier.env}=1)")
-    print("  llm-wiki test-report             # executable CLI + vault + doc harvest (PASS/FAIL table)")
-    print("  Each commands/*.md and skills/*/SKILL.md has a ## Smoke check section (CLI + agent prompt).")
+    print(
+        "  llm-wiki test-report             # executable CLI + vault + doc harvest (PASS/FAIL table)"
+    )
+    print(
+        "  Each commands/*.md and skills/*/SKILL.md has a ## Smoke check section (CLI + agent prompt)."
+    )
     return 1 if errs else 0
 
 

@@ -57,7 +57,11 @@ def test_sync_then_verify_round_trip(tmp_path: Path) -> None:
     assert verify_agent_docs(tmp_path, quiet=True) == 1
     assert sync_agent_docs(tmp_path) == 0
     assert verify_agent_docs(tmp_path, quiet=True) == 0
-    generated = (tmp_path / "AGENTS.md", tmp_path / "CLAUDE.md", tmp_path / "rules/llm-wiki.mdc")
+    generated = (
+        tmp_path / "AGENTS.md",
+        tmp_path / "CLAUDE.md",
+        tmp_path / "rules/llm-wiki.mdc",
+    )
     before = [p.read_bytes() for p in generated]
     assert sync_agent_docs(tmp_path) == 0
     assert [p.read_bytes() for p in generated] == before
@@ -70,7 +74,8 @@ def test_verify_catches_a_perturbed_target(tmp_path: Path) -> None:
     assert sync_agent_docs(tmp_path) == 0
     target = tmp_path / "CLAUDE.md"
     target.write_text(
-        target.read_text(encoding="utf-8").replace("body text", "drift"), encoding="utf-8"
+        target.read_text(encoding="utf-8").replace("body text", "drift"),
+        encoding="utf-8",
     )
     assert verify_agent_docs(tmp_path, quiet=True) == 1
 

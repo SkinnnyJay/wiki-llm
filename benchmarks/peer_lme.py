@@ -28,7 +28,6 @@ def _avg(xs: list[float]) -> float:
     return round(sum(xs) / max(len(xs), 1), 4)
 
 
-
 def run_lme_peers(
     data_path: Path | list[dict],
     vault: Path,
@@ -112,9 +111,7 @@ def run_lme_peers(
                 ordered_sids = query_result.ranked_session_ids
                 roundtrip_last = query_result.roundtrip_ok
 
-                rank_indices, gold_idx, hit = scorer.score(
-                    ordered_sids, corpus_sids, set(gold)
-                )
+                rank_indices, gold_idx, hit = scorer.score(ordered_sids, corpus_sids, set(gold))
                 if not hit:
                     failures.append(
                         {
@@ -226,15 +223,35 @@ def finalize_peer_lme_run(
     meta["peer"] = peer_id
 
     prefix = f"benchmark.peer.{peer_id}"
-    m.record(f"{prefix}.recall_at_5", float(summary["recall_at_5"]), meta=meta, tags=["peer", peer_id])
-    m.record(f"{prefix}.failures", float(summary["failures"]), meta=meta, tags=["peer", peer_id])
-    m.record(f"{prefix}.elapsed_s", float(summary["elapsed_s"]), meta=meta, tags=["peer", peer_id])
+    m.record(
+        f"{prefix}.recall_at_5",
+        float(summary["recall_at_5"]),
+        meta=meta,
+        tags=["peer", peer_id],
+    )
+    m.record(
+        f"{prefix}.failures",
+        float(summary["failures"]),
+        meta=meta,
+        tags=["peer", peer_id],
+    )
+    m.record(
+        f"{prefix}.elapsed_s",
+        float(summary["elapsed_s"]),
+        meta=meta,
+        tags=["peer", peer_id],
+    )
 
     d = dimensions
     for key in ("data_integrity", "simplicity", "integration", "arch_maturity"):
         val = getattr(d, key, None)
         if val is not None:
-            m.record(f"{prefix}.dimensions.{key}", float(val), meta=meta, tags=["peer", peer_id])
+            m.record(
+                f"{prefix}.dimensions.{key}",
+                float(val),
+                meta=meta,
+                tags=["peer", peer_id],
+            )
     ov = d.overall()
     if ov is not None:
         m.record(f"{prefix}.dimensions.overall", float(ov), meta=meta, tags=["peer", peer_id])

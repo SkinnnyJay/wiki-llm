@@ -1,4 +1,5 @@
 """Tests for deterministic vault diagnostics and safe repairs."""
+
 from __future__ import annotations
 
 import json
@@ -17,10 +18,14 @@ def test_doctor_reports_missing_vault(tmp_path: Path) -> None:
     report = doctor_report(tmp_path / "missing")
 
     assert report["ok"] is False
-    assert any(check["name"] == "vault" and check["status"] == "error" for check in report["checks"])
+    assert any(
+        check["name"] == "vault" and check["status"] == "error" for check in report["checks"]
+    )
 
 
-def test_doctor_fix_creates_dirs_and_restores_safe_blank_defaults(tmp_path: Path) -> None:
+def test_doctor_fix_creates_dirs_and_restores_safe_blank_defaults(
+    tmp_path: Path,
+) -> None:
     vault = tmp_path / "llm-wiki"
     vault.mkdir()
     (vault / "config.json").write_text(

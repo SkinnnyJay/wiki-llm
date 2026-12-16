@@ -1,4 +1,5 @@
 """Tests for MCP server, search backends, and knowledge graph."""
+
 from __future__ import annotations
 
 import builtins
@@ -27,17 +28,29 @@ def vault(tmp_path):
     """Create a minimal vault for testing."""
     v = tmp_path / "llm-wiki"
     v.mkdir()
-    (v / "config.json").write_text(json.dumps({
-        "version": 1,
-        "mcp": {"enabled": True, "search_backend": "fts5"},
-        "knowledge_graph": {"enabled": True, "backend": "json", "auto_update_on_ingest": True},
-        "git": {"enabled": False},
-    }))
+    (v / "config.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "mcp": {"enabled": True, "search_backend": "fts5"},
+                "knowledge_graph": {
+                    "enabled": True,
+                    "backend": "json",
+                    "auto_update_on_ingest": True,
+                },
+                "git": {"enabled": False},
+            }
+        )
+    )
     (v / "wiki").mkdir()
     (v / "wiki" / "index.md").write_text("# Welcome\nThis is the index.\n")
-    (v / "wiki" / "auth.md").write_text("---\ntitle: Authentication\nllm_wiki_tags: [auth, security]\n---\n# Auth\nWe use [[oauth]] for login.\n")
+    (v / "wiki" / "auth.md").write_text(
+        "---\ntitle: Authentication\nllm_wiki_tags: [auth, security]\n---\n# Auth\nWe use [[oauth]] for login.\n"
+    )
     (v / "raw").mkdir()
-    (v / "raw" / "notes.md").write_text("---\ntitle: Meeting Notes\nllm_wiki_tags: [meetings]\n---\n# Sprint Planning\nDiscussed auth migration.\n")
+    (v / "raw" / "notes.md").write_text(
+        "---\ntitle: Meeting Notes\nllm_wiki_tags: [meetings]\n---\n# Sprint Planning\nDiscussed auth migration.\n"
+    )
     (v / "CLAUDE.md").write_text("# Vault rules\n")
     return v
 
@@ -46,6 +59,7 @@ class TestFTS5Search:
     def test_reindex_and_search(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import FTS5SearchBackend
+
         backend = FTS5SearchBackend(vault)
         result = backend.reindex()
         assert result["indexed"] == 3
@@ -57,6 +71,7 @@ class TestFTS5Search:
     def test_search_with_tag_filter(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import FTS5SearchBackend
+
         backend = FTS5SearchBackend(vault)
         backend.reindex()
 
@@ -67,6 +82,7 @@ class TestFTS5Search:
     def test_auto_index_on_empty(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import FTS5SearchBackend
+
         backend = FTS5SearchBackend(vault)
         results = backend.search("sprint")
         assert len(results) >= 1
@@ -74,6 +90,7 @@ class TestFTS5Search:
     def test_index_status(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import FTS5SearchBackend
+
         backend = FTS5SearchBackend(vault)
         backend.reindex()
         status = backend.index_status()
@@ -98,6 +115,7 @@ class TestFTS5Search:
     def test_find_related(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import FTS5SearchBackend
+
         backend = FTS5SearchBackend(vault)
         backend.reindex()
         related = backend.find_related("wiki/auth.md")
@@ -108,6 +126,7 @@ class TestGrepSearch:
     def test_search_re(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import GrepSearchBackend
+
         backend = GrepSearchBackend(vault)
         results = backend.search("auth")
         assert len(results) >= 1
@@ -115,6 +134,7 @@ class TestGrepSearch:
     def test_search_scope(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import GrepSearchBackend
+
         backend = GrepSearchBackend(vault)
         results = backend.search("auth", scope="wiki")
         assert all(r.path.startswith("wiki/") for r in results)
@@ -137,6 +157,7 @@ class TestGrepSearch:
     def test_index_status(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import GrepSearchBackend
+
         backend = GrepSearchBackend(vault)
         assert backend.index_status()["backend"] == "grep"
 
@@ -232,6 +253,7 @@ class TestJSONKnowledgeGraph:
     def test_add_and_query(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.knowledge_graph import JSONFileKG
+
         kg = JSONFileKG(vault)
         tid = kg.add_triple("team", "uses", "GraphQL", valid_from="2026-01-15")
         assert tid
@@ -243,6 +265,7 @@ class TestJSONKnowledgeGraph:
     def test_invalidate(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.knowledge_graph import JSONFileKG
+
         kg = JSONFileKG(vault)
         kg.add_triple("Kai", "works_on", "Orion", valid_from="2025-06-01")
         ok = kg.invalidate("Kai", "works_on", "Orion", ended="2026-03-01")
@@ -257,6 +280,7 @@ class TestJSONKnowledgeGraph:
     def test_timeline(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.knowledge_graph import JSONFileKG
+
         kg = JSONFileKG(vault)
         kg.add_triple("A", "rel1", "B", valid_from="2026-01-01")
         kg.add_triple("A", "rel2", "C", valid_from="2026-02-01")
@@ -267,6 +291,7 @@ class TestJSONKnowledgeGraph:
     def test_stats(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.knowledge_graph import JSONFileKG
+
         kg = JSONFileKG(vault)
         kg.add_triple("X", "knows", "Y")
         s = kg.stats()
@@ -277,6 +302,7 @@ class TestJSONKnowledgeGraph:
     def test_rebuild(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.knowledge_graph import JSONFileKG
+
         kg = JSONFileKG(vault)
         result = kg.rebuild(vault)
         assert result["added"] > 0
@@ -285,6 +311,7 @@ class TestJSONKnowledgeGraph:
     def test_idempotent_add(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.knowledge_graph import JSONFileKG
+
         kg = JSONFileKG(vault)
         t1 = kg.add_triple("A", "rel", "B")
         t2 = kg.add_triple("A", "rel", "B")
@@ -409,12 +436,14 @@ class TestMCPServer:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {"enabled": True, "search_backend": "chromadb"},
-                "knowledge_graph": {"enabled": True, "backend": "json"},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {"enabled": True, "search_backend": "chromadb"},
+                    "knowledge_graph": {"enabled": True, "backend": "json"},
+                    "git": {"enabled": False},
+                }
+            )
         )
         (v / "wiki").mkdir()
         (v / "wiki" / "index.md").write_text("# i\n")
@@ -433,12 +462,14 @@ class TestMCPServer:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {"enabled": True, "search_backend": "hybrid"},
-                "knowledge_graph": {"enabled": True, "backend": "json"},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {"enabled": True, "search_backend": "hybrid"},
+                    "knowledge_graph": {"enabled": True, "backend": "json"},
+                    "git": {"enabled": False},
+                }
+            )
         )
         (v / "wiki").mkdir()
         (v / "wiki" / "index.md").write_text("# i\n")
@@ -451,19 +482,33 @@ class TestMCPServer:
         assert data["search_backend_fallback"] is True
 
     def test_tool_call_search(self, vault):
-        resp = self._call(vault, "tools/call", {"name": "wiki_search", "arguments": {"query": "auth"}})
+        resp = self._call(
+            vault, "tools/call", {"name": "wiki_search", "arguments": {"query": "auth"}}
+        )
         data = json.loads(resp["result"]["content"][0]["text"])
         assert data["count"] >= 1
 
     def test_tool_call_kg_add_and_query(self, vault):
-        self._call(vault, "tools/call", {
-            "name": "wiki_kg_add",
-            "arguments": {"subject": "team", "predicate": "uses", "object_": "FastAPI"},
-        })
-        resp = self._call(vault, "tools/call", {
-            "name": "wiki_kg_query",
-            "arguments": {"entity": "team"},
-        })
+        self._call(
+            vault,
+            "tools/call",
+            {
+                "name": "wiki_kg_add",
+                "arguments": {
+                    "subject": "team",
+                    "predicate": "uses",
+                    "object_": "FastAPI",
+                },
+            },
+        )
+        resp = self._call(
+            vault,
+            "tools/call",
+            {
+                "name": "wiki_kg_query",
+                "arguments": {"entity": "team"},
+            },
+        )
         data = json.loads(resp["result"]["content"][0]["text"])
         assert data["count"] >= 1
 
@@ -477,18 +522,21 @@ class TestMCPServerDisabled:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {"enabled": False},
-                "knowledge_graph": {"enabled": False},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {"enabled": False},
+                    "knowledge_graph": {"enabled": False},
+                    "git": {"enabled": False},
+                }
+            )
         )
         env = _env()
         env["LLM_WIKI_VAULT"] = str(v)
         proc = subprocess.run(
             [sys.executable, str(MCP_SERVER)],
-            input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}) + "\n",
+            input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+            + "\n",
             capture_output=True,
             text=True,
             env=env,
@@ -528,7 +576,12 @@ class TestMCPHttpBridge:
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/",
                     data=json.dumps(
-                        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+                        {
+                            "jsonrpc": "2.0",
+                            "id": 1,
+                            "method": "initialize",
+                            "params": {},
+                        }
                     ).encode(),
                     headers={"Content-Type": "application/json"},
                     method="POST",
@@ -685,12 +738,18 @@ class TestMCPHardening:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {"enabled": True, "search_backend": "fts5", "tools_mode": "read_only"},
-                "knowledge_graph": {"enabled": True, "backend": "json"},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {
+                        "enabled": True,
+                        "search_backend": "fts5",
+                        "tools_mode": "read_only",
+                    },
+                    "knowledge_graph": {"enabled": True, "backend": "json"},
+                    "git": {"enabled": False},
+                }
+            )
         )
         (v / "wiki").mkdir()
         (v / "wiki" / "index.md").write_text("# i\n")
@@ -706,12 +765,18 @@ class TestMCPHardening:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {"enabled": True, "search_backend": "fts5", "benchmark_tool_enabled": False},
-                "knowledge_graph": {"enabled": True, "backend": "json"},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {
+                        "enabled": True,
+                        "search_backend": "fts5",
+                        "benchmark_tool_enabled": False,
+                    },
+                    "knowledge_graph": {"enabled": True, "backend": "json"},
+                    "git": {"enabled": False},
+                }
+            )
         )
         (v / "wiki").mkdir()
         (v / "wiki" / "index.md").write_text("# i\n")
@@ -726,17 +791,19 @@ class TestMCPHardening:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {
-                    "enabled": True,
-                    "search_backend": "fts5",
-                    "configure_allowlist": ["viewer."],
-                },
-                "viewer": {"enabled": True, "port": 8765},
-                "knowledge_graph": {"enabled": True, "backend": "json"},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {
+                        "enabled": True,
+                        "search_backend": "fts5",
+                        "configure_allowlist": ["viewer."],
+                    },
+                    "viewer": {"enabled": True, "port": 8765},
+                    "knowledge_graph": {"enabled": True, "backend": "json"},
+                    "git": {"enabled": False},
+                }
+            )
         )
         (v / "wiki").mkdir()
         (v / "wiki" / "index.md").write_text("# i\n")
@@ -766,16 +833,18 @@ class TestMCPHardening:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {
-                    "enabled": True,
-                    "search_backend": "fts5",
-                    "max_response_chars": 80,
-                },
-                "knowledge_graph": {"enabled": True, "backend": "json"},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {
+                        "enabled": True,
+                        "search_backend": "fts5",
+                        "max_response_chars": 80,
+                    },
+                    "knowledge_graph": {"enabled": True, "backend": "json"},
+                    "git": {"enabled": False},
+                }
+            )
         )
         (v / "wiki").mkdir()
         (v / "wiki" / "index.md").write_text("# i\n")
@@ -790,12 +859,14 @@ class TestMCPHardening:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {"enabled": True, "sse_require_loopback": True},
-                "knowledge_graph": {"enabled": False},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {"enabled": True, "sse_require_loopback": True},
+                    "knowledge_graph": {"enabled": False},
+                    "git": {"enabled": False},
+                }
+            )
         )
         code = (
             "import sys\n"
@@ -823,12 +894,14 @@ class TestMCPHardening:
         v = tmp_path / "llm-wiki"
         v.mkdir()
         (v / "config.json").write_text(
-            json.dumps({
-                "version": 1,
-                "mcp": {"enabled": True, "sse_token": "test-secret-token"},
-                "knowledge_graph": {"enabled": False},
-                "git": {"enabled": False},
-            })
+            json.dumps(
+                {
+                    "version": 1,
+                    "mcp": {"enabled": True, "sse_token": "test-secret-token"},
+                    "knowledge_graph": {"enabled": False},
+                    "git": {"enabled": False},
+                }
+            )
         )
         (v / "wiki").mkdir()
         (v / "wiki" / "index.md").write_text("# i\n")
@@ -852,7 +925,12 @@ class TestMCPHardening:
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/",
                     data=json.dumps(
-                        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+                        {
+                            "jsonrpc": "2.0",
+                            "id": 1,
+                            "method": "initialize",
+                            "params": {},
+                        }
                     ).encode(),
                     headers={"Content-Type": "application/json"},
                     method="POST",
@@ -871,6 +949,7 @@ class TestFTS5Pragmas:
     def test_default_wal_journal(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import FTS5SearchBackend
+
         cfg = {"performance": {"sqlite": {}}}
         backend = FTS5SearchBackend(vault, cfg)
         with backend._conn() as conn:
@@ -880,13 +959,16 @@ class TestFTS5Pragmas:
     def test_custom_pragmas(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import FTS5SearchBackend
+
         cfg = {
-            "performance": {"sqlite": {
-                "journal_mode": "delete",
-                "synchronous": "full",
-                "cache_size": -4096,
-                "busy_timeout": 2000,
-            }},
+            "performance": {
+                "sqlite": {
+                    "journal_mode": "delete",
+                    "synchronous": "full",
+                    "cache_size": -4096,
+                    "busy_timeout": 2000,
+                }
+            },
         }
         backend = FTS5SearchBackend(vault, cfg)
         with backend._conn() as conn:
@@ -898,6 +980,7 @@ class TestFTS5Pragmas:
     def test_custom_storage_path(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.search import FTS5SearchBackend
+
         custom_dir = vault / "data"
         custom_dir.mkdir()
         cfg = {"storage": {"search_db": "data/custom.sqlite3"}}
@@ -921,6 +1004,7 @@ class TestMetrics:
     def test_disabled_noop(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.metrics import get_metrics
+
         m = get_metrics(vault, {"metrics": {"enabled": False}})
         assert not m.enabled
         m.record("test.key", 42)
@@ -930,6 +1014,7 @@ class TestMetrics:
     def test_record_and_query(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.metrics import MetricsRecorder
+
         cfg = {"metrics": {"enabled": True}}
         m = MetricsRecorder(vault, cfg)
         m.record("search.query_ms", 12.5, meta={"query": "auth"}, tags=["search"])
@@ -944,6 +1029,7 @@ class TestMetrics:
     def test_query_by_key(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.metrics import MetricsRecorder
+
         m = MetricsRecorder(vault, {"metrics": {"enabled": True}})
         m.record("a", 1)
         m.record("b", 2)
@@ -954,6 +1040,7 @@ class TestMetrics:
     def test_stats(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.metrics import MetricsRecorder
+
         m = MetricsRecorder(vault, {"metrics": {"enabled": True}})
         m.record("x", 1)
         m.record("x", 2)
@@ -967,6 +1054,7 @@ class TestMetrics:
     def test_clear_all(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.metrics import MetricsRecorder
+
         m = MetricsRecorder(vault, {"metrics": {"enabled": True}})
         m.record("a", 1)
         m.record("b", 2)
@@ -977,9 +1065,13 @@ class TestMetrics:
     def test_custom_storage_path(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.metrics import MetricsRecorder
+
         custom_dir = vault / "data"
         custom_dir.mkdir()
-        cfg = {"metrics": {"enabled": True}, "storage": {"metrics_db": "data/custom.jsonl"}}
+        cfg = {
+            "metrics": {"enabled": True},
+            "storage": {"metrics_db": "data/custom.jsonl"},
+        }
         m = MetricsRecorder(vault, cfg)
         m.record("test", 1)
         assert (custom_dir / "custom.jsonl").exists()
@@ -987,6 +1079,7 @@ class TestMetrics:
     def test_max_file_size(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.metrics import MetricsRecorder
+
         cfg = {"metrics": {"enabled": True, "max_file_size_mb": 0}}
         m = MetricsRecorder(vault, cfg)
         m.record("before_limit", 1)
@@ -1015,9 +1108,30 @@ class TestMetricsReport:
 
         metrics_path = vault / ".metrics.jsonl"
         lines = [
-            json.dumps({"ts": "2026-04-01T12:00:00+00:00", "key": "search.query_ms", "value": 10.0}) + "\n",
-            json.dumps({"ts": "2026-04-01T12:01:00+00:00", "key": "search.query_ms", "value": 20.0}) + "\n",
-            json.dumps({"ts": "2026-04-01T12:02:00+00:00", "key": "mcp.tool_call", "value": "foo"}) + "\n",
+            json.dumps(
+                {
+                    "ts": "2026-04-01T12:00:00+00:00",
+                    "key": "search.query_ms",
+                    "value": 10.0,
+                }
+            )
+            + "\n",
+            json.dumps(
+                {
+                    "ts": "2026-04-01T12:01:00+00:00",
+                    "key": "search.query_ms",
+                    "value": 20.0,
+                }
+            )
+            + "\n",
+            json.dumps(
+                {
+                    "ts": "2026-04-01T12:02:00+00:00",
+                    "key": "mcp.tool_call",
+                    "value": "foo",
+                }
+            )
+            + "\n",
         ]
         metrics_path.write_text("".join(lines), encoding="utf-8")
         cfg = json.loads((vault / "config.json").read_text())
@@ -1037,7 +1151,14 @@ class TestMetricsReport:
 
         metrics_path = vault / ".metrics.jsonl"
         metrics_path.write_text(
-            json.dumps({"ts": "2026-04-01T12:00:00+00:00", "key": "search.query_ms", "value": 15.0}) + "\n",
+            json.dumps(
+                {
+                    "ts": "2026-04-01T12:00:00+00:00",
+                    "key": "search.query_ms",
+                    "value": 15.0,
+                }
+            )
+            + "\n",
             encoding="utf-8",
         )
         cfg = json.loads((vault / "config.json").read_text())
@@ -1053,6 +1174,7 @@ class TestKGConfig:
     def test_custom_kg_path(self, vault):
         sys.path.insert(0, str(SCRIPTS))
         from lib.knowledge_graph import JSONFileKG
+
         custom_dir = vault / "data"
         custom_dir.mkdir()
         cfg = {"storage": {"kg_db": "data/kg.json"}}

@@ -132,9 +132,7 @@ def test_compute_rerank_confidence_in_range(tmp_path):
         _bench_md(tmp_path, f"raw/bench/h{i}.md", q + " " + "filler " * 40)
     for j in range(5):
         _bench_md(tmp_path, f"raw/bench/t{j}.md", "zzz unrelated noise " * 60)
-    paths = [f"raw/bench/h{i}.md" for i in range(5)] + [
-        f"raw/bench/t{j}.md" for j in range(5)
-    ]
+    paths = [f"raw/bench/h{i}.md" for i in range(5)] + [f"raw/bench/t{j}.md" for j in range(5)]
     from benchmarks.bench_harness import compute_rerank_confidence
 
     c = compute_rerank_confidence(
@@ -155,18 +153,19 @@ def test_adaptive_skips_llm_when_head_strong_tail_weak(tmp_path):
         _bench_md(tmp_path, f"raw/bench/h{i}.md", q + " " + "filler " * 40)
     for j in range(5):
         _bench_md(tmp_path, f"raw/bench/t{j}.md", "zzz unrelated noise " * 60)
-    paths = [f"raw/bench/h{i}.md" for i in range(5)] + [
-        f"raw/bench/t{j}.md" for j in range(5)
-    ]
-    assert adaptive_should_run_llm_rerank(
-        q,
-        paths,
-        tmp_path,
-        head=5,
-        lookback=5,
-        tail_margin=0.12,
-        min_head_lex=3.5,
-    ) is False
+    paths = [f"raw/bench/h{i}.md" for i in range(5)] + [f"raw/bench/t{j}.md" for j in range(5)]
+    assert (
+        adaptive_should_run_llm_rerank(
+            q,
+            paths,
+            tmp_path,
+            head=5,
+            lookback=5,
+            tail_margin=0.12,
+            min_head_lex=3.5,
+        )
+        is False
+    )
 
 
 def test_analyze_lme_failures_jsonl(tmp_path):
@@ -190,15 +189,18 @@ def test_adaptive_runs_llm_when_tail_competes(tmp_path):
         _bench_md(tmp_path, f"raw/bench/w{i}.md", "weak doc " * 50)
     _bench_md(tmp_path, "raw/bench/strong_tail.md", q + " " + "extra " * 80)
     paths = [f"raw/bench/w{i}.md" for i in range(4)] + ["raw/bench/strong_tail.md"]
-    assert adaptive_should_run_llm_rerank(
-        q,
-        paths,
-        tmp_path,
-        head=4,
-        lookback=4,
-        tail_margin=0.05,
-        min_head_lex=10.0,
-    ) is True
+    assert (
+        adaptive_should_run_llm_rerank(
+            q,
+            paths,
+            tmp_path,
+            head=4,
+            lookback=4,
+            tail_margin=0.05,
+            min_head_lex=10.0,
+        )
+        is True
+    )
 
 
 def test_rerank_llm_skips_when_no_api_for_anthropic():
@@ -242,11 +244,23 @@ def test_prepare_fts5_strips_punctuation():
 
 def test_classify_lme_failure_buckets():
     gold = {"a"}
-    assert _classify_lme_failure(gold, True, True, want_llm=False, can_run=False, env_on=False) == ""
-    assert _classify_lme_failure(gold, False, False, want_llm=True, can_run=False, env_on=True) == "L"
-    assert _classify_lme_failure(gold, False, False, want_llm=False, can_run=False, env_on=False) == "P"
-    assert _classify_lme_failure(gold, True, False, want_llm=False, can_run=False, env_on=False) == "R"
-    assert _classify_lme_failure({"a", "b"}, True, False, want_llm=False, can_run=False, env_on=False) == "M"
+    assert (
+        _classify_lme_failure(gold, True, True, want_llm=False, can_run=False, env_on=False) == ""
+    )
+    assert (
+        _classify_lme_failure(gold, False, False, want_llm=True, can_run=False, env_on=True) == "L"
+    )
+    assert (
+        _classify_lme_failure(gold, False, False, want_llm=False, can_run=False, env_on=False)
+        == "P"
+    )
+    assert (
+        _classify_lme_failure(gold, True, False, want_llm=False, can_run=False, env_on=False) == "R"
+    )
+    assert (
+        _classify_lme_failure({"a", "b"}, True, False, want_llm=False, can_run=False, env_on=False)
+        == "M"
+    )
 
 
 def test_gold_sid_in_paths():
@@ -267,7 +281,6 @@ def test_compressor_smoke(name: str):
     assert "ratio" in st
 
 
-
 class TestBenchmarkRunConfig:
     """`--no-metrics` applies to every benchmark suite without mutating the caller's config."""
 
@@ -276,7 +289,9 @@ class TestBenchmarkRunConfig:
 
         v = tmp_path / "llm-wiki"
         v.mkdir()
-        (v / "config.json").write_text(_json.dumps({"benchmark": {"enabled": True}}), encoding="utf-8")
+        (v / "config.json").write_text(
+            _json.dumps({"benchmark": {"enabled": True}}), encoding="utf-8"
+        )
         return v
 
     def test_no_metrics_disables_recording(self, tmp_path):

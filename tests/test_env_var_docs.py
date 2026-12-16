@@ -77,9 +77,8 @@ def test_every_env_var_read_by_scripts_is_documented() -> None:
         for name, sites in _all_env_names().items()
         if name not in ALLOWED_UNDOCUMENTED and name not in doc
     }
-    assert not undocumented, (
-        "env vars read by scripts/ but absent from docs/ENV.md:\n"
-        + "\n".join(f"  {n}: {s}" for n, s in sorted(undocumented.items()))
+    assert not undocumented, "env vars read by scripts/ but absent from docs/ENV.md:\n" + "\n".join(
+        f"  {n}: {s}" for n, s in sorted(undocumented.items())
     )
 
 

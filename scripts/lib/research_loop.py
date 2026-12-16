@@ -97,9 +97,15 @@ def run_research_loop(
     rcfg = cfg.get("research_loop") or {}
     if not rcfg.get("enabled"):
         if dry_run:
-            print("Note: research_loop.enabled is false (dry-run listing only).", file=sys.stderr)
+            print(
+                "Note: research_loop.enabled is false (dry-run listing only).",
+                file=sys.stderr,
+            )
         else:
-            print("research_loop.enabled is false in config.json — enable it or use ingest manually.", file=sys.stderr)
+            print(
+                "research_loop.enabled is false in config.json — enable it or use ingest manually.",
+                file=sys.stderr,
+            )
             return 1
     rel = rcfg.get("tasks_file") or "research-tasks.json"
     path = vault / rel
@@ -187,7 +193,11 @@ def run_research_loop(
                 if providers_raw is None:
                     providers = _available_search_providers(cfg)
                 elif isinstance(providers_raw, str):
-                    providers = [providers_raw.strip()] if providers_raw.strip() else _available_search_providers(cfg)
+                    providers = (
+                        [providers_raw.strip()]
+                        if providers_raw.strip()
+                        else _available_search_providers(cfg)
+                    )
                 elif isinstance(providers_raw, list):
                     providers = providers_raw
                 else:
@@ -208,7 +218,15 @@ def run_research_loop(
                     if pid == "brave":
                         mode = str(t.get("brave_mode") or "llm-context")
                         out = f"{prefix}/brave_{mode}_{slug}.md"
-                        argv = [query, "--mode", mode, "--count", str(count), "--out", out]
+                        argv = [
+                            query,
+                            "--mode",
+                            mode,
+                            "--count",
+                            str(count),
+                            "--out",
+                            out,
+                        ]
                     elif pid == "perplexity":
                         out = f"{prefix}/perplexity_{slug}.md"
                         argv = [query, "--out", out]
@@ -249,9 +267,15 @@ def run_research_loop(
             time.sleep(delay)
     if ran == 0:
         if task_id:
-            print(f"No runnable task with id={task_id!r} (check run: true).", file=sys.stderr)
+            print(
+                f"No runnable task with id={task_id!r} (check run: true).",
+                file=sys.stderr,
+            )
         else:
-            print("No tasks with run: true — edit research tasks file or use --dry-run.", file=sys.stderr)
+            print(
+                "No tasks with run: true — edit research tasks file or use --dry-run.",
+                file=sys.stderr,
+            )
         return 1 if not dry_run else 0
     if not dry_run and exit_code == 0 and ran > 0:
         maybe_play_sound(cfg, "research_loop")

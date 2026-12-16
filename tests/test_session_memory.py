@@ -21,7 +21,9 @@ from lib import session_memory as mem
 def vault(tmp_path: Path) -> Path:
     v = tmp_path / "llm-wiki"
     v.mkdir()
-    cfg = deep_merge(DEFAULTS, {"memory": {"enabled": True, "dir": "raw/memory", "max_sessions": 0}})
+    cfg = deep_merge(
+        DEFAULTS, {"memory": {"enabled": True, "dir": "raw/memory", "max_sessions": 0}}
+    )
     (v / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
     return v
 

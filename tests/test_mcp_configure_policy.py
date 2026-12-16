@@ -28,7 +28,12 @@ DENIED_DOTTED = [
     "hooks.sound.enabled",
 ]
 DENIED_EXACT_PATHS = ["memory.dir", "benchmark.data_cache_dir", "benchmark.results_dir"]
-NEAR_MISSES = ["memory.dirty", "benchmark.data_cache_dirx", "benchmark.results_dirs", "memory.enabled"]
+NEAR_MISSES = [
+    "memory.dirty",
+    "benchmark.data_cache_dirx",
+    "benchmark.results_dirs",
+    "memory.enabled",
+]
 ALLOWED = ["viewer.theme", "persona.name", "git.enabled", "compile.schema_required"]
 
 

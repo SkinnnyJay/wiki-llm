@@ -136,11 +136,20 @@ def _collect_tag_edges(vault: Path, cfg: dict) -> tuple[list[dict], list[dict]]:
         wiki_dir = vault / "wiki"
         if wiki_dir.exists():
             for tag, paths in index.items():
-                for candidate in [wiki_dir / f"{tag}.md", wiki_dir / "topics" / f"{tag}.md"]:
+                for candidate in [
+                    wiki_dir / f"{tag}.md",
+                    wiki_dir / "topics" / f"{tag}.md",
+                ]:
                     if candidate.exists():
                         wiki_id = candidate.relative_to(wiki_dir).as_posix()
                         for raw_path in paths:
-                            edges.append({"source": raw_path, "target": wiki_id, "kind": "curated_by"})
+                            edges.append(
+                                {
+                                    "source": raw_path,
+                                    "target": wiki_id,
+                                    "kind": "curated_by",
+                                }
+                            )
                         break
 
     return raw_nodes, edges
@@ -188,7 +197,9 @@ def build_graph_bundle(vault: Path, cfg: dict[str, Any], out_dir: Path, mode: st
         "meta": {
             "mode": mode,
             "persona_name": pname,
-            "title": "Wiki link graph" if mode == "links" else "Knowledge clusters (linked components)",
+            "title": "Wiki link graph"
+            if mode == "links"
+            else "Knowledge clusters (linked components)",
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "vault_path": str(vault.resolve()),
             "node_count": len(slim),
@@ -200,7 +211,9 @@ def build_graph_bundle(vault: Path, cfg: dict[str, Any], out_dir: Path, mode: st
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "graph-data.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "graph-data.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
     tpl = plugin_root() / "templates" / "graph-bundle"
     if not tpl.is_dir():

@@ -1,4 +1,5 @@
 """Normalize chat exports into exchange-pair markdown chunks."""
+
 from __future__ import annotations
 
 import json

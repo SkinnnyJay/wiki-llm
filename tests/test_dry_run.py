@@ -17,8 +17,12 @@ LLM_WIKI = REPO / "scripts" / "llm_wiki.py"
 def _vault(root: Path) -> Path:
     vault = root / "llm-wiki"
     for rel, text in {
-        "config.json": json.dumps({"research_loop": {"enabled": True}, "memory": {"enabled": True}}),
-        "research-tasks.json": json.dumps({"tasks": [{"id": "t", "run": True, "source": "hackernews_top"}]}),
+        "config.json": json.dumps(
+            {"research_loop": {"enabled": True}, "memory": {"enabled": True}}
+        ),
+        "research-tasks.json": json.dumps(
+            {"tasks": [{"id": "t", "run": True, "source": "hackernews_top"}]}
+        ),
         "wiki/page.md": "# Page\n",
         "wiki/.og/index.html": "<html></html>\n",
         "raw/.hashes.json": "{}",
@@ -33,7 +37,9 @@ def _vault(root: Path) -> Path:
 
 def _snapshot(root: Path) -> dict[str, tuple[bytes, int] | None]:
     return {
-        p.relative_to(root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns) if p.is_file() else None
+        p.relative_to(root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+        if p.is_file()
+        else None
         for p in root.rglob("*")
     }
 
@@ -69,7 +75,16 @@ def test_cli_dry_run_leaves_the_vault_untouched(tmp_path: Path, argv: list[str])
 def test_purge_dry_run_names_what_it_would_remove(tmp_path: Path) -> None:
     vault = _vault(tmp_path)
     result = subprocess.run(
-        [sys.executable, str(LLM_WIKI), "--vault", str(vault), "teardown", "--purge", "--yes", "--dry-run"],
+        [
+            sys.executable,
+            str(LLM_WIKI),
+            "--vault",
+            str(vault),
+            "teardown",
+            "--purge",
+            "--yes",
+            "--dry-run",
+        ],
         cwd=str(tmp_path),
         env={**os.environ, "LLM_WIKI_SKIP_DOTENV": "1"},
         capture_output=True,

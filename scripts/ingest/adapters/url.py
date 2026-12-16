@@ -38,7 +38,9 @@ class UrlAdapter(Adapter):
             raw_body, final_url, ct = safe_fetch(
                 ns.url,
                 context="ingest url",
-                max_bytes=max_bytes if isinstance(max_bytes, int) and max_bytes > 0 else DEFAULT_MAX_BYTES,
+                max_bytes=max_bytes
+                if isinstance(max_bytes, int) and max_bytes > 0
+                else DEFAULT_MAX_BYTES,
             )
         except URLError as e:
             raise SystemExit(f"Fetch failed: {e}") from e
