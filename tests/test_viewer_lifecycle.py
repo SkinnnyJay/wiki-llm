@@ -8,7 +8,7 @@ from pathlib import Path
 
 import lib.background_service as bgsvc
 import pytest
-from cli import core_commands
+from cli import viewer_service
 
 
 @pytest.fixture
@@ -98,7 +98,7 @@ def test_matching_record_and_live_port_is_running(vault: Path, monkeypatch) -> N
 
 
 def test_stop_without_a_record_reports_and_fails(vault: Path, capsys) -> None:
-    assert core_commands.cmd_stop_viewer_http(vault) == 1
+    assert viewer_service.cmd_stop_viewer_http(vault) == 1
     assert "no background viewer" in capsys.readouterr().err.lower()
 
 
@@ -108,7 +108,7 @@ def test_stop_never_terminates_a_legacy_record(vault: Path, monkeypatch, capsys)
     terminated: list[int] = []
     monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
 
-    assert core_commands.cmd_stop_viewer_http(vault) == 1
+    assert viewer_service.cmd_stop_viewer_http(vault) == 1
     assert terminated == []
     assert not legacy.exists()
     assert "legacy" in capsys.readouterr().err.lower()
@@ -120,7 +120,7 @@ def test_stop_removes_a_stale_record_without_killing(vault: Path, monkeypatch) -
     monkeypatch.setattr(bgsvc, "pid_is_running", lambda pid: False)
     monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
 
-    assert core_commands.cmd_stop_viewer_http(vault) == 0
+    assert viewer_service.cmd_stop_viewer_http(vault) == 0
     assert terminated == []
     assert bgsvc.read_record(vault, "viewer") is None
 
@@ -136,7 +136,7 @@ def test_stop_refuses_a_record_naming_another_vault(
     monkeypatch.setattr(bgsvc, "pid_is_running", lambda pid: True)
     monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
 
-    assert core_commands.cmd_stop_viewer_http(vault) == 1
+    assert viewer_service.cmd_stop_viewer_http(vault) == 1
     assert terminated == []
     assert "different vault" in capsys.readouterr().err
 
@@ -145,10 +145,10 @@ def test_stop_terminates_our_own_live_viewer(vault: Path, monkeypatch) -> None:
     _record(vault)
     terminated: list[int] = []
     monkeypatch.setattr(bgsvc, "pid_is_running", lambda pid: True)
-    monkeypatch.setattr(core_commands, "_viewer_identity_matches", lambda record: True)
+    monkeypatch.setattr(viewer_service, "_viewer_identity_matches", lambda record: True)
     monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
 
-    assert core_commands.cmd_stop_viewer_http(vault) == 0
+    assert viewer_service.cmd_stop_viewer_http(vault) == 0
     assert terminated == [4321]
     assert bgsvc.read_record(vault, "viewer") is None
 
@@ -157,10 +157,10 @@ def test_stop_never_terminates_a_reused_pid(vault: Path, monkeypatch, capsys) ->
     _record(vault)
     terminated: list[int] = []
     monkeypatch.setattr(bgsvc, "pid_is_running", lambda pid: True)
-    monkeypatch.setattr(core_commands, "_viewer_identity_matches", lambda record: False)
+    monkeypatch.setattr(viewer_service, "_viewer_identity_matches", lambda record: False)
     monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
 
-    assert core_commands.cmd_stop_viewer_http(vault) == 1
+    assert viewer_service.cmd_stop_viewer_http(vault) == 1
     assert terminated == []
     assert bgsvc.read_record(vault, "viewer") is None
     assert "identity" in capsys.readouterr().err
@@ -170,9 +170,9 @@ def test_stop_keeps_the_record_when_the_viewer_does_not_answer(vault: Path, monk
     _record(vault)
     terminated: list[int] = []
     monkeypatch.setattr(bgsvc, "pid_is_running", lambda pid: True)
-    monkeypatch.setattr(core_commands, "_viewer_identity_matches", lambda record: None)
+    monkeypatch.setattr(viewer_service, "_viewer_identity_matches", lambda record: None)
     monkeypatch.setattr(bgsvc, "terminate_pid", lambda pid: terminated.append(pid) or True)
 
-    assert core_commands.cmd_stop_viewer_http(vault) == 1
+    assert viewer_service.cmd_stop_viewer_http(vault) == 1
     assert terminated == []
     assert bgsvc.read_record(vault, "viewer") is not None

@@ -15,6 +15,7 @@ from lib.config_loader import load_config
 from lib.metrics import MetricsRecorder
 from lib.paths import resolve_vault
 
+from cli import defaults, keys
 from cli.arguments import MetricsArgs, required_text
 
 USAGE = "Usage: llm-wiki metrics {record|query|stats|clear|report|summary}"
@@ -57,7 +58,7 @@ def _parse_meta(raw: str | None) -> tuple[dict[str, object] | None, int | None]:
 def _record(ctx: _MetricsContext) -> int:
     options = ctx.options
     key = required_text(options.key, "key")
-    value = _coerce_value(required_text(options.value, "value"))
+    value = _coerce_value(required_text(options.value, keys.VALUE))
     meta, err = _parse_meta(options.meta)
     if err is not None:
         return err
@@ -82,8 +83,8 @@ def _query(ctx: _MetricsContext) -> int:
     for rec in records:
         ts = rec.get("ts", UNKNOWN_FIELD)[:TIMESTAMP_CHARS]
         k = rec.get("key", UNKNOWN_FIELD)
-        v = rec.get("value", UNKNOWN_FIELD)
-        meta = rec.get("meta", {})
+        v = rec.get(keys.VALUE, UNKNOWN_FIELD)
+        meta = rec.get(keys.META, {})
         meta_str = f"  {meta}" if meta else ""
         print(f"  {ts}  {k}={v}{meta_str}")
     return 0
@@ -109,7 +110,9 @@ def _report(ctx: _MetricsContext) -> int:
 
     out_arg = ctx.options.report_out
     out_dir = (
-        Path(out_arg).resolve() if out_arg else (Path.cwd() / ".tmp" / "llm-wiki-metrics").resolve()
+        Path(out_arg).resolve()
+        if out_arg
+        else (Path.cwd() / defaults.TMP_DIR / "llm-wiki-metrics").resolve()
     )
     try:
         path = build_metrics_report(

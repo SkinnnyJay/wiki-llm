@@ -7,24 +7,22 @@ from typing import Any
 from lib.config_loader import DEFAULTS, load_config, save_config
 from lib.paths import resolve_vault
 
-DEFAULT_PERSONA_NAME = "Gennie"
-SEARCH_BACKENDS = ("fts5", "grep", "chromadb", "hybrid")
-DEFAULT_SEARCH_BACKEND = "fts5"
-KG_BACKENDS = ("json", "sqlite")
-DEFAULT_KG_BACKEND = "json"
+from cli import defaults, keys
+from cli.config_edits import set_enabled
+
 YES_NO = ("y", "n")
 FEATURE_TOGGLES = (
-    ("viewer", "Static viewer", "browse wiki in a local web page"),
+    (keys.VIEWER, "Static viewer", "browse wiki in a local web page"),
     ("git", "Vault git", "track changes, undo mistakes"),
-    ("research_loop", "Research loop", "batch web research from task lists"),
-    ("ingestion_security", "Ingestion security", "scan ingested content for threats"),
+    (keys.RESEARCH_LOOP, "Research loop", "batch web research from task lists"),
+    (keys.INGESTION_SECURITY, "Ingestion security", "scan ingested content for threats"),
 )
 
 
 def _ask_toggle(cfg: dict[str, Any], section: str, prompt: str, current: object) -> None:
     answer = input(f"{prompt} [{'y' if current else 'n'}]: ").strip().lower()
     if answer in YES_NO:
-        cfg.setdefault(section, {})["enabled"] = answer == "y"
+        set_enabled(cfg, section, answer == "y")
 
 
 def _ask_choice(
@@ -36,49 +34,55 @@ def _ask_choice(
 
 
 def _ask_identity(cfg: dict[str, Any]) -> None:
-    og = input(f"viewer.og_base_url [{cfg.get('viewer', {}).get('og_base_url', '')}]: ").strip()
+    og = input(
+        f"viewer.og_base_url [{cfg.get(keys.VIEWER, {}).get(keys.OG_BASE_URL, '')}]: "
+    ).strip()
     if og:
-        cfg.setdefault("viewer", {})["og_base_url"] = og
-    cur_name = (cfg.get("persona") or {}).get("name") or DEFAULTS.get("persona", {}).get(
-        "name", DEFAULT_PERSONA_NAME
+        cfg.setdefault(keys.VIEWER, {})[keys.OG_BASE_URL] = og
+    cur_name = (cfg.get(keys.PERSONA) or {}).get(keys.NAME) or DEFAULTS.get(keys.PERSONA, {}).get(
+        keys.NAME, defaults.DEFAULT_PERSONA_NAME
     )
     pn = input(f"persona.name (wiki display name) [{cur_name}]: ").strip()
     if pn:
-        cfg.setdefault("persona", {})["name"] = pn
+        cfg.setdefault(keys.PERSONA, {})[keys.NAME] = pn
 
 
 def _ask_features(cfg: dict[str, Any]) -> None:
     print()
     print("─── Feature toggles ───")
     for key, label, reason in FEATURE_TOGGLES:
-        cur = cfg.get(key, {}).get("enabled", DEFAULTS.get(key, {}).get("enabled"))
+        cur = cfg.get(key, {}).get(keys.ENABLED, DEFAULTS.get(key, {}).get(keys.ENABLED))
         _ask_toggle(cfg, key, f"  {label} — {reason} (y/n)", cur)
 
 
 def _ask_mcp(cfg: dict[str, Any]) -> None:
     print()
     print("─── MCP server ───")
-    current = (cfg.get("mcp") or {}).get("enabled", True)
+    current = (cfg.get("mcp") or {}).get(keys.ENABLED, True)
     _ask_toggle(cfg, "mcp", "  MCP server — agents query the wiki via MCP tools (y/n)", current)
-    backend = (cfg.get("mcp") or {}).get("search_backend", DEFAULT_SEARCH_BACKEND)
+    backend = (cfg.get("mcp") or {}).get(keys.SEARCH_BACKEND, defaults.DEFAULT_SEARCH_BACKEND)
     print(
         "  Search backend: fts5 (ranked) | grep (simple) | chromadb (semantic) | hybrid "
         "(FTS+Chroma RRF)"
     )
     prompt = f"  Search backend [{backend}]: "
-    _ask_choice(cfg, "mcp", "search_backend", prompt, SEARCH_BACKENDS)
+    _ask_choice(cfg, "mcp", keys.SEARCH_BACKEND, prompt, defaults.SEARCH_BACKENDS)
 
 
 def _ask_knowledge_graph(cfg: dict[str, Any]) -> None:
     print()
     print("─── Knowledge graph ───")
-    current = (cfg.get("knowledge_graph") or {}).get("enabled", True)
+    current = (cfg.get(keys.KNOWLEDGE_GRAPH) or {}).get(keys.ENABLED, True)
     _ask_toggle(
-        cfg, "knowledge_graph", "  Knowledge graph — entity relationships from wiki (y/n)", current
+        cfg,
+        keys.KNOWLEDGE_GRAPH,
+        "  Knowledge graph — entity relationships from wiki (y/n)",
+        current,
     )
-    backend = (cfg.get("knowledge_graph") or {}).get("backend", DEFAULT_KG_BACKEND)
+    backend = (cfg.get(keys.KNOWLEDGE_GRAPH) or {}).get(keys.BACKEND, defaults.DEFAULT_KG_BACKEND)
     print("  KG backend: json (simple file) | sqlite (temporal queries)")
-    _ask_choice(cfg, "knowledge_graph", "backend", f"  KG backend [{backend}]: ", KG_BACKENDS)
+    prompt = f"  KG backend [{backend}]: "
+    _ask_choice(cfg, keys.KNOWLEDGE_GRAPH, keys.BACKEND, prompt, defaults.KG_BACKENDS)
 
 
 def cmd_interactive_configure() -> int:

@@ -4,19 +4,22 @@ from __future__ import annotations
 
 import argparse
 
+from cli import flags, keys, words
 from cli.arguments import nonnegative_int, positive_int
+from cli.benchmark_context import SUITE_ALIASES, SUITE_CONVOMEM, SUITE_LME, SUITE_LOCOMO
 from cli.ops_commands import cmd_benchmark
+from cli.parsers.options import add_json_output_switch, add_json_switch, add_switch
 
 
 def add_benchmark(sub: argparse._SubParsersAction) -> None:
     pbench = sub.add_parser(
-        "benchmark",
+        keys.BENCHMARK,
         help="Retrieval benchmarks (LME / LoCoMo / ConvoMem) and recorded metrics",
     )
     pbench_sub = pbench.add_subparsers(dest="benchmark_sub", required=True)
 
     pbench_sub.add_parser(
-        "suites",
+        words.SUITES,
         help="Describe peer benchmark suites (LME, LoCoMo, ConvoMem) and example commands",
     )
     _add_run(pbench_sub)
@@ -27,12 +30,12 @@ def add_benchmark(sub: argparse._SubParsersAction) -> None:
 
 
 def _add_run(pbench_sub: argparse._SubParsersAction) -> None:
-    pbench_run = pbench_sub.add_parser("run", help="Run a benchmark suite")
+    pbench_run = pbench_sub.add_parser(words.RUN, help="Run a benchmark suite")
     pbench_run.add_argument(
         "benchmark_suite",
         nargs="?",
-        default="lme",
-        choices=["lme", "longmemeval", "locomo", "convomem"],
+        default=SUITE_LME,
+        choices=[*SUITE_ALIASES, SUITE_LOCOMO, SUITE_CONVOMEM],
         help="Suite: lme (LongMemEval), locomo, convomem (default: lme)",
     )
     pbench_run.add_argument(
@@ -54,7 +57,7 @@ def _add_run(pbench_sub: argparse._SubParsersAction) -> None:
         ),
     )
     pbench_run.add_argument(
-        "--limit",
+        flags.LIMIT,
         dest="benchmark_limit",
         type=nonnegative_int,
         default=0,
@@ -73,10 +76,10 @@ def _add_run(pbench_sub: argparse._SubParsersAction) -> None:
         default=None,
         help="Path to dataset JSON (LME default: download to data cache)",
     )
-    pbench_run.add_argument(
+    add_switch(
+        pbench_run,
         "--no-metrics",
         dest="benchmark_no_metrics",
-        action="store_true",
         help="Do not append metrics to .metrics.jsonl",
     )
     _add_run_peers(pbench_run)
@@ -94,10 +97,10 @@ def _add_run_peers(pbench_run: argparse.ArgumentParser) -> None:
             "installs/cache under benchmark.peers.cache_dir (not tracked in git)."
         ),
     )
-    pbench_run.add_argument(
+    add_switch(
+        pbench_run,
         "--strict-peers",
         dest="benchmark_strict_peers",
-        action="store_true",
         help=(
             "Fail if any selected peer cannot run or throws during LME (also "
             "benchmark.peers.strict)."
@@ -106,23 +109,20 @@ def _add_run_peers(pbench_run: argparse.ArgumentParser) -> None:
 
 
 def _add_report_and_history(pbench_sub: argparse._SubParsersAction) -> None:
-    pbench_report = pbench_sub.add_parser("report", help="Print benchmark metric records")
+    pbench_report = pbench_sub.add_parser(words.REPORT, help="Print benchmark metric records")
     pbench_report.add_argument(
-        "--since",
+        flags.SINCE,
         dest="benchmark_since",
         default=None,
         help="Filter records after this ISO date/time",
     )
-    pbench_report.add_argument(
-        "--json",
-        dest="benchmark_json",
-        action="store_true",
-        help="Output as JSON",
-    )
+    add_json_output_switch(pbench_report, dest="benchmark_json")
 
-    pbench_hist = pbench_sub.add_parser("history", help="Benchmark metric history (recent lines)")
+    pbench_hist = pbench_sub.add_parser(
+        words.HISTORY, help="Benchmark metric history (recent lines)"
+    )
     pbench_hist.add_argument(
-        "--limit",
+        flags.LIMIT,
         dest="benchmark_history_limit",
         type=positive_int,
         default=30,
@@ -132,7 +132,7 @@ def _add_report_and_history(pbench_sub: argparse._SubParsersAction) -> None:
 
 def _add_compare(pbench_sub: argparse._SubParsersAction) -> None:
     pbench_cmp = pbench_sub.add_parser(
-        "compare",
+        words.COMPARE,
         help="Diff two LME snapshots (benchmark.lme.recall_at_5) by index into recent runs",
     )
     pbench_cmp.add_argument(
@@ -149,24 +149,23 @@ def _add_compare(pbench_sub: argparse._SubParsersAction) -> None:
         default=-1,
         help="Index into recent LME snapshots (default: -1)",
     )
-    pbench_cmp.add_argument(
-        "--json",
+    add_json_switch(
+        pbench_cmp,
         dest="benchmark_compare_json",
-        action="store_true",
         help="No-op: `benchmark compare` always emits JSON. Accepted for compatibility.",
     )
 
 
 def _add_analyze(pbench_sub: argparse._SubParsersAction) -> None:
     pbench_analyze = pbench_sub.add_parser(
-        "analyze",
+        words.ANALYZE,
         help="Summarize lme_failures.jsonl (buckets, question ids, LLM flags)",
     )
     pbench_analyze.add_argument(
         "--suite",
         dest="benchmark_analyze_suite",
-        default="lme",
-        choices=["lme"],
+        default=SUITE_LME,
+        choices=[SUITE_LME],
         help="Which failure log (default: lme)",
     )
     pbench_analyze.add_argument(
@@ -175,9 +174,8 @@ def _add_analyze(pbench_sub: argparse._SubParsersAction) -> None:
         default=None,
         help="Path to JSONL (default: <vault>/.benchmarks/lme_failures.jsonl)",
     )
-    pbench_analyze.add_argument(
-        "--json",
+    add_json_switch(
+        pbench_analyze,
         dest="benchmark_analyze_json",
-        action="store_true",
         help="Emit full JSON (includes per-row records)",
     )

@@ -12,6 +12,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from lib.version import __version__
 
+from cli import defaults, flags
 from cli.parsers import (
     benchmark,
     kg,
@@ -62,10 +63,10 @@ _REGISTRATIONS = (
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="llm-wiki")
+    p = argparse.ArgumentParser(prog=defaults.APP_NAME)
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument(
-        "--vault",
+        flags.VAULT,
         help="Path to vault directory (default: ./llm-wiki or LLM_WIKI_VAULT)",
     )
 
