@@ -29,6 +29,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from lib import text_formats
 from lib.layout import CLAUDE_MD, DOCS_DIR, SHARED_AGENTS_DOC
 from lib.text_formats import MISSING_FILE_ERROR_PREFIX, UTF8

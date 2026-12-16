@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -113,3 +114,17 @@ def test_sync_reports_missing_shared_source(tmp_path: Path) -> None:
 
     assert sync_agent_docs(tmp_path) == 1
     assert verify_agent_docs(tmp_path, quiet=True) == 1
+
+
+def test_agent_docs_runs_by_path_without_scripts_on_the_path(tmp_path: Path) -> None:
+    _seed_fake_repo(tmp_path)
+    shutil.copytree(SCRIPTS / "lib", tmp_path / "scripts" / "lib")
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    r = subprocess.run(
+        [sys.executable, str(tmp_path / "scripts" / "lib" / "agent_docs.py")],
+        cwd=str(tmp_path),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr + r.stdout
