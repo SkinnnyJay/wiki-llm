@@ -7,8 +7,30 @@ name = "llm-wiki"
 version = "0.3.0"
 description = "llm-wiki vault CLI and MCP Python modules (plugin assets require git clone or marketplace install)"
 readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Jonathan", email = "SkinnnyJay@users.noreply.github.com"}]
+keywords = ["wiki", "knowledge-base", "markdown", "llm", "mcp", "ingest", "obsidian"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Text Processing :: Markup :: Markdown",
+]
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/SkinnnyJay/wiki-llm"
+Repository = "https://github.com/SkinnnyJay/wiki-llm"
+Issues = "https://github.com/SkinnnyJay/wiki-llm/issues"
+Changelog = "https://github.com/SkinnnyJay/wiki-llm/blob/main/CHANGELOG.md"
 
 [project.scripts]
 llm-wiki = "llm_wiki_cli:main"

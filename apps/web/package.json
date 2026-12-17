@@ -1,6 +1,17 @@
 {
   "name": "web",
   "version": "0.1.0",
+  "description": "Agent desk chat UI for an llm-wiki vault",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/wiki-llm.git",
+    "directory": "apps/web"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/wiki-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/wiki-llm#readme",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
