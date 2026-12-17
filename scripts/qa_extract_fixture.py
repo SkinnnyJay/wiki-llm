@@ -15,7 +15,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from lib import choices, fields, layout, text_formats
@@ -141,7 +141,7 @@ def extract_from_recording(path: Path) -> dict:
 
     return {
         "name": scenario_name(path),
-        "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "recorded_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "steps": deduped
         or [{"argv": [choices.VALIDATE], "expect_exit_0": True, "stdout_contains": ["OK"]}],
         "file_checks": [

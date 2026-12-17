@@ -19,7 +19,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parent.parent
@@ -60,7 +60,7 @@ def main() -> int:
         os.environ.setdefault(ENV_BENCHMARK_LLM, "1")
 
     trials = _trial_schedule(args.iterations)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     paths = SweepPaths(args.out_dir.resolve(), stamp)
 
     if args.dry_run:

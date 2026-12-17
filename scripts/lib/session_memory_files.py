@@ -21,7 +21,7 @@ _SECTION_AGENT = "## Agent notes"
 
 
 def _utc_now() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).strftime(UTC_SECONDS_FORMAT)
+    return datetime.datetime.now(datetime.UTC).strftime(UTC_SECONDS_FORMAT)
 
 
 def memory_dir(vault: Path, cfg: dict[str, Any]) -> Path:

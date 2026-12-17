@@ -21,7 +21,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -237,7 +237,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _record_scenario(sc: dict, args: argparse.Namespace, llm: str) -> int:
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     out = recording_path(sc[NAME_KEY], ts)
     with tempfile.TemporaryDirectory(prefix="qa-record-") as td:
         base = Path(td)

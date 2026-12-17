@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, Protocol, TypeAlias, cast
+from typing import Any, Protocol, cast
 
-MCPRequestId: TypeAlias = str | int | float | None
-MCPLogExtra: TypeAlias = dict[str, str | int | float]
+type MCPRequestId = str | int | float | None
+type MCPLogExtra = dict[str, str | int | float]
 
 
 class _LegacyMCPServer(Protocol):

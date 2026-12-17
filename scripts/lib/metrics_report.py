@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,7 @@ __all__ = [
 
 
 def _default_since_iso(days: int = 30) -> str:
-    dt = datetime.now(timezone.utc) - timedelta(days=days)
+    dt = datetime.now(UTC) - timedelta(days=days)
     return dt.replace(microsecond=0).isoformat().replace(UTC_OFFSET_SUFFIX, "Z")
 
 
@@ -161,7 +161,7 @@ def build_metrics_report(
 
     report_meta: dict[str, Any] = {
         "persona_name": str((cfg.get(PERSONA) or {}).get(NAME) or DEFAULT_PERSONA_NAME),
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "vault_path": str(vault.resolve()),
         "metrics_path": str(path),
         "since": eff_since,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -223,7 +223,7 @@ def build_graph_bundle(vault: Path, cfg: dict[str, Any], out_dir: Path, mode: st
             "title": "Wiki link graph"
             if mode == LINKS
             else "Knowledge clusters (linked components)",
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "vault_path": str(vault.resolve()),
             "node_count": len(slim),
             "edge_count": len(edges),

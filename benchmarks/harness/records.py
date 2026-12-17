@@ -7,7 +7,7 @@ import json
 import os
 import subprocess
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -133,7 +133,7 @@ def rerank_settings(cfg: dict[str, Any]) -> dict[str, Any]:
 def _runs_line(cfg: dict[str, Any], summary: dict[str, Any], vault: Path) -> dict[str, Any]:
     rl = rerank_settings(cfg)
     return {
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
         "vault": str(vault),
         **{k: summary[k] for k in summary if k in RUNS_JSONL_SUMMARY_KEYS},
         "llm_flag": benchmark_llm_env_enabled(),
@@ -185,7 +185,7 @@ def write_benchmark_run_sidecar(
     results_dir = vault / bcfg.get(RESULTS_DIR, DEFAULT_RESULTS_DIR)
     runs_dir = results_dir / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     h = str(summary.get(CONFIG_HASH, "nohash"))[:SHORT_HASH_CHARS]
     name = f"{ts}_{suite}_{summary.get(BACKEND, '')}_{h}.json"
     path = runs_dir / name

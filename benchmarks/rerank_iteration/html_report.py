@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from benchmarks.keys import FAILURES, RECALL_AT_5, SUMMARY
@@ -72,7 +72,7 @@ failures={best.get(FAILURES)} "
 </head>
 <body>
 <h1>LME rerank iterations</h1>
-<p>{datetime.now(timezone.utc).isoformat()}</p>
+<p>{datetime.now(UTC).isoformat()}</p>
 {best_line}
 <canvas id="c1"></canvas>
 <canvas id="c2"></canvas>

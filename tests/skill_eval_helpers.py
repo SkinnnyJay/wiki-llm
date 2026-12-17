@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +26,7 @@ def append_skill_eval_failure_log(
     """Append a failure block to ``.tmp/logs/skills_evals.md`` (gitignored)."""
     SKILL_EVAL_LOG.parent.mkdir(parents=True, exist_ok=True)
     skill = case.get("skill", "?")
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    ts = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
     out = (r.stdout or "") + (r.stderr or "")
     lines = [
         "---",

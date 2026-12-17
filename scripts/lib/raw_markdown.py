@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -82,7 +82,7 @@ def append_preparation_log(
     raw_dir.mkdir(parents=True, exist_ok=True)
     log_path = raw_dir / ".preparation-log.jsonl"
     entry: dict[str, Any] = {
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
         "path": rel_path.replace("\\", "/"),
         "goal": goal,
         "action": action,

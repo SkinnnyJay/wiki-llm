@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from lib import choices
@@ -27,7 +27,7 @@ def read_diary(vault: Path, agent_id: str, *, max_chars: int = 0) -> str:
 def append_diary(vault: Path, agent_id: str, line: str, *, source: str | None = None) -> Path:
     p = _diary_path(vault, agent_id)
     p.parent.mkdir(parents=True, exist_ok=True)
-    ts = datetime.now(timezone.utc).strftime(UTC_SECONDS_FORMAT)
+    ts = datetime.now(UTC).strftime(UTC_SECONDS_FORMAT)
     prefix = f"- [{ts}]"
     if source:
         prefix += f" ({source})"

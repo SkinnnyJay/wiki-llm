@@ -75,7 +75,7 @@ def memory_recall(
 
 def _prune_candidates(pool: list[Path], opts: PruneOptions) -> list[Path]:
     if opts.older_than_days is not None:
-        now = datetime.datetime.now(datetime.timezone.utc).timestamp()
+        now = datetime.datetime.now(datetime.UTC).timestamp()
         cutoff = now - opts.older_than_days * 86400
         return [p for p in pool if p.stat().st_mtime < cutoff]
     if opts.keep is not None and opts.keep >= 0:
