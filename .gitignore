@@ -21,7 +21,6 @@ tests/fixtures/recordings/
 .env
 # Scratchpad — release plans, personal notes (not part of the published plugin)
 scratchpad/
-.playwright-mcp/
 # MCP server sidecar files (created in user vaults)
 .search.sqlite3
 .kg.json
