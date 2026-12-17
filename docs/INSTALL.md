@@ -4,7 +4,7 @@ For the first run after installing, follow the [quickstart](./QUICKSTART.md).
 
 ## Prerequisites
 
-Required: Git and Python 3.10 or newer. The core CLI needs no Python packages.
+Required: Git and Python 3.12 or newer. The core CLI needs no Python packages.
 
 Optional tools, needed only for the feature named:
 

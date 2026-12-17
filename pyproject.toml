@@ -16,14 +16,12 @@ classifiers = [
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Topic :: Text Processing :: Markup :: Markdown",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = []
 
 [project.urls]
@@ -45,7 +43,7 @@ include = ["cli*", "ingest*", "lib*", "mcp*"]
 
 [tool.basedpyright]
 include = ["scripts", "benchmarks"]
-pythonVersion = "3.10"
+pythonVersion = "3.12"
 typeCheckingMode = "basic"
 reportAny = "warning"
 reportExplicitAny = "none"
@@ -53,7 +51,7 @@ reportExplicitAny = "none"
 reportMissingImports = "warning"
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py312"
 line-length = 100
 
 [tool.ruff.lint]

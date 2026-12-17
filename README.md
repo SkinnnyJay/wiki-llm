@@ -20,7 +20,7 @@ Compile source documents into a cited, linked Markdown wiki that coding agents c
 
 ## Setup
 
-You need Git and Python 3.10 or newer. The core CLI has no other Python dependencies. Optional tools are listed in [docs/INSTALL.md](docs/INSTALL.md#prerequisites).
+You need Git and Python 3.12 or newer. The core CLI has no other Python dependencies. Optional tools are listed in [docs/INSTALL.md](docs/INSTALL.md#prerequisites).
 
 In Claude Code:
 
