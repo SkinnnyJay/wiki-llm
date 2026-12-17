@@ -13,7 +13,7 @@ Use `bin/llm-wiki` or `python3 scripts/llm_wiki.py` to run the CLI. Both set up 
 
 ## Checks
 
-CI ([`tests.yml`](.github/workflows/tests.yml)) runs these on Python 3.12 and 3.14. Run them from the repository root:
+CI ([`ci.yml`](.github/workflows/ci.yml)) runs these on Python 3.12 and 3.14. Run them from the repository root:
 
 ```bash
 python3 scripts/llm_wiki.py check --plugin-repo   # agent docs in sync, scripts/ compiles
