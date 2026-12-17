@@ -54,4 +54,4 @@ flowchart TB
 - [`docs/ADAPTERS.md`](./ADAPTERS.md), [`docs/FILE-FORMATS.md`](./FILE-FORMATS.md) — adapters and file formats.
 - [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md) — MCP, search, KG, session memory tools.
 - [`docs/THREAT-MODEL.md`](./THREAT-MODEL.md) — trust boundaries and hardening.
-- [`ETHOS.md`](../ETHOS.md) — evidence layers.
+- [`ETHOS.md`](ETHOS.md) — evidence layers.

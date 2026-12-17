@@ -12,7 +12,10 @@ This folder holds the project documentation and the website. GitHub Pages serves
 - [ENV.md](./ENV.md): environment variables
 - [ADAPTERS.md](./ADAPTERS.md): ingest adapters
 - [FILE-FORMATS.md](./FILE-FORMATS.md): page frontmatter and task files
+- [WORKFLOWS.md](./WORKFLOWS.md): day-to-day vault workflows and troubleshooting
+- [ETHOS.md](./ETHOS.md): principles for what belongs in a vault
 - [ARCHITECTURE.md](./ARCHITECTURE.md) and [THREAT-MODEL.md](./THREAT-MODEL.md)
+- [AGENTS.shared.md](./AGENTS.shared.md): source text for `AGENTS.md`, `CLAUDE.md` and the Cursor rule
 - [NOTICE](../NOTICE): credits
 
 ## Website files

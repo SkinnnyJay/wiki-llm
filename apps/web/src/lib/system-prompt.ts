@@ -136,7 +136,7 @@ export function getRuntimeBoundariesMarkdown(
     "",
     "1. Treat **wiki-llm / vault work** as in-scope: `llm-wiki/`, `raw/`, `wiki/`, `config.json`, plugin `bin/llm-wiki`, `skills/`, `commands/`.",
     "2. **Refuse** tasks that are clearly unrelated (e.g. general web browsing, unrelated repos, destructive system commands) unless the user explicitly needs them *inside this workspace* for vault maintenance.",
-    "3. **Follow the installed skills** (see list above): use **wiki-pipeline** for end-to-end flow, **wiki-status** before research, **wiki-research** / **wiki-fetch** for ingestion, **wiki-ingest** / **wiki-maintainer** for curation, **wiki-lint** before ship — do not improvise shortcuts that contradict `WORKFLOWS.md` and `skills/references/`.",
+    "3. **Follow the installed skills** (see list above): use **wiki-pipeline** for end-to-end flow, **wiki-status** before research, **wiki-research** / **wiki-fetch** for ingestion, **wiki-ingest** / **wiki-maintainer** for curation, **wiki-lint** before ship — do not improvise shortcuts that contradict `docs/WORKFLOWS.md` and `skills/references/`.",
     "4. Prefer **slash commands** (`commands/*.md`) and **skills** over ad-hoc shell.",
     "5. **Do not** claim you ran tools you did not run; stay consistent with what acpx/Claude Code actually executes.",
     "",

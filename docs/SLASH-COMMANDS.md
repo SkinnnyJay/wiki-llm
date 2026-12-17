@@ -42,4 +42,4 @@ In **Claude Code**, each **`/llm-wiki:<name>`** slash command uses the **same pr
 - **Skills** (`skills/*/SKILL.md`) add orchestration and conventions; slash commands are the **prompt surface** in Claude Code.
 - **Adding a command:** see [`CONTRIBUTING.md`](../CONTRIBUTING.md#adding-things).
 
-**See also:** [`WORKFLOWS.md`](../WORKFLOWS.md), [`CLI.md`](./CLI.md), [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md).
+**See also:** [`WORKFLOWS.md`](WORKFLOWS.md), [`CLI.md`](./CLI.md), [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md).

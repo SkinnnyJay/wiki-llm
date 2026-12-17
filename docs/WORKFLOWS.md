@@ -1,18 +1,18 @@
 # llm-wiki workflows
 
-**First run:** [`docs/QUICKSTART.md`](docs/QUICKSTART.md) — vault vs plugin repo, five-minute path, tier table (basic → advanced).
+**First run:** [`QUICKSTART.md`](QUICKSTART.md) — vault vs plugin repo, five-minute path, tier table (basic → advanced).
 
-Canonical paths through the vault. Voice and epistemics: [`prompts/PERSONA.md`](prompts/PERSONA.md). Principles: [`ETHOS.md`](ETHOS.md).
+Canonical paths through the vault. Voice and epistemics: [`prompts/PERSONA.md`](../prompts/PERSONA.md). Principles: [`ETHOS.md`](ETHOS.md).
 
-**Slash commands:** full index and per-command summaries → [`docs/SLASH-COMMANDS.md`](docs/SLASH-COMMANDS.md) (prompt sources: [`commands/`](commands/)).
+**Slash commands:** full index and per-command summaries → [`SLASH-COMMANDS.md`](SLASH-COMMANDS.md) (prompt sources: [`commands/`](../commands/)).
 
-**Cursor / OpenAI Codex (no Claude Code plugin):** [`AGENTS.md`](AGENTS.md) (how each tool loads this repo) — use **`bin/llm-wiki`** from a terminal, **`rules/llm-wiki.mdc`** in Cursor, and **`commands/*.md`** for the same prompts as **`/llm-wiki:…`** slash commands.
+**Cursor / OpenAI Codex (no Claude Code plugin):** [`AGENTS.md`](../AGENTS.md) (how each tool loads this repo) — use **`bin/llm-wiki`** from a terminal, **`rules/llm-wiki.mdc`** in Cursor, and **`commands/*.md`** for the same prompts as **`/llm-wiki:…`** slash commands.
 
 **Quick install (plugin repo):** `./setup` from this repository prints next steps and verifies the CLI.
 
 ## Vault pipeline (orchestrated)
 
-Optional **wiki-pipeline** skill chains the standard vault workflow with optional user gates: **status → research/fetch → raw prepare → wiki ingest → lint → build-site → validate**. See [`skills/wiki-pipeline/SKILL.md`](skills/wiki-pipeline/SKILL.md). Feed-forward artifacts between stages: [`skills/references/pipeline-artifacts.md`](skills/references/pipeline-artifacts.md).
+Optional **wiki-pipeline** skill chains the standard vault workflow with optional user gates: **status → research/fetch → raw prepare → wiki ingest → lint → build-site → validate**. See [`skills/wiki-pipeline/SKILL.md`](../skills/wiki-pipeline/SKILL.md). Feed-forward artifacts between stages: [`skills/references/pipeline-artifacts.md`](../skills/references/pipeline-artifacts.md).
 
 **MCP (agents):** `llm-wiki mcp` — stdio JSON-RPC MCP server for editor-hosted agents. `llm-wiki mcp --transport sse` — HTTP POST JSON-RPC on `127.0.0.1` and `mcp.port` (default `8891`). Search backends and KG: **`skills/references/mcp-and-kg.md`**. After `ingest` post-processing, **`knowledge_graph.auto_update_on_ingest`** triggers a **KG rebuild** from wiki/raw markdown (wikilinks + tags).
 
@@ -23,7 +23,7 @@ Optional **wiki-pipeline** skill chains the standard vault workflow with optiona
 
 ## Retrieval benchmarks (plugin repo)
 
-**CLI:** `llm-wiki benchmark …` — see [`benchmarks/README.md`](benchmarks/README.md). (“Memory” in **`docs/memory/benchmarks/`** means long-context retrieval evaluation, not `raw/memory/` session notes.)
+**CLI:** `llm-wiki benchmark …` — see [`benchmarks/README.md`](../benchmarks/README.md). (“Memory” in **`docs/memory/benchmarks/`** means long-context retrieval evaluation, not `raw/memory/` session notes.)
 
 ## Plugin development / testing
 
@@ -34,10 +34,10 @@ From a clone of this repo:
 3. Alternatively, **`PYTHONPATH=scripts python3 -m pytest tests/`** — contract tests for commands/skills, every subcommand **`--help`**, ingest registry parity, and a temp-vault ingest → build → graph flow.
 4. **`llm-wiki check`** — quick vault `config.json` read + next-step hints; **`--plugin-repo`** adds `compileall` on `scripts/`.
 5. Optional: **`llm-wiki check --claude-validate`** if the **`claude`** CLI is installed.
-6. Optional integration: **`llm-wiki smoke-test --network`** (HTTPS reachability) and **`llm-wiki smoke-test --claude`** (`claude plugin validate`). Same via env: **`RUN_NETWORK_TESTS=1`**, **`RUN_CLAUDE_TESTS=1`** with pytest. Full tier list (including **`--codex`**, **`--browser`**, **`--rerank-smoke`**): **[`docs/ENV.md`](docs/ENV.md)**.
+6. Optional integration: **`llm-wiki smoke-test --network`** (HTTPS reachability) and **`llm-wiki smoke-test --claude`** (`claude plugin validate`). Same via env: **`RUN_NETWORK_TESTS=1`**, **`RUN_CLAUDE_TESTS=1`** with pytest. Full tier list (including **`--codex`**, **`--browser`**, **`--rerank-smoke`**): **[`ENV.md`](ENV.md)**.
 7. **Executable report (no LLM):** **`llm-wiki test-report`** prints a table of subprocess checks (CLI `--help`, temp vault flow, safe `llm-wiki` lines from **`commands/*.md`**, skill frontmatter). **`--json FILE`** for CI artifacts. Not a substitute for trying slash commands in Claude Code.
 
-See **[CONTRIBUTING.md](CONTRIBUTING.md)** for guidance on PR scope and splitting large changes.
+See **[CONTRIBUTING.md](../CONTRIBUTING.md)** for guidance on PR scope and splitting large changes.
 
 ### CLI source layout (plugin repo)
 
@@ -79,8 +79,8 @@ Slash commands and skills document a per-surface **`## Smoke check`** (CLI + age
 |--------|-----|
 | Plugin / skills / commands **missing entirely** | **1)** There must be **no** `.claude/` folder inside the **wiki-llm plugin repo** — not even gitignored `settings.local.json` — or Claude Code **will not load** plugin `skills/` or `commands/` ([#44120](https://github.com/anthropics/claude-code/issues/44120)). Use **`~/.claude/settings.json`** or **`~/.claude/settings.local.json`** for env/keys. **2)** Load the plugin: **`claude --plugin-dir /path/to/wiki-llm`** (one-off) **or** **`/plugin marketplace add …`**, **`/plugin install llm-wiki@wiki-llm`**, **`/reload-plugins`** (persistent). **3)** If still broken: `rm -rf ~/.claude/plugins/cache`, restart, reinstall. **4)** `/plugin` → **Errors** tab for load failures. |
 | **`ENOSPC`** / **no space** on **`plugin install`** | A local install copies **the full directory tree on disk** (not just git-tracked files): **`/.tmp/`**, venvs (**`.venv/`**, **`.venv-*`**, …), **`__pycache__`**, etc. Run **`scripts/plugin_dev_slim.sh`** then **`--apply`**, free space on the volume that holds **`~/.claude/`**, clear **`~/.claude/plugins/cache/`** if needed, then retry. Prefer **`claude --plugin-dir /path/to/wiki-llm`** for daily dev so the cache does not duplicate the repo. |
-| `validate` fails (missing files) | Run `llm-wiki setup` or restore `llm-wiki/wiki/index.md`, `CLAUDE.md`, `config.json` from [`templates/llm-wiki/`](templates/llm-wiki/). |
-| No **`outputs/`** (vault scaffolded before it existed) | `mkdir -p llm-wiki/outputs` and merge the **`outputs/`** section from [`templates/llm-wiki/CLAUDE.md`](templates/llm-wiki/CLAUDE.md) into your vault `CLAUDE.md`. |
+| `validate` fails (missing files) | Run `llm-wiki setup` or restore `llm-wiki/wiki/index.md`, `CLAUDE.md`, `config.json` from [`templates/llm-wiki/`](../templates/llm-wiki/). |
+| No **`outputs/`** (vault scaffolded before it existed) | `mkdir -p llm-wiki/outputs` and merge the **`outputs/`** section from [`templates/llm-wiki/CLAUDE.md`](../templates/llm-wiki/CLAUDE.md) into your vault `CLAUDE.md`. |
 | `validate --wikilinks` fails | Broken `[[links]]` to missing pages — create the target `.md` or remove the link. |
 | Viewer blank / no graph | Run `llm-wiki build-site --serve` (the page does not work from `file://`). |
 | On-demand graph empty | No `wiki/**/*.md` yet, or no valid edges — add pages and wikilinks. |
@@ -95,7 +95,7 @@ Slash commands and skills document a per-surface **`## Smoke check`** (CLI + age
 
 **`raw/` is the ingestion folder** (see [`ETHOS.md`](ETHOS.md) “Layers”). There is no second “inbox” path and no daemon watching a directory—you either copy into `raw/` or run **`llm-wiki ingest …`**, which writes there.
 
-1. **Dependencies:** the default PDF adapter needs `pdf2image`, `anthropic`, poppler and `ANTHROPIC_API_KEY`; `pdf-marker` runs locally. See [`docs/ADAPTERS.md`](docs/ADAPTERS.md#pdf-adapters).
+1. **Dependencies:** the default PDF adapter needs `pdf2image`, `anthropic`, poppler and `ANTHROPIC_API_KEY`; `pdf-marker` runs locally. See [`ADAPTERS.md`](ADAPTERS.md#pdf-adapters).
 2. **Ingest a folder** by looping over it with `llm-wiki ingest pdf …`. Each PDF may take a long time when it has many pages.
 3. **Prepare:** `llm-wiki raw validate … --autofix` / **`raw finish`** / **wiki-raw-prepare** (LLM) per file or in batches — see **`skills/wiki-raw-prepare/SKILL.md`**.
 4. **Merge into `wiki/`** with **wiki-ingest** (and cross-link topics with **`[[wikilinks]]`**). The **link graph** (`llm-wiki graph`) is built from **`wiki/`** only — more pages + more wikilinks ⇒ bigger graph. `raw/` alone does not add graph nodes.
@@ -104,6 +104,6 @@ Slash commands and skills document a per-surface **`## Smoke check`** (CLI + age
 
 ## Related
 
-- Slash commands (index + details): [`docs/SLASH-COMMANDS.md`](docs/SLASH-COMMANDS.md) — prompt files: [`commands/`](commands/)
-- CLI reference: [`docs/CLI.md`](docs/CLI.md)
-- Ingest adapters: [`docs/ADAPTERS.md`](docs/ADAPTERS.md)
+- Slash commands (index + details): [`SLASH-COMMANDS.md`](SLASH-COMMANDS.md) — prompt files: [`commands/`](../commands/)
+- CLI reference: [`CLI.md`](CLI.md)
+- Ingest adapters: [`ADAPTERS.md`](ADAPTERS.md)

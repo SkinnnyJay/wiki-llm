@@ -82,8 +82,8 @@ Opt-in tiers: `--network`, `--claude`, `--codex`, `--browser`, `--rerank-smoke`.
 
 | Topic | Where |
 |-------|-------|
-| How it fits together | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [ETHOS.md](ETHOS.md) |
-| Day-to-day workflows | [WORKFLOWS.md](WORKFLOWS.md) |
+| How it fits together | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [ETHOS.md](docs/ETHOS.md) |
+| Day-to-day workflows | [WORKFLOWS.md](docs/WORKFLOWS.md) |
 | Ingest adapters | [docs/ADAPTERS.md](docs/ADAPTERS.md) |
 | Page frontmatter and task files | [docs/FILE-FORMATS.md](docs/FILE-FORMATS.md) |
 | Configuration and environment | [docs/CONFIGURATION.md](docs/CONFIGURATION.md), [docs/ENV.md](docs/ENV.md) |

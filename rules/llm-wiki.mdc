@@ -7,7 +7,7 @@ alwaysApply: true
 
 ## What this repo is
 
-The **llm-wiki** plugin: a Python CLI (`bin/llm-wiki`, code in `scripts/`), slash-command prompts (`commands/`), skills (`skills/*/SKILL.md`), agents (`agents/`) and a persona (`prompts/PERSONA.md`). The vaults it manages hold `raw/` (sources), `wiki/` (curated pages) and `outputs/` (drafts); see `ETHOS.md` and `WORKFLOWS.md`. Cursor reads these rules from `rules/llm-wiki.mdc`; other agents without the plugin can use `commands/*.md` as prompts.
+The **llm-wiki** plugin: a Python CLI (`bin/llm-wiki`, code in `scripts/`), slash-command prompts (`commands/`), skills (`skills/*/SKILL.md`), agents (`agents/`) and a persona (`prompts/PERSONA.md`). The vaults it manages hold `raw/` (sources), `wiki/` (curated pages) and `outputs/` (drafts); see `docs/ETHOS.md` and `docs/WORKFLOWS.md`. Cursor reads these rules from `rules/llm-wiki.mdc`; other agents without the plugin can use `commands/*.md` as prompts.
 
 ## Checks
 
@@ -32,7 +32,7 @@ python3 -m pytest tests/              # one file: python3 -m pytest tests/test_d
 - The MCP server is stdlib-only on purpose; do not add a required pip dependency. Optional ones go in `requirements-optional.txt`.
 - Personal or demo scripts go in `scripts/.tmp/` (gitignored).
 - Tests check the docs: every skill and command needs a `## Smoke check` section with a CLI and a Prompt line; a new `wiki-*` skill goes in `SKILL_EVALS` or `SKILL_EVAL_EXCLUDE` (`tests/skill_eval_cases.py`); a new command is listed in `docs/index.html` and `docs/SLASH-COMMANDS.md`. New skills start from `skills/SKILL-TEMPLATE.md`.
-- Keep `templates/llm-wiki/` (`CLAUDE.md`, config schema) consistent with `examples/minimal-vault/`, `README.md` and `WORKFLOWS.md`.
+- Keep `templates/llm-wiki/` (`CLAUDE.md`, config schema) consistent with `examples/minimal-vault/`, `README.md` and `docs/WORKFLOWS.md`.
 
 ## Reference
 

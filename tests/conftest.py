@@ -217,7 +217,7 @@ def claude_runner() -> Any:
     prompt (``--add-dir`` otherwise consumes the prompt as another directory).
 
     **Plugin loading:** passes ``--plugin-dir`` with the repo root (current Claude Code CLI).
-    For a persistent install instead, use **README** / **WORKFLOWS.md** (marketplace +
+    For a persistent install instead, use **README** / **docs/WORKFLOWS.md** (marketplace +
     ``/plugin install``).
 
     **Settings sources:** default ``--setting-sources=project`` so we do **not** merge

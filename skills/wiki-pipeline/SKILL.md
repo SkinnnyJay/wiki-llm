@@ -101,7 +101,7 @@ Report pass/fail clearly.
 - Each executed stage completed or explicitly skipped with a one-line reason.
 - **`wiki/log.md`** records the pipeline run (date, stages, notable files).
 - **validate** exits successfully (or user accepts documented failures as follow-up).
-- User knows where **`wiki/.og/`** is and how to serve it (see **WORKFLOWS.md**).
+- User knows where **`wiki/.og/`** is and how to serve it (see **docs/WORKFLOWS.md**).
 
 ## Artifacts
 

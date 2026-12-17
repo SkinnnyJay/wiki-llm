@@ -46,7 +46,7 @@ From a clone of the plugin repo:
 
 The CLI only fills `raw/`; an agent writes the `wiki/` pages (`/llm-wiki:ingest`). Optional next steps: `./bin/llm-wiki --vault ./llm-wiki lint` and `./bin/llm-wiki mcp`. All commands: [`CLI.md`](./CLI.md).
 
-**Next:** [`WORKFLOWS.md`](../WORKFLOWS.md) and [`ETHOS.md`](../ETHOS.md).
+**Next:** [`WORKFLOWS.md`](WORKFLOWS.md) and [`ETHOS.md`](ETHOS.md).
 
 ---
 
@@ -55,7 +55,7 @@ The CLI only fills `raw/`; an agent writes the `wiki/` pages (`/llm-wiki:ingest`
 | Tier | You want… | Start here |
 |------|-------------|------------|
 | **Basic** | Ingest → compile → **search** | This page |
-| **Intermediate** | Lint/schema gates, git, static viewer | [`WORKFLOWS.md`](../WORKFLOWS.md), **wiki-lint**, `viewer` in config |
+| **Intermediate** | Lint/schema gates, git, static viewer | [`WORKFLOWS.md`](WORKFLOWS.md), **wiki-lint**, `viewer` in config |
 | **Advanced** | MCP, hybrid search, KG contradictions | [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md) |
 | **Optional** | Session memory, benchmarks, research loops, web desk | [`wiki-session-memory`](../skills/wiki-session-memory/SKILL.md), [`benchmarks/`](../benchmarks/README.md), [`FILE-FORMATS.md`](./FILE-FORMATS.md#research-tasks), [`apps/web`](../apps/web/README.md) |
 | **Maintainer** | Plugin tests, agent-doc sync | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
@@ -72,7 +72,7 @@ The CLI only fills `raw/`; an agent writes the `wiki/` pages (`/llm-wiki:ingest`
 | Configuration | [`CONFIGURATION.md`](./CONFIGURATION.md) |
 | Slash commands | [`SLASH-COMMANDS.md`](./SLASH-COMMANDS.md) |
 | Skills | [`skills/*/SKILL.md`](../skills/) |
-| Evidence layers | [`ETHOS.md`](../ETHOS.md) |
+| Evidence layers | [`ETHOS.md`](ETHOS.md) |
 | Architecture | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
 | MCP + search | [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md) |
 | Optional session memory | [`skills/wiki-session-memory/SKILL.md`](../skills/wiki-session-memory/SKILL.md) |

@@ -8,6 +8,9 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
+- `ETHOS.md` and `WORKFLOWS.md` moved into `docs/`.
+- GitHub Actions are pinned to commit SHAs; workflows declare permissions, concurrency and timeouts; `tests.yml` is now `ci.yml`.
+- Issue templates are YAML forms; added CODEOWNERS, Dependabot configuration, `.editorconfig` and `.gitattributes`.
 - Docs describe llm-wiki as a knowledge compiler (sources in, cited wiki out); session memory and web UI are optional, and the quickstart ends at **search**.
 - `apps/web` requires Node 22.13 or newer; Next.js upgraded and vulnerable dependencies patched.
 - New guides for ingest adapters and file formats, and a full `config.json` reference.

@@ -55,5 +55,5 @@ There is **no** `llm-wiki onboard` CLI command. First-run routing is **`/llm-wik
 ## Related docs
 
 - [`QUICKSTART.md`](./QUICKSTART.md) — first commands.
-- [`WORKFLOWS.md`](../WORKFLOWS.md) — end-to-end flows and troubleshooting.
+- [`WORKFLOWS.md`](WORKFLOWS.md) — end-to-end flows and troubleshooting.
 - [`SLASH-COMMANDS.md`](./SLASH-COMMANDS.md) — Claude Code command mapping.

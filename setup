@@ -24,7 +24,7 @@ else
   echo "No .claude/ in repo, no ~/.codex — generic install."
 fi
 if [[ -d "$ROOT/.claude" ]]; then
-  echo "WARNING: $ROOT/.claude/ — Claude Code may skip plugin skills/commands. Remove it; use ~/.claude/settings.json. See WORKFLOWS.md / #44120."
+  echo "WARNING: $ROOT/.claude/ — Claude Code may skip plugin skills/commands. Remove it; use ~/.claude/settings.json. See docs/WORKFLOWS.md / #44120."
 fi
 
 if [[ -f "$ROOT/.cursor/rules/llm-wiki.mdc" ]] || [[ -L "$ROOT/.cursor/rules/llm-wiki.mdc" ]]; then
@@ -47,6 +47,6 @@ echo "  1. Claude Code plugin — dev:  claude --plugin-dir \"$ROOT\""
 echo "     Persistent install copies the whole tree (not .gitignore-aware). Before /plugin install:  \"$ROOT/scripts/plugin_dev_slim.sh\"  (dry-run)  then  … --apply"
 echo "     Then:  /plugin marketplace add \"$ROOT\"  →  /plugin install llm-wiki@wiki-llm  →  /reload-plugins"
 echo "  2. Scaffold vault:  \"$ROOT/bin/llm-wiki\" setup --root ."
-echo "  3. Or follow wiki-setup skill / WORKFLOWS.md"
+echo "  3. Or follow wiki-setup skill / docs/WORKFLOWS.md"
 echo ""
 echo "Done."

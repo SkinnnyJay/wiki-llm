@@ -9,7 +9,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 ```
 
-Use `bin/llm-wiki` or `python3 scripts/llm_wiki.py` to run the CLI. Both set up `sys.path`; do not rely on a relative `PYTHONPATH`. The CLI code layout is described in [WORKFLOWS.md](WORKFLOWS.md#plugin-development--testing).
+Use `bin/llm-wiki` or `python3 scripts/llm_wiki.py` to run the CLI. Both set up `sys.path`; do not rely on a relative `PYTHONPATH`. The CLI code layout is described in [WORKFLOWS.md](docs/WORKFLOWS.md#plugin-development--testing).
 
 ## Checks
 
