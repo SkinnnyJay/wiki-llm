@@ -39,7 +39,7 @@ _TRANSCRIPTION_PROMPT = (
 
 def _has_pdf2image() -> bool:
     try:
-        import pdf2image  # noqa: F401
+        import pdf2image  # noqa: F401 - availability probe
 
         return True
     except ImportError:
@@ -48,7 +48,7 @@ def _has_pdf2image() -> bool:
 
 def _has_anthropic() -> bool:
     try:
-        import anthropic  # noqa: F401
+        import anthropic  # noqa: F401 - availability probe
 
         return True
     except ImportError:

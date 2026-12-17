@@ -13,8 +13,8 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from lib.config_loader import DEFAULTS, deep_merge  # noqa: I001
 from lib import session_memory as mem
+from lib.config_loader import DEFAULTS, deep_merge
 
 
 @pytest.fixture

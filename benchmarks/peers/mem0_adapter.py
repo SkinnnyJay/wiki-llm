@@ -32,7 +32,7 @@ class Mem0PeerAdapter:
 
     def health(self) -> PeerHealth:
         try:
-            import mem0  # noqa: F401
+            import mem0  # noqa: F401 - availability probe
         except ImportError:
             return PeerHealth(
                 ok=False,

@@ -43,7 +43,7 @@ from ingest.base import Adapter, AdapterMeta, IngestResult
 def pdf_markitdown_preflight() -> str | None:
     """Return an error message if markitdown or pdfminer is not installed."""
     try:
-        import markitdown  # noqa: F401
+        import markitdown  # noqa: F401 - availability probe
     except ImportError:
         return (
             "MarkItDown is not installed.\n"
@@ -51,7 +51,7 @@ def pdf_markitdown_preflight() -> str | None:
             "See: https://github.com/microsoft/markitdown"
         )
     try:
-        import pdfminer  # noqa: F401
+        import pdfminer  # noqa: F401 - availability probe
     except ImportError:
         return (
             "pdfminer.six is not installed (required for PDF support).\n"

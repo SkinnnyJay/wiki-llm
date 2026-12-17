@@ -18,7 +18,7 @@ def load_knowledge_tests(path: Path) -> list[dict[str, Any]]:
         data = json.loads(text)
     else:
         try:
-            import yaml  # type: ignore
+            import yaml  # type: ignore[import-untyped]
 
             data = yaml.safe_load(text)
         except Exception:

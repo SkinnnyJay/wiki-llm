@@ -25,7 +25,7 @@ _NAME = "playwright"
 
 def _playwright_import_ok() -> bool:
     try:
-        import playwright  # noqa: F401
+        import playwright  # noqa: F401 - availability probe
     except ImportError:
         return False
     return True

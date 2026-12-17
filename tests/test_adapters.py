@@ -168,7 +168,7 @@ def test_youtube_import_or_parse_exits(tmp_path: Path) -> None:
     from ingest.adapters.youtube import YoutubeAdapter
 
     try:
-        import youtube_transcript_api  # noqa: F401
+        import youtube_transcript_api  # noqa: F401 - availability probe
     except ImportError:
         _run_bad_args(YoutubeAdapter, ["dQw4w9WgXcQ"], tmp_path)
     else:
