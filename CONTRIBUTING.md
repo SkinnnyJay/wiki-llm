@@ -38,6 +38,10 @@ npx tsc --noEmit && npm run lint && npm run lint:strings && npm run test:unit &&
 
 The retrieval job exits green when the dataset download fails and says so in the job summary. That run proves nothing about retrieval.
 
+## Commit messages
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): imperative summary`, under 72 characters, for example `fix(ingest): reject redirects to private addresses`. Use `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci` or `chore`. Mark a breaking change with `!` after the type or scope. Dependabot uses the `chore(deps)` prefix.
+
 ## Opt-in test tiers
 
 Tiers that need the network, a paid CLI or a browser are off by default: `smoke-test --network`, `--claude`, `--codex`, `--browser` and `--rerank-smoke`. A tier that is on but missing its tool fails. Variables and requirements are in [docs/ENV.md](docs/ENV.md#pytest-and-smoke-test).
