@@ -1,20 +1,16 @@
 # llm-wiki — quickstart
 
-**Goal:** Compile one source into an agent-ready wiki page, then **query** it.  
-**Labeling:** Ingest → Compile → Query (directories stay **`raw/`** / **`wiki/`**).
+Compile one source into a wiki page, then query it. The steps are ingest, compile and query; the directories are `raw/` and `wiki/`.
 
----
-
-**Terminology**
+## Terms
 
 | Term | Meaning |
 |------|---------|
-| **Vault** | Your knowledge folder (usually `./llm-wiki/`): `wiki/`, `raw/`, `config.json`. |
-| **Plugin repo** | This **wiki-llm** repository: CLI, skills, commands, templates. |
-| **Compile** | Merge **`raw/`** evidence into curated **`wiki/`** (skills / pipeline), then run quality gates. |
+| Vault | Your knowledge folder (usually `./llm-wiki/`): `wiki/`, `raw/`, `config.json`. |
+| Plugin repo | This wiki-llm repository: CLI, skills, commands, templates. |
+| Compile | Merge `raw/` evidence into curated `wiki/` (skills / pipeline), then run quality gates. |
 
-**Primary install:** Claude Code marketplace (see **[`INSTALL.md`](./INSTALL.md)**).  
-**Also:** open this clone in Cursor/Codex (`AGENTS.md`); optional wheel = CLI/MCP modules only (no scaffold).
+The primary install is the Claude Code marketplace ([INSTALL.md](./INSTALL.md)). You can also open a clone in Cursor or Codex (`AGENTS.md`). The wheel has only the CLI and MCP modules and cannot scaffold a vault.
 
 ---
 
@@ -31,7 +27,7 @@ Install first: [INSTALL.md](./INSTALL.md).
 /llm-wiki:setup
 ```
 
-Then ingest a source into **`raw/`**, compile with **`/llm-wiki:ingest`** (writes **`wiki/`**), and ask with **`/llm-wiki:query`**.
+Then ingest a source into `raw/`, compile with `/llm-wiki:ingest` (writes `wiki/`), and ask with `/llm-wiki:query`.
 
 ### CLI
 
@@ -46,7 +42,7 @@ From a clone of the plugin repo:
 
 The CLI only fills `raw/`; an agent writes the `wiki/` pages (`/llm-wiki:ingest`). Optional next steps: `./bin/llm-wiki --vault ./llm-wiki lint` and `./bin/llm-wiki mcp`. All commands: [`CLI.md`](./CLI.md).
 
-**Next:** [`WORKFLOWS.md`](WORKFLOWS.md) and [`ETHOS.md`](ETHOS.md).
+Next: [`WORKFLOWS.md`](WORKFLOWS.md) and [`ETHOS.md`](ETHOS.md).
 
 ---
 
@@ -54,31 +50,14 @@ The CLI only fills `raw/`; an agent writes the `wiki/` pages (`/llm-wiki:ingest`
 
 | Tier | You want… | Start here |
 |------|-------------|------------|
-| **Basic** | Ingest → compile → **search** | This page |
-| **Intermediate** | Lint/schema gates, git, static viewer | [`WORKFLOWS.md`](WORKFLOWS.md), **wiki-lint**, `viewer` in config |
-| **Advanced** | MCP, hybrid search, KG contradictions | [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md) |
-| **Optional** | Session memory, benchmarks, research loops, web desk | [`wiki-session-memory`](../skills/wiki-session-memory/SKILL.md), [`benchmarks/`](../benchmarks/README.md), [`FILE-FORMATS.md`](./FILE-FORMATS.md#research-tasks), [`apps/web`](../apps/web/README.md) |
-| **Maintainer** | Plugin tests, agent-doc sync | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
-
----
-
-## Feature → doc map
-
-| Feature | Doc |
-|---------|-----|
-| Compile one source end-to-end | This page |
-| Claude Code install | [`INSTALL.md`](./INSTALL.md) |
-| Ingest adapters | [`ADAPTERS.md`](./ADAPTERS.md) |
-| Configuration | [`CONFIGURATION.md`](./CONFIGURATION.md) |
-| Slash commands | [`SLASH-COMMANDS.md`](./SLASH-COMMANDS.md) |
-| Skills | [`skills/*/SKILL.md`](../skills/) |
-| Evidence layers | [`ETHOS.md`](ETHOS.md) |
-| Architecture | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
-| MCP + search | [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md) |
-| Optional session memory | [`skills/wiki-session-memory/SKILL.md`](../skills/wiki-session-memory/SKILL.md) |
+| Basic | Ingest → compile → search | This page |
+| Intermediate | Lint/schema gates, git, static viewer | [`WORKFLOWS.md`](WORKFLOWS.md), wiki-lint, `viewer` in config |
+| Advanced | MCP, hybrid search, KG contradictions | [`skills/references/mcp-and-kg.md`](../skills/references/mcp-and-kg.md) |
+| Optional | Session memory, benchmarks, research loops, web desk | [`wiki-session-memory`](../skills/wiki-session-memory/SKILL.md), [`benchmarks/`](../benchmarks/README.md), [`FILE-FORMATS.md`](./FILE-FORMATS.md#research-tasks), [`apps/web`](../apps/web/README.md) |
+| Maintainer | Plugin tests, agent-doc sync | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
 
 ---
 
 ## Example vault
 
-Minimal sample: **[`examples/minimal-vault/`](../examples/minimal-vault/)**.
+Minimal sample: [`examples/minimal-vault/`](../examples/minimal-vault/).
