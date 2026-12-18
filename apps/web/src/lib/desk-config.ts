@@ -10,7 +10,7 @@ import {
   VAULT_SETUP_STATES,
 } from "@/types/desk";
 
-export const DEFAULT_PREFLIGHT: PreflightClient = {
+const DEFAULT_PREFLIGHT: PreflightClient = {
   skills: { status: STATUS_UNAVAILABLE, pluginRoot: null },
   skillsResolvedFrom: null,
   vaultSetup: DEFAULT_VAULT_SETUP,

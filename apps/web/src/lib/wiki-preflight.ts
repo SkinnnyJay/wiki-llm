@@ -57,7 +57,7 @@ function walkAncestors(start: string, maxDepth: number): string[] {
  * - `LLM_WIKI_PLUGIN_ROOT` / `WIKI_LLM_ROOT` / `CLAUDE_PLUGIN_ROOT`: explicit path
  * - Else walk up from workspaceRoot (and process.cwd() if different)
  */
-export function resolvePluginRepoRoot(workspaceRoot: string): {
+function resolvePluginRepoRoot(workspaceRoot: string): {
   path: string | null;
   resolvedFrom: "env" | "walk" | null;
 } {
@@ -108,7 +108,7 @@ function readSkillName(skillDir: string, folderName: string): string {
   return folderName;
 }
 
-export function listSkillNames(pluginRoot: string): string[] {
+function listSkillNames(pluginRoot: string): string[] {
   const skillsDir = join(pluginRoot, "skills");
   if (!existsSync(skillsDir)) return [];
   const names: string[] = [];
@@ -122,7 +122,7 @@ export function listSkillNames(pluginRoot: string): string[] {
   return names.sort((a, b) => a.localeCompare(b));
 }
 
-export function readVaultSetupState(vaultPath: string): VaultSetupState {
+function readVaultSetupState(vaultPath: string): VaultSetupState {
   if (!vaultExistsAt(vaultPath)) return VAULT_MISSING;
   const cfgPath = join(vaultPath, "config.json");
   if (!existsSync(cfgPath)) return VAULT_NO_CONFIG;
@@ -193,7 +193,7 @@ export function computeWikiPreflight(workspaceRoot: string): WikiPreflight {
   };
 }
 
-export function skipSkillPreflightGate(): boolean {
+function skipSkillPreflightGate(): boolean {
   return process.env.ACP_WEB_SKIP_SKILL_CHECK?.trim() === "1";
 }
 

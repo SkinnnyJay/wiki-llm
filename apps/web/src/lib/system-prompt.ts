@@ -26,7 +26,7 @@ let cache: { path: string; content: string } | null = null;
  * - `ACP_SYSTEM_PROMPT_PATH`: absolute path, or relative to `process.cwd()`
  * - default: `apps/web/prompts/wiki-llm-chat-system.md` next to the Next app
  */
-export function resolveSystemPromptPath(): string {
+function resolveSystemPromptPath(): string {
   const fromEnv = process.env.ACP_SYSTEM_PROMPT_PATH?.trim();
   if (fromEnv) {
     if (fromEnv.startsWith("/") || /^[A-Za-z]:\\/.test(fromEnv)) {
@@ -38,10 +38,9 @@ export function resolveSystemPromptPath(): string {
 }
 
 /**
- * Load the markdown system prompt for the chat client. Cached per path until
- * `invalidateSystemPromptCache()` is called (e.g. in tests).
+ * Load the markdown system prompt for the chat client. Cached per path.
  */
-export function loadSystemPrompt(): string {
+function loadSystemPrompt(): string {
   const path = resolveSystemPromptPath();
   if (cache?.path === path) {
     return cache.content;
@@ -86,14 +85,10 @@ export function tryLoadSystemPrompt():
   }
 }
 
-export function invalidateSystemPromptCache(): void {
-  cache = null;
-}
-
 /**
  * Injected each turn so the model sees concrete paths, installed skills, and policy.
  */
-export function getRuntimeBoundariesMarkdown(
+function getRuntimeBoundariesMarkdown(
   workspaceRoot: string,
   preflight?: WikiPreflight,
 ): string {
