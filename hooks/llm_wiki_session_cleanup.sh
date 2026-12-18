@@ -14,8 +14,11 @@ fi
 
 ROOT_NORM=$(cd "$ROOT" && pwd)
 
-_pat_npx="npx.*${ROOT_NORM}"
-_pat_node_mod="node.*${ROOT_NORM}/node_modules"
+# Escape regex metacharacters and require a path boundary, so a sibling checkout such as
+# "<root>-other" is never matched.
+ROOT_RE=$(printf '%s' "$ROOT_NORM" | sed 's/[][\.*^$+?(){}|]/\\&/g')
+_pat_npx="npx.*${ROOT_RE}([/[:space:]]|\$)"
+_pat_node_mod="node.*${ROOT_RE}/node_modules"
 
 pkill -TERM -f "${_pat_npx}" 2>/dev/null || true
 pkill -TERM -f "${_pat_node_mod}" 2>/dev/null || true

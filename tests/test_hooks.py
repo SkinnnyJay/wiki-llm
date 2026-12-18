@@ -205,3 +205,34 @@ def test_hooks_exit_zero_without_a_vault(script: str, tmp_path: Path) -> None:
         text=True,
     )
     assert r.returncode == 0, r.stderr
+
+
+def test_session_cleanup_pattern_ignores_sibling_checkouts(tmp_path: Path) -> None:
+    root = tmp_path / "my.plugin+x"
+    root.mkdir()
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "pkill.log"
+    fake = bin_dir / "pkill"
+    fake.write_text(f'#!/bin/sh\nprintf "%s\\n" "$3" >> "{log}"\n', encoding="utf-8")
+    fake.chmod(0o755)
+    env = {
+        **os.environ,
+        "LLM_WIKI_CLEANUP_NPX": "1",
+        "CLAUDE_PLUGIN_ROOT": str(root),
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+    }
+    subprocess.run(
+        ["bash", str(REPO / "hooks" / "llm_wiki_session_cleanup.sh")], env=env, check=True
+    )
+    npx_pattern = log.read_text(encoding="utf-8").splitlines()[0]
+
+    def matches(command: str) -> bool:
+        probe = subprocess.run(["grep", "-E", npx_pattern], input=command, text=True)
+        return probe.returncode == 0
+
+    real = str(root.resolve())
+    assert matches(f"npx {real}/run")
+    assert matches(f"npx run {real}")
+    assert not matches(f"npx {real}-other/run")
+    assert not matches(f"npx {real.replace('.', 'X').replace('+', 'Y')}/run")
