@@ -1,19 +1,17 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { parseAcpxLine, renderAcpxEvent } from "@/lib/acpx-events";
 import {
+  ABORT_EVENT,
   APPROVE_ALL_MODE,
   CLOSE_EVENT,
   DATA_EVENT,
   DENY_ALL_MODE,
   IGNORE_STDIO,
-  IGNORED_EVENT,
   PIPE_STDIO,
-  TEXT_KIND,
-  THINKING_EVENT,
-  TOOL_CALL_EVENT,
 } from "@/lib/constants/agent-protocol";
 import { STATUS_ERROR } from "@/lib/constants/desk-status";
 import { UTF8_ENCODING } from "@/lib/constants/http";
@@ -21,11 +19,15 @@ import {
   buildFullSystemPrompt,
   composeAcpxPromptFileBody,
 } from "@/lib/system-prompt";
-import { isObjectType, isString } from "@/lib/type-guards";
 import type { WikiPreflight } from "@/lib/wiki-preflight";
-import type { AcpxEvent, AcpxJsonEvent } from "@/types/acpx";
 import type { AcpxPermissionMode } from "@/types/desk";
 import { DEFAULT_ACPX_PERMISSION_MODE } from "@/types/desk";
+
+export {
+  classifyAcpxEvent,
+  parseAcpxLine,
+  renderAcpxEvent,
+} from "@/lib/acpx-events";
 
 const ACPX_STDERR_TAIL_CHARS = 32_768;
 
@@ -120,10 +122,10 @@ export function ensureClaudeSession(
     );
     const onAbort = () =>
       stop(new Error("acpx claude sessions ensure aborted"));
-    signal?.addEventListener("abort", onAbort, { once: true });
+    signal?.addEventListener(ABORT_EVENT, onAbort, { once: true });
     const cleanup = () => {
       clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
+      signal?.removeEventListener(ABORT_EVENT, onAbort);
     };
 
     child.on(STATUS_ERROR, (error) => {
@@ -148,99 +150,6 @@ export function ensureClaudeSession(
   });
 }
 
-/** Text payload of a raw event, regardless of what the event means. */
-function eventText(event: AcpxJsonEvent): string {
-  if (isString(event.delta) && event.delta.length > 0) {
-    return event.delta;
-  }
-  if (isString(event.text) && event.text.length > 0) {
-    return event.text;
-  }
-  return contentText(event.content);
-}
-
-function contentText(content: unknown): string {
-  if (isString(content)) return content;
-  if (!Array.isArray(content)) return "";
-  return content.map(partText).join("");
-}
-
-function partText(part: unknown): string {
-  if (!part || !isObjectType(part) || !(TEXT_KIND in part)) return "";
-  const { text } = part as { text?: unknown };
-  return isString(text) ? text : "";
-}
-
-/**
- * Classify a raw acpx event. `type` is inspected FIRST so a thinking event is
- * never emitted as answer text, and an unrecognized `type` falls through to
- * `raw` passthrough rather than being dropped.
- */
-export function classifyAcpxEvent(event: AcpxJsonEvent): AcpxEvent {
-  switch (event.type) {
-    case THINKING_EVENT:
-      return textEvent(THINKING_EVENT, event);
-    case TOOL_CALL_EVENT:
-      return toolCallEvent(event);
-    case undefined:
-    case TEXT_KIND:
-      return textEvent(TEXT_KIND, event);
-    default:
-      return textEvent("raw", event);
-  }
-}
-
-function textEvent(
-  kind: "thinking" | "text" | "raw",
-  event: AcpxJsonEvent,
-): AcpxEvent {
-  const text = eventText(event);
-  return text ? { kind, text } : { kind: IGNORED_EVENT };
-}
-
-function toolCallEvent(event: AcpxJsonEvent): AcpxEvent {
-  const title = isString(event.title) ? event.title : "";
-  if (!title) return textEvent("raw", event);
-  return {
-    kind: TOOL_CALL_EVENT,
-    title,
-    status: isString(event.status) ? event.status : null,
-  };
-}
-
-function isJsonObject(value: unknown): value is AcpxJsonEvent {
-  return Boolean(value) && isObjectType(value) && !Array.isArray(value);
-}
-
-/** Classify one NDJSON line; unparseable lines pass through as `raw`. */
-export function parseAcpxLine(line: string): AcpxEvent {
-  const trimmed = line.trim();
-  if (!trimmed) return { kind: IGNORED_EVENT };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch {
-    return { kind: "raw", text: `\n${trimmed}\n` };
-  }
-  if (!isJsonObject(parsed)) return { kind: "raw", text: `\n${trimmed}\n` };
-  return classifyAcpxEvent(parsed);
-}
-
-/** Display string for a classified event, or `null` when there is nothing to show. */
-export function renderAcpxEvent(event: AcpxEvent): string | null {
-  switch (event.kind) {
-    case TEXT_KIND:
-    case "raw":
-      return event.text;
-    case THINKING_EVENT:
-      return `\n[thinking] ${event.text}\n`;
-    case TOOL_CALL_EVENT:
-      return `\n[tool] ${event.title}${event.status ? ` (${event.status})` : ""}\n`;
-    case IGNORED_EVENT:
-      return null;
-  }
-}
-
 /**
  * Stream assistant-facing text extracted from acpx NDJSON (`--format json`).
  * Prepends the Agent desk system prompt from `prompts/` (see `getSystemPromptForTurn`)
@@ -254,6 +163,8 @@ export async function* streamAcpxClaudePrompt(options: {
   systemPrompt?: string;
   /** When set, avoids recomputing plugin/skills discovery for the same turn. */
   preflight?: WikiPreflight;
+  /** Kills the acpx child when aborted (for example on client disconnect). */
+  signal?: AbortSignal;
 }): AsyncGenerator<string> {
   const { workspace, sessionName, prompt } = options;
   const system =
@@ -262,52 +173,64 @@ export async function* streamAcpxClaudePrompt(options: {
       : buildFullSystemPrompt(workspace, options.preflight);
   const fileBody = composeAcpxPromptFileBody(system, prompt);
   const dir = await mkdtemp(join(tmpdir(), "acpx-prompt-"));
-  const file = join(dir, "prompt.md");
-  await writeFile(file, fileBody, UTF8_ENCODING);
-
-  const args = [
-    ...acpxArgs(),
-    ...acpxPermissionFlags(),
-    "--format",
-    "json",
-    "--cwd",
-    workspace,
-    "claude",
-    "-s",
-    sessionName,
-    "--file",
-    file,
-  ];
-
-  const child = spawn(npxBinary(), args, {
-    env: process.env,
-    stdio: [IGNORE_STDIO, PIPE_STDIO, PIPE_STDIO],
-  });
-
-  let stderrTail = "";
-  child.stderr.setEncoding(UTF8_ENCODING);
-  child.stderr.on(DATA_EVENT, (chunk: string) => {
-    stderrTail = `${stderrTail}${chunk}`.slice(-ACPX_STDERR_TAIL_CHARS);
-  });
-
-  const rl = createInterface({ input: child.stdout });
+  let child: ChildProcess | undefined;
+  const onAbort = () => child?.kill(KILL_SIGNAL);
   try {
-    for await (const line of rl) {
-      const rendered = renderAcpxEvent(parseAcpxLine(line));
-      if (rendered) yield rendered;
+    const file = join(dir, "prompt.md");
+    await writeFile(file, fileBody, UTF8_ENCODING);
+
+    const args = [
+      ...acpxArgs(),
+      ...acpxPermissionFlags(),
+      "--format",
+      "json",
+      "--cwd",
+      workspace,
+      "claude",
+      "-s",
+      sessionName,
+      "--file",
+      file,
+    ];
+
+    const proc = spawn(npxBinary(), args, {
+      env: process.env,
+      stdio: [IGNORE_STDIO, PIPE_STDIO, PIPE_STDIO],
+    });
+    child = proc;
+    const closed = new Promise<number | null>((resolve) => {
+      proc.on(CLOSE_EVENT, (c) => resolve(c));
+    });
+    if (options.signal?.aborted) onAbort();
+    options.signal?.addEventListener(ABORT_EVENT, onAbort, { once: true });
+
+    let stderrTail = "";
+    proc.stderr.setEncoding(UTF8_ENCODING);
+    proc.stderr.on(DATA_EVENT, (chunk: string) => {
+      stderrTail = `${stderrTail}${chunk}`.slice(-ACPX_STDERR_TAIL_CHARS);
+    });
+
+    const rl = createInterface({ input: proc.stdout });
+    try {
+      for await (const line of rl) {
+        const rendered = renderAcpxEvent(parseAcpxLine(line));
+        if (rendered) yield rendered;
+      }
+    } finally {
+      rl.close();
+    }
+
+    const code = await closed;
+    if (options.signal?.aborted) throw new Error("acpx run aborted");
+    if (code !== 0) {
+      const tail = stderrTail.trim();
+      throw new Error(tail || `acpx exited with code ${code ?? "unknown"}`);
     }
   } finally {
-    rl.close();
-  }
-
-  const code = await new Promise<number>((resolve) => {
-    child.on(CLOSE_EVENT, (c) => resolve(c ?? 0));
-  });
-
-  await rm(dir, { recursive: true, force: true });
-
-  if (code !== 0) {
-    const tail = stderrTail.trim();
-    throw new Error(tail || `acpx exited with code ${code}`);
+    options.signal?.removeEventListener(ABORT_EVENT, onAbort);
+    if (child && child.exitCode === null && child.signalCode === null) {
+      child.kill(KILL_SIGNAL);
+    }
+    await rm(dir, { recursive: true, force: true });
   }
 }

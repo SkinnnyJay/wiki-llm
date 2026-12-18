@@ -8,6 +8,7 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- The web desk removes its temporary prompt directory when a stream ends or is abandoned, and kills the `acpx` child when the client disconnects.
 - The web desk starts Claude sessions with an async `spawn` that times out after two minutes and is killed on client abort, so a slow `npx` install no longer blocks every request.
 
 ### Security

@@ -1,15 +1,22 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { ensureClaudeSession } from "@/lib/acpx";
+import { ensureClaudeSession, streamAcpxClaudePrompt } from "@/lib/acpx";
 
 const IS_WINDOWS = process.platform === "win32";
 const SHORT_TIMEOUT_MS = 300;
 const SLOW_SECONDS = 30;
+const MAX_ABORT_MS = 5000;
 
 let shimDir = "";
 let pidFile = "";
@@ -89,5 +96,67 @@ describe("acpx process handling", { skip: IS_WINDOWS }, () => {
     await ensureClaudeSession("/tmp", "desk");
     clearInterval(timer);
     assert.ok(ticks >= 5, `expected timer ticks during spawn, got ${ticks}`);
+  });
+
+  it("removes the prompt dir and kills acpx when the stream is abandoned", async () => {
+    const scratch = mkdtempSync(join(tmpdir(), "acpx-tmp-"));
+    const savedTmp = process.env.TMPDIR;
+    process.env.TMPDIR = scratch;
+    try {
+      installShim(
+        `echo $$ > ${pidFile}; echo '{"type":"text","text":"hi"}'; exec sleep ${SLOW_SECONDS}`,
+      );
+      const stream = streamAcpxClaudePrompt({
+        workspace: "/tmp",
+        sessionName: "desk",
+        prompt: "hello",
+        systemPrompt: "sys",
+      });
+      const first = await stream.next();
+      assert.equal(first.value, "hi");
+      assert.ok(readdirSync(scratch).some((n) => n.startsWith("acpx-prompt-")));
+      await stream.return(undefined);
+      assert.deepEqual(
+        readdirSync(scratch).filter((n) => n.startsWith("acpx-prompt-")),
+        [],
+      );
+      assert.equal(await waitDead(Number(readFileSync(pidFile, "utf8"))), true);
+    } finally {
+      if (savedTmp === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = savedTmp;
+    }
+  });
+
+  it("removes the prompt dir and kills acpx when the signal aborts", async () => {
+    const scratch = mkdtempSync(join(tmpdir(), "acpx-tmp-"));
+    const savedTmp = process.env.TMPDIR;
+    process.env.TMPDIR = scratch;
+    try {
+      installShim(`echo $$ > ${pidFile}; exec sleep ${SLOW_SECONDS}`);
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), SHORT_TIMEOUT_MS);
+      const stream = streamAcpxClaudePrompt({
+        workspace: "/tmp",
+        sessionName: "desk",
+        prompt: "hello",
+        systemPrompt: "sys",
+        signal: controller.signal,
+      });
+      const started = Date.now();
+      await assert.rejects(async () => {
+        for await (const _chunk of stream) {
+          // drain until the aborted child closes
+        }
+      }, /aborted|exited/);
+      assert.ok(Date.now() - started < MAX_ABORT_MS);
+      assert.deepEqual(
+        readdirSync(scratch).filter((n) => n.startsWith("acpx-prompt-")),
+        [],
+      );
+      assert.equal(await waitDead(Number(readFileSync(pidFile, "utf8"))), true);
+    } finally {
+      if (savedTmp === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = savedTmp;
+    }
   });
 });
