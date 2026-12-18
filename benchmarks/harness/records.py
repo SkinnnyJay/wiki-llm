@@ -13,6 +13,7 @@ from typing import Any
 
 from lib.config_loader import deep_merge
 from lib.metrics import MetricsRecorder
+from lib.path_safety import resolve_under
 
 from benchmarks.keys import (
     AUTO_RECORD_METRICS,
@@ -159,7 +160,9 @@ def append_repo_benchmark_runs_jsonl(
     except Exception:
         return None
     rel = str(bcfg.get("repo_runs_jsonl_path", DEFAULT_RUNS_JSONL))
-    path = (root / rel).resolve()
+    path = resolve_under(root, rel, allow_absolute=False)
+    if path is None:
+        return None
     path.parent.mkdir(parents=True, exist_ok=True)
     line = _runs_line(cfg, summary, vault)
     try:

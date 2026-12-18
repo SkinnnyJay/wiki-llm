@@ -53,6 +53,9 @@ _CONFIGURE_DENY_RULES: tuple[str, ...] = (
     "memory.dir",
     "benchmark.data_cache_dir",
     "benchmark.results_dir",
+    "benchmark.repo_runs_jsonl_path",
+    "benchmark.peers.cache_dir",
+    "research_loop.tasks_file",
 )
 
 #: Keys whose new value only takes effect after the server restarts.

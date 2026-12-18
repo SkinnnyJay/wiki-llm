@@ -12,6 +12,7 @@ from lib.config_keys import ENABLED, RESEARCH_LOOP
 from lib.fields import SOURCE
 from lib.hooks import maybe_play_sound
 from lib.layout import JSON_SUFFIX
+from lib.path_safety import resolve_under
 from lib.research_tasks import TASK_HANDLERS, TaskContext
 from lib.text_formats import UTF8
 
@@ -135,7 +136,13 @@ def run_research_loop(
     rcfg = cfg.get(RESEARCH_LOOP) or {}
     if not _enabled_or_listing(rcfg, dry_run=dry_run):
         return 1
-    tasks = _load_task_list(vault / (rcfg.get("tasks_file") or "research-tasks.json"))
+    tasks_path = resolve_under(
+        vault, rcfg.get("tasks_file") or "research-tasks.json", allow_absolute=False
+    )
+    if tasks_path is None:
+        print("research_loop.tasks_file must stay inside the vault", file=sys.stderr)
+        return 1
+    tasks = _load_task_list(tasks_path)
     if tasks is None:
         return 1
     ctx = TaskContext(
