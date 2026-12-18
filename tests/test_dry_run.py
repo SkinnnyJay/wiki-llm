@@ -129,3 +129,34 @@ def test_purge_refuses_a_directory_that_is_not_a_vault(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "not a vault" in result.stderr
     assert (stray / "notes.txt").read_text(encoding="utf-8") == "keep"
+
+
+def _purge(vault: Path, cwd: Path, home: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(LLM_WIKI), "--vault", str(vault), "teardown", "--purge", "--yes"],
+        cwd=str(cwd),
+        env={**os.environ, "LLM_WIKI_SKIP_DOTENV": "1", "HOME": str(home)},
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_purge_refuses_a_vault_that_contains_cwd_or_home(tmp_path: Path) -> None:
+    vault = _vault(tmp_path)
+    inner = vault / "wiki"
+    result = _purge(vault, cwd=inner, home=tmp_path / "elsewhere")
+    assert result.returncode == 1 and "contains" in result.stderr
+    assert (vault / "config.json").is_file()
+    result = _purge(vault, cwd=tmp_path, home=inner)
+    assert result.returncode == 1 and "contains" in result.stderr
+    assert (vault / "config.json").is_file()
+
+
+def test_purge_refuses_a_config_that_is_not_a_vault_marker(tmp_path: Path) -> None:
+    stray = tmp_path / "project"
+    stray.mkdir()
+    (stray / "config.json").write_text('{"name": "my-app"}', encoding="utf-8")
+    (stray / "src.py").write_text("keep", encoding="utf-8")
+    result = _purge(stray, cwd=tmp_path, home=tmp_path / "elsewhere")
+    assert result.returncode == 1 and "not a vault" in result.stderr
+    assert (stray / "src.py").is_file()

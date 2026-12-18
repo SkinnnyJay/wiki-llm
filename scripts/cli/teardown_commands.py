@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -13,6 +14,7 @@ from lib import config_keys
 from lib.config_loader import load_config, resolve_storage_path
 from lib.layout import CONFIG_FILE
 from lib.paths import resolve_vault
+from lib.text_formats import UTF8
 
 from cli import defaults
 from cli.arguments import TeardownArgs
@@ -68,13 +70,26 @@ def _remove_index(path: Path, dry_run: bool) -> None:
         report_removed(path)
 
 
+def _looks_like_vault(vault: Path) -> bool:
+    """A JSON-object config.json next to a wiki/ or raw/ directory."""
+    try:
+        config = json.loads((vault / CONFIG_FILE).read_text(encoding=UTF8))
+    except (OSError, ValueError):
+        return False
+    return isinstance(config, dict) and any((vault / d).is_dir() for d in ("wiki", "raw"))
+
+
 def _purge(vault: Path, options: TeardownArgs) -> int:
     if not options.yes:
         print("Refusing --purge without --yes", file=sys.stderr)
         return 1
-    if not (vault / CONFIG_FILE).is_file() or vault in (Path.home().resolve(), Path(vault.anchor)):
-        print(f"Refusing --purge: {vault} is not a vault (no {CONFIG_FILE})", file=sys.stderr)
+    if not _looks_like_vault(vault) or vault == Path(vault.anchor):
+        print(f"Refusing --purge: {vault} is not a vault", file=sys.stderr)
         return 1
+    for label, place in (("home directory", Path.home()), ("working directory", Path.cwd())):
+        if place.resolve().is_relative_to(vault):
+            print(f"Refusing --purge: {vault} contains your {label}", file=sys.stderr)
+            return 1
     if options.dry_run:
         print(f"Would remove vault directory: {vault}")
         return 0
