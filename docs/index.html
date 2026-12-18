@@ -21,7 +21,7 @@
   <meta property="og:image" content="https://skinnnyjay.github.io/wiki-llm/assets/readme-banner.png" />
   <meta property="og:image:width" content="1376" />
   <meta property="og:image:height" content="768" />
-  <meta property="og:image:alt" content="llm-wiki — knowledge vault workflow for Claude Code" />
+  <meta property="og:image:alt" content="llm-wiki: compile source documents into a cited, linked Markdown wiki for coding agents" />
   <meta property="og:locale" content="en_US" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="llm-wiki — Claude Code plugin for knowledge vaults" />
@@ -30,10 +30,8 @@
     content="llm-wiki: compile source documents into a cited, linked Markdown wiki that coding agents can search."
   />
   <meta name="twitter:image" content="https://skinnnyjay.github.io/wiki-llm/assets/readme-banner.png" />
-  <meta name="twitter:image:alt" content="llm-wiki — knowledge vault workflow for Claude Code" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  <meta name="twitter:image:alt" content="llm-wiki: compile source documents into a cited, linked Markdown wiki for coding agents" />
+  <link rel="preload" href="assets/fonts/dm-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
@@ -41,6 +39,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="wrap wrap-header">
       <div class="site-header-bar">
@@ -86,7 +85,7 @@
       <div class="wrap wrap-content">
         <span class="section-label">Setup</span>
         <h2 id="setup-title">Install</h2>
-        <p class="section-intro">You need Git and Python 3.10 or newer.</p>
+        <p class="section-intro">You need Git and Python 3.12 or newer.</p>
         <article class="detail-card">
           <h3>In Claude Code</h3>
           <pre data-code="claude"><code>/plugin marketplace add https://github.com/SkinnnyJay/wiki-llm
@@ -195,7 +194,7 @@ llm-wiki doctor                # diagnose vault health</code></pre>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/research-loop.md"><code>/llm-wiki:research-loop</code></a></dt>
-                <dd>Run recurring research tasks from research-tasks.json / research-tasks.json (wiki-research-loop skill).</dd>
+                <dd>Run recurring research tasks from research-tasks.json / research-tasks.yaml (wiki-research-loop skill).</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/research.md"><code>/llm-wiki:research</code></a></dt>

@@ -9,6 +9,7 @@ Sibling: ``tests/test_command_index.py`` does the same for ``docs/SLASH-COMMANDS
 
 from __future__ import annotations
 
+import html
 import re
 import sys
 from pathlib import Path
@@ -97,3 +98,34 @@ def test_command_list_styling_hooks_are_intact() -> None:
     html = _html()
     assert 'class="commands-dl slash-commands-dl"' in html
     assert re.search(r'class="commands-dl"', html)
+
+
+def _site_command_descriptions() -> dict[str, str]:
+    """Map slash-command name to the <dd> text under its linked <dt>."""
+    pattern = r'<dt><a href="[^"]*commands/([A-Za-z0-9_-]+)\.md">.*?</dt>\s*<dd>(.*?)</dd>'
+    return {name: html.unescape(text).strip() for name, text in re.findall(pattern, _html(), re.S)}
+
+
+def _frontmatter_description(name: str) -> str:
+    text = (COMMANDS_DIR / f"{name}.md").read_text(encoding="utf-8")
+    match = re.search(r"^description:\s*(.+)$", text, re.M)
+    assert match, f"commands/{name}.md has no description"
+    return match.group(1).strip()
+
+
+def test_site_descriptions_match_command_frontmatter() -> None:
+    """Each catalog blurb is the command's frontmatter description, or a leading part of it."""
+    stale = [
+        name
+        for name, blurb in sorted(_site_command_descriptions().items())
+        if not _frontmatter_description(name).startswith(blurb)
+    ]
+    assert not stale, "docs/index.html descriptions drifted from commands/*.md: " + ", ".join(stale)
+
+
+def test_site_python_requirement_matches_pyproject() -> None:
+    requires = re.search(
+        r'requires-python\s*=\s*">=(\d+\.\d+)"', (REPO / "pyproject.toml").read_text()
+    )
+    assert requires, "pyproject.toml has no requires-python lower bound"
+    assert f"Python {requires.group(1)} or newer" in _html()

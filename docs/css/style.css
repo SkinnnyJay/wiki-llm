@@ -1,4 +1,29 @@
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/dm-sans-latin-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/dm-sans-latin-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/dm-sans-latin-700.woff2") format("woff2");
+}
+
 :root {
+  color-scheme: dark;
   --bg: #070b14;
   --bg-elevated: #0f1629;
   --bg-surface: #131a2e;
@@ -6,7 +31,6 @@
   --text: #e8edf7;
   --text-soft: #cbd5e1;
   --muted: #8b9cb3;
-  --faint: #7587a3;
   --accent: #38bdf8;
   --accent-dim: rgba(56, 189, 248, 0.14);
   --accent2: #a78bfa;
@@ -18,8 +42,7 @@
   --radius: 18px;
   --radius-sm: 12px;
   --radius-xs: 8px;
-  --font: "DM Sans", system-ui, sans-serif;
-  --serif: "Source Serif 4", Georgia, serif;
+  --font: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
@@ -61,8 +84,27 @@ a:hover {
   text-decoration: underline;
 }
 
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 60;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-xs);
+  background: var(--accent);
+  color: #04111d;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+  text-decoration: none;
+}
+
 a:focus-visible,
-button:focus-visible {
+button:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -225,11 +267,11 @@ pre code {
 }
 
 .code-copy-wrap pre {
-  padding-right: 2.75rem;
+  padding-right: 3.5rem;
 }
 
 .code-copy-wrap--labeled pre {
-  padding-right: 6.5rem;
+  padding-right: 8rem;
 }
 
 .code-copy-btn {
@@ -240,8 +282,8 @@ pre code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
@@ -372,6 +414,9 @@ pre code {
 }
 
 .site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.55rem 0.95rem;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -647,16 +692,8 @@ pre code {
     width: 100%;
   }
 
-  .site-nav a,
-.detail-card,
-pre {
-    padding-left: 0.9rem;
-    padding-right: 0.9rem;
-  }
-
   .detail-card {
-    padding-top: 1rem;
-    padding-bottom: 1rem;
+    padding: 1rem 0.9rem;
   }
 
   .hero-stack h1 {
@@ -671,4 +708,22 @@ pre {
 .detail-card summary {
   cursor: pointer;
   font-weight: 600;
+  padding: 0.6rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .code-copy-btn {
+    transition: none;
+  }
+
+  .button:hover,
+  .button:focus-visible {
+    transform: none;
+  }
+}
+
+.detail-card li > a {
+  display: inline-block;
+  padding: 0.3rem 0;
 }

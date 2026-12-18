@@ -3,6 +3,9 @@ llm-wiki is distributed under the MIT License. See LICENSE.
 The optional static viewer loads D3, marked, and DOMPurify from jsDelivr at runtime.
 Those third-party projects remain subject to their own licenses and notices.
 
+The project website (docs/) self-hosts DM Sans, copyright 2014 The DM Sans Project
+Authors, under the SIL Open Font License 1.1. See docs/assets/fonts/OFL.txt.
+
 docs/assets/logo.png carries C2PA content credentials that name a Google
 generative AI tool as its creator and record a SynthID watermark step. If you
 redistribute or modify that file, follow the terms of the tool that made it.
