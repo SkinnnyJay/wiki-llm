@@ -52,6 +52,8 @@ Skills should always show the **CLI form first** and note the MCP equivalent par
 
 **HTTP (`--transport sse`):** The same tool surface is available over **plaintext HTTP** on `mcp.host`/`mcp.port`. Binding to **non-loopback** addresses exposes the vault to the LAN unless firewalled. Prefer **`127.0.0.1`**, use **`mcp.sse_require_loopback`** / **`mcp.sse_token`** (see config keys below), or put a reverse proxy with TLS in front for remote use.
 
+**Web app (`apps/web`):** separate from MCP. Its secret `ACP_WEB_TOKEN` stays server-side; the browser gets an httpOnly `SameSite=Strict` session cookie from `POST /api/session` (loopback, same-origin only), and scripts use a bearer token. See [`docs/ENV.md`](../../docs/ENV.md#web-app-appsweb).
+
 **Secrets:** `wiki_read_page` only reads under **`wiki/`**, **`raw/`**, or **`outputs/`** (not `config.json`). Do not store raw API keys in tracked files; use env vars (see [`docs/ENV.md`](../../docs/ENV.md)).
 
 ---

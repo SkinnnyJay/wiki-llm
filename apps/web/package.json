@@ -24,7 +24,7 @@
     "lint:strings": "node scripts/check-magic-strings.mjs",
     "typecheck": "tsc --noEmit",
     "test:unit": "tsx --test src/lib/*.test.ts",
-    "test:http": "node scripts/http-smoke.mjs"
+    "test:http": "node scripts/check-client-bundle.mjs && node scripts/http-smoke.mjs"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.51",

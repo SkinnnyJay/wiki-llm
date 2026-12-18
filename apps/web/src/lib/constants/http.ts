@@ -3,3 +3,7 @@ export const CHAT_API_PATH = "/api/chat";
 export const CONFIG_API_PATH = "/api/config";
 export const UTF8_ENCODING = "utf8";
 export const LOOPBACK_HOST = "127.0.0.1";
+export const SESSION_API_PATH = "/api/session";
+export const SESSION_COOKIE = "acp_web_session";
+export const SAME_ORIGIN = "same-origin";
+export const SHA256 = "sha256";

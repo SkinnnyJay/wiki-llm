@@ -13,9 +13,8 @@ import {
   STREAMING_STATUS,
   SUBMITTED_STATUS,
 } from "@/lib/constants/agent-protocol";
-import { CHAT_API_PATH } from "@/lib/constants/http";
+import { CHAT_API_PATH, SAME_ORIGIN } from "@/lib/constants/http";
 import { cn } from "@/lib/utils";
-import { webAuthHeaders } from "@/lib/web-token-client";
 import type { DeskState } from "@/types/desk";
 
 function useDeskChat(chatId: string, sessionName: string) {
@@ -23,7 +22,7 @@ function useDeskChat(chatId: string, sessionName: string) {
     () =>
       new DefaultChatTransport({
         api: CHAT_API_PATH,
-        headers: webAuthHeaders(),
+        credentials: SAME_ORIGIN,
         prepareSendMessagesRequest: ({ id, messages, body }) => ({
           body: {
             ...(body ?? {}),

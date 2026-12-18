@@ -62,7 +62,6 @@ const child = spawn(
     env: {
       ...process.env,
       ACP_WEB_TOKEN: token,
-      NEXT_PUBLIC_ACP_WEB_TOKEN: token,
       ACP_WORKSPACE: join(process.cwd(), "../.."),
     },
     stdio: ["ignore", PIPE_STDIO, PIPE_STDIO],
@@ -151,6 +150,14 @@ try {
     HTTP_OK,
   );
   await assertRejectedHost();
+  const session = await fetch(`${baseUrl}/api/session`, {
+    method: POST_METHOD,
+  });
+  const cookie = session.headers.get("set-cookie")?.split(";")[0] ?? "";
+  if (session.status !== HTTP_OK || cookie.includes(token)) {
+    throw new Error(`POST /api/session: unexpected ${session.status}`);
+  }
+  await assertStatus(CONFIG_API_PATH, { headers: { cookie } }, HTTP_OK);
   await assertStatus(
     CHAT_API_PATH,
     {

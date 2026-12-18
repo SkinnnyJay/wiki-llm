@@ -9,14 +9,17 @@ import {
   STATUS_LOADING,
   STATUS_READY,
 } from "@/lib/constants/desk-status";
-import { CONFIG_API_PATH } from "@/lib/constants/http";
+import {
+  CONFIG_API_PATH,
+  SAME_ORIGIN,
+  SESSION_API_PATH,
+} from "@/lib/constants/http";
 import { decodeDeskConfig } from "@/lib/desk-config";
 import {
   DEFAULT_SESSION_NAME,
   GENERATED_SESSION_ID_LENGTH,
   RECENT_SESSION_LIMIT,
 } from "@/lib/session-name";
-import { webAuthHeaders } from "@/lib/web-token-client";
 import type { DeskState } from "@/types/desk";
 
 const HEX_RADIX = 16;
@@ -31,9 +34,16 @@ function randomSessionName() {
 }
 
 async function fetchDeskConfig() {
+  const session = await fetch(SESSION_API_PATH, {
+    method: "POST",
+    credentials: SAME_ORIGIN,
+  });
+  if (!session.ok) {
+    throw new Error(`/api/session responded ${session.status}`);
+  }
   const res = await fetch(CONFIG_API_PATH, {
     method: "GET",
-    headers: webAuthHeaders(),
+    credentials: SAME_ORIGIN,
   });
   if (!res.ok) {
     throw new Error(`/api/config responded ${res.status}`);

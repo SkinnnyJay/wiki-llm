@@ -26,7 +26,7 @@ This app is for a **trusted operator on loopback**. Do not expose it on a public
 ```bash
 cd apps/web
 cp .env.example .env.local
-# Set ACP_WORKSPACE, ACP_WEB_TOKEN, and NEXT_PUBLIC_ACP_WEB_TOKEN (same secret).
+# Set ACP_WORKSPACE and ACP_WEB_TOKEN.
 # Optionally set LLM_WIKI_PLUGIN_ROOT if the server cannot walk up to the plugin checkout.
 npm install
 npm run typecheck   # optional
@@ -46,7 +46,7 @@ npm run test:http
 token, host, and invalid-request boundaries. It does not send a valid chat turn
 or require credentials for Claude.
 
-`ACP_WEB_TOKEN` is **required**. `/api/chat` and `/api/config` reject missing or invalid tokens (SHA-256 + `crypto.timingSafeEqual`), and reject non-loopback `Host` / `X-Forwarded-Host`. The browser sends the matching `NEXT_PUBLIC_ACP_WEB_TOKEN` as `Authorization: Bearer …` / `X-ACP-Web-Token` (visible in the client bundle — localhost desk only).
+`ACP_WEB_TOKEN` is **required** and stays server-side (never a `NEXT_PUBLIC_` variable, never in the client bundle). On load the page calls `POST /api/session`, which sets an httpOnly, `SameSite=Strict` cookie holding an HMAC of the secret; `/api/chat` and `/api/config` accept that cookie, or `Authorization: Bearer <token>` / `X-ACP-Web-Token` from scripts (SHA-256 + `crypto.timingSafeEqual`). Every route also rejects a non-loopback `Host` or `Origin`, and `/api/session` rejects cross-site fetches. `npm run test:http` greps `.next/static` to confirm the secret is not bundled.
 
 ## How it works
 
