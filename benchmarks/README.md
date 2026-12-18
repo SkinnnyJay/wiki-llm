@@ -171,4 +171,4 @@ Session order is derived from search result paths mapped back to `session_id` fr
 
 ## Tuning
 
-Record a baseline (`benchmark run lme --limit 0` for all 500 questions), change one `benchmark.search.*` or `benchmark.chunking.*` setting, run again, and compare with `benchmark report` or `benchmark compare`. Use `benchmark analyze` to read the misses. Keep a change only if recall@5 does not drop.
+Record a baseline (`benchmark run lme --limit 0` for all 500 questions), change one `benchmark.search.*` setting, run again, and compare with `benchmark report` or `benchmark compare`. Use `benchmark analyze` to read the misses. Keep a change only if recall@5 does not drop.

@@ -162,7 +162,7 @@ Vault Git is separate from your project's repository.
 
 `storage.search_db`, `kg_db`, `kg_sqlite_db`, `chromadb_dir` and `metrics_db` name the index files. Paths must stay inside the vault.
 
-`performance.sqlite` sets `journal_mode` (`wal`), `synchronous` (`normal`), `cache_size`, `mmap_size` and `busy_timeout`. `performance.chromadb` sets `collection_name`, `distance_fn`, `batch_size` and `embedding_model`. Change these only after measuring a problem.
+`performance.sqlite` sets `journal_mode` (`wal`), `synchronous` (`normal`), `cache_size`, `mmap_size` and `busy_timeout`. `performance.chromadb` sets `collection_name`, `distance_fn` and `batch_size`. Change these only after measuring a problem.
 
 ## `metrics`, `benchmark`
 

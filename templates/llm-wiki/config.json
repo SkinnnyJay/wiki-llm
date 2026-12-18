@@ -202,7 +202,6 @@
       "collection_name": "wiki_pages",
       "distance_fn": "cosine",
       "batch_size": 100,
-      "embedding_model": "default",
       "_comment_distance": "Options: cosine | l2 | ip (inner product)"
     }
   },

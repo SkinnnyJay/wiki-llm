@@ -171,7 +171,6 @@ DEFAULTS: dict[str, Any] = {
             "collection_name": "wiki_pages",
             "distance_fn": COSINE,
             "batch_size": 100,
-            "embedding_model": choices.DEFAULT,
         },
     },
     "metrics": {
@@ -191,10 +190,7 @@ DEFAULTS: dict[str, Any] = {
         "search": {
             "backend": FTS5,
             "hybrid_enabled": False,
-            "hybrid_fusion": "rrf",
             "hybrid_k": 60,
-            "query_expansion": False,
-            "triple_fts_rrf": False,
             "prf_rrf": True,
             "tfidf_rrf": True,
             "tfidf_head_tail": True,
@@ -239,11 +235,6 @@ DEFAULTS: dict[str, Any] = {
                 "session_dedup": False,
                 "cross_encoder_model": "mixedbread-ai/mxbai-rerank-large-v1",
             },
-        },
-        "chunking": {
-            "strategy": "document",
-            "chunk_size": 512,
-            "chunk_overlap": 128,
         },
         "steno": {
             "vowel_drop_min_length": 5,

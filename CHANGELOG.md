@@ -7,6 +7,9 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Removed
+- Unused config defaults `benchmark.chunking`, `benchmark.search.hybrid_fusion`, `query_expansion`, `triple_fts_rrf` and `performance.chromadb.embedding_model`. Existing vaults that still set them load without error.
+
 ### Changed
 - `docs/INSTALL.md` has a "Use with Codex" section with the `codex mcp add` command.
 - The minimum Python version is now 3.12, the oldest version CI tests.
