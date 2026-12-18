@@ -3,7 +3,7 @@
 The block below is generated; see the first pitfall before editing it.
 
 <!-- BEGIN AGENTS_SHARED -->
-This repo is the llm-wiki plugin: a Python CLI (`bin/llm-wiki`), slash commands, skills and agents that maintain a markdown knowledge vault with `raw/` (sources), `wiki/` (curated pages) and `outputs/` (drafts). Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing anything, and use the [docs index](docs/README.md) to find the rest.
+This repo is the llm-wiki plugin: a Python CLI (`bin/llm-wiki`), slash commands, skills and agents that maintain a markdown knowledge vault with `raw/` (sources), `wiki/` (curated pages) and `outputs/` (drafts). Read [CONTRIBUTING.md](https://github.com/SkinnnyJay/wiki-llm/blob/main/CONTRIBUTING.md) before changing anything, and use the [docs index](https://github.com/SkinnnyJay/wiki-llm/blob/main/docs/README.md) to find the rest.
 
 ## 1. Think Before Coding
 

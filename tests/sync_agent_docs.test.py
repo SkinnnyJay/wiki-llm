@@ -128,3 +128,16 @@ def test_agent_docs_runs_by_path_without_scripts_on_the_path(tmp_path: Path) -> 
         text=True,
     )
     assert r.returncode == 0, r.stderr + r.stdout
+
+
+def test_shared_doc_links_resolve_from_every_generated_file() -> None:
+    """Copied to the repo root and rules/, so links must be absolute."""
+    import re
+
+    text = (REPO / "docs" / "AGENTS.shared.md").read_text(encoding="utf-8")
+    relative = [
+        target
+        for target in re.findall(r"\]\(([^)\s]+)\)", text)
+        if not target.startswith(("http://", "https://", "#"))
+    ]
+    assert relative == []
