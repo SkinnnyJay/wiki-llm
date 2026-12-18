@@ -2,10 +2,38 @@
 
 from __future__ import annotations
 
+import ipaddress
 import sys
 from typing import Any
+from urllib.parse import urlsplit
 
 from lib import choices
+
+LOOPBACK_NAMES = ("localhost", "::1", "127.0.0.1")
+LOOPBACK_HOST = LOOPBACK_NAMES[-1]
+
+
+def is_loopback_host(host: str) -> bool:
+    """True when `host` names the local machine."""
+    hl = (host or "").strip().lower()
+    if hl in LOOPBACK_NAMES:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def is_loopback_origin(header: str) -> bool:
+    """True when a Host or Origin header value names the local machine."""
+    value = header.strip()
+    if "//" not in value:
+        value = f"//{value}"
+    try:
+        hostname = urlsplit(value).hostname
+    except ValueError:
+        return False
+    return is_loopback_host(hostname or "")
 
 
 def _refuse(message: str) -> None:

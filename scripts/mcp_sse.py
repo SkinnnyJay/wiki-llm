@@ -11,7 +11,6 @@ as application/json.
 
 from __future__ import annotations
 
-import ipaddress
 import os
 import sys
 from pathlib import Path
@@ -23,7 +22,8 @@ from mcp_protocol.http_handler import (
     Bridge,
     bound_handler,
 )
-from mcp_protocol.http_policy import require_safe_binding
+from mcp_protocol.http_policy import LOOPBACK_HOST as LOOPBACK_HOST
+from mcp_protocol.http_policy import is_loopback_host, require_safe_binding
 from mcp_protocol.http_server import (
     MCP_HTTP_CLIENT_TIMEOUT_SECONDS as MCP_HTTP_CLIENT_TIMEOUT_SECONDS,
 )
@@ -34,20 +34,6 @@ from mcp_protocol.http_server import (
     BoundedMCPHTTPServer,
 )
 from script_common import VAULT_ENV
-
-LOOPBACK_NAMES = ("localhost", "::1", "127.0.0.1")
-LOOPBACK_HOST = LOOPBACK_NAMES[-1]
-
-
-def is_loopback_host(host: str) -> bool:
-    """True when `host` names the local machine."""
-    hl = (host or "").strip().lower()
-    if hl in LOOPBACK_NAMES:
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 def run_sse_server(
@@ -70,7 +56,8 @@ def run_sse_server(
         raise SystemExit(1)
     logger = mcp_server.get_logger()
 
-    handler = bound_handler(Bridge(auth_token, mcp_server))
+    local_only = not auth_token and is_loopback_host(host)
+    handler = bound_handler(Bridge(auth_token, mcp_server, local_only=local_only))
     httpd = BoundedMCPHTTPServer((host, port), handler)
     logger.info("llm-wiki MCP HTTP listening on http://%s:%s/ (POST JSON-RPC)", host, port)
     try:

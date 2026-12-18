@@ -17,6 +17,9 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - New guides for ingest adapters and file formats, and a full `config.json` reference.
 
 ### Security
+- **HTTP MCP without a token** — a loopback server rejects requests whose `Host` or `Origin` is not loopback (403), closing DNS rebinding from web pages.
+- **`teardown --purge`** — refuses a directory without `config.json`, the home directory and the filesystem root; reports a failed delete.
+- **`atomic_write_json`** — unique temp file per write, keeps the target's file mode (API keys in `settings.json` stay 0600) and writes through symlinks.
 - **MCP local ingest gate** — block all local-path adapters (`file`, `pdf`, `pdf-*`, `convo`) when `allow_local_file_ingest` is false (hyphenated IDs + convo).
 - **`wiki_configure`** — empty allowlist also denies `hooks.*` (blocks sound-command RCE via MCP).
 - **`wiki_read_page`** — restricted to `wiki/`, `raw/`, `outputs/` (no `config.json` / token reads).

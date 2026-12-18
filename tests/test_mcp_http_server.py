@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from http.server import BaseHTTPRequestHandler
 
 import pytest
@@ -38,9 +39,9 @@ def test_loopback_predicate_is_defined_once() -> None:
     """The loopback predicate has one definition."""
     import inspect
 
-    import mcp_sse
+    from mcp_protocol import http_policy
 
-    src = inspect.getsource(mcp_sse)
+    src = inspect.getsource(http_policy)
     assert src.count('("localhost", "::1", "127.0.0.1")') == 1
 
 
@@ -61,3 +62,51 @@ def test_is_loopback_host(host: str, expected: bool) -> None:
     from mcp_sse import is_loopback_host
 
     assert is_loopback_host(host) is expected
+
+
+class _EchoServer:
+    def get_logger(self) -> logging.Logger:
+        return logging.getLogger("test-mcp-http")
+
+    def handle_request(self, request: dict[str, object]) -> dict[str, object]:
+        return {"jsonrpc": "2.0", "id": request.get("id"), "result": "ok"}
+
+
+def _post(port: int, headers: dict[str, str]) -> int:
+    import http.client
+
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    body = '{"jsonrpc": "2.0", "id": 1, "method": "ping"}'
+    conn.request("POST", "/mcp", body, {"Content-Type": "application/json", **headers})
+    status = conn.getresponse().status
+    conn.close()
+    return status
+
+
+@pytest.mark.parametrize(
+    "headers,status",
+    [
+        ({}, 200),
+        ({"Host": "localhost:8000", "Origin": "http://127.0.0.1:3000"}, 200),
+        ({"Host": "evil.example.com:8000"}, 403),
+        ({"Origin": "http://evil.example.com"}, 403),
+        ({"Origin": "null"}, 403),
+    ],
+)
+def test_tokenless_loopback_server_rejects_foreign_host_and_origin(
+    headers: dict[str, str], status: int
+) -> None:
+    import threading
+
+    from mcp_protocol.http_handler import Bridge, bound_handler
+
+    bridge = Bridge("", _EchoServer(), local_only=True)
+    httpd = BoundedMCPHTTPServer(("127.0.0.1", 0), bound_handler(bridge))
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        assert _post(httpd.server_address[1], headers) == status
+    finally:
+        httpd.shutdown()
+        thread.join(5)
+        httpd.server_close()

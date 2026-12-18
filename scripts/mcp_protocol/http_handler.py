@@ -12,6 +12,7 @@ from typing import Any, ClassVar, cast
 from script_common import MESSAGE_KEY
 
 from mcp_protocol.envelopes import INVALID_REQUEST, PARSE_ERROR, SERVER_ERROR, error_response
+from mcp_protocol.http_policy import is_loopback_origin
 
 # Cap POST body size (Content-Length) to avoid memory exhaustion.
 _MAX_HTTP_JSON_BYTES = 32 * 1024 * 1024
@@ -25,6 +26,7 @@ HTTP_OK = 200
 HTTP_NO_CONTENT = 204
 HTTP_BAD_REQUEST = 400
 HTTP_UNAUTHORIZED = 401
+HTTP_FORBIDDEN = 403
 HTTP_NOT_FOUND = 404
 HTTP_TOO_LARGE = 413
 
@@ -35,6 +37,9 @@ class Bridge:
 
     auth_token: str
     mcp_server: Any
+    # Without a token only this machine may call; Host and Origin must say so, which
+    # stops a web page from reaching the server through DNS rebinding.
+    local_only: bool = False
 
 
 class MCPHTTPHandler(BaseHTTPRequestHandler):
@@ -43,6 +48,10 @@ class MCPHTTPHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if self.path not in ("/", "/mcp"):
             self.send_error(HTTP_NOT_FOUND, "POST / or /mcp only")
+            return
+        if self.bridge.local_only and not self._from_local_page():
+            forbidden = error_response(None, SERVER_ERROR, "Forbidden host or origin")
+            self._send_json(HTTP_FORBIDDEN, forbidden)
             return
         if not self._authorized():
             unauthorized = error_response(None, SERVER_ERROR, "Unauthorized")
@@ -61,6 +70,13 @@ class MCPHTTPHandler(BaseHTTPRequestHandler):
 
     def log_message(self, fmt: str, *args: object) -> None:
         self.bridge.mcp_server.get_logger().debug("%s - %s", self.address_string(), fmt % args)
+
+    def _from_local_page(self) -> bool:
+        host = self.headers.get("Host", "")
+        origin = self.headers.get("Origin")
+        if not is_loopback_origin(host):
+            return False
+        return origin is None or is_loopback_origin(origin)
 
     def _authorized(self) -> bool:
         token = self.bridge.auth_token
