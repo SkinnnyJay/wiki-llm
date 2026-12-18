@@ -112,7 +112,7 @@ def cmd_smoke_test(args) -> int:
 
     cmd: list[str] = [sys.executable, "-m", "pytest"]
     if getattr(args, "only_contracts", False):
-        cmd.append(str(tests_dir / "plugin_contracts.test.py"))
+        cmd.append(str(tests_dir / "test_plugin_contracts.py"))
     elif getattr(args, "replay", False):
         cmd.extend([str(tests_dir), "-m", "replay"])
     else:

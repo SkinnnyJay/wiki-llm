@@ -3,7 +3,7 @@
 Three documents instructed agents to run `llm-wiki ingest marker`; the registered
 id is `pdf-marker`, so the command exits non-zero via
 `registry.run_ingest`'s "Unknown adapter" SystemExit. The existing doc guard in
-plugin_contracts.test.py skips `references/` entirely and only inspects the first
+test_plugin_contracts.py skips `references/` entirely and only inspects the first
 token after `llm-wiki`, so `ingest marker` passed both checks.
 """
 

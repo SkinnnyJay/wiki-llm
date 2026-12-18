@@ -50,7 +50,7 @@ def add_smoke_test(sub: argparse._SubParsersAction) -> None:
     )
     add_switch(pst, "-v", "--verbose", help="pytest -v")
     add_tier_flags(pst)
-    add_switch(pst, "--only-contracts", help="Run only tests/plugin_contracts.test.py")
+    add_switch(pst, "--only-contracts", help="Run only tests/test_plugin_contracts.py")
     add_switch(
         pst, "--replay", help="Run only golden replay tests (tests marked @pytest.mark.replay)"
     )
