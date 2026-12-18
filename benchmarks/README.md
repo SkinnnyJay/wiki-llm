@@ -1,34 +1,34 @@
-# wiki-llm benchmarks
+# llm-wiki benchmarks
 
 Measure retrieval quality (recall@K, NDCG@K) for vault search backends and optional text compressors.
 
-## Metrics storage (where results go)
+## Metrics storage
 
-- **Primary:** Benchmark keys (`benchmark.lme.recall_at_5`, etc.) are written to the vault **`storage.metrics_db`** file (default **`llm-wiki/.metrics.jsonl`**) when `benchmark.auto_record_metrics` is true — same append-only JSONL as optional operational metrics (`search.*`, `mcp.*`, …), distinguished by **`key`** prefix.
-- **Optional git-tracked mirror:** Set **`benchmark.append_repo_runs_jsonl`** to **`true`** in `config.json` to also append one line per run to **`docs/memory/benchmarks/metrics/runs.jsonl`** inside the **plugin** clone (for charts and CI). Default is **`false`** so normal runs do not dirty the repo.
+- Primary: Benchmark keys (`benchmark.lme.recall_at_5`, etc.) are written to the vault `storage.metrics_db` file (default `llm-wiki/.metrics.jsonl`) when `benchmark.auto_record_metrics` is true. It is the same append-only JSONL as optional operational metrics (`search.*`, `mcp.*`, …), distinguished by `key` prefix.
+- Optional git-tracked mirror: Set `benchmark.append_repo_runs_jsonl` to `true` in `config.json` to also append one line per run to `docs/memory/benchmarks/metrics/runs.jsonl` inside the plugin clone (for charts and CI). Default is `false` so normal runs do not dirty the repo.
 
 ## Prerequisites
 
 - Repo root on `PYTHONPATH` when importing (the `llm-wiki benchmark` CLI adds this).
-- Python 3.10+ with `scripts/` dependencies (see project `README.md`).
-- Optional: `chromadb` for semantic / hybrid search — install from repo root with **`pip install -r requirements-optional.txt`** (version range pinned there; avoids surprise on-disk breaks across major Chroma releases).
+- Python 3.12+ with `scripts/` dependencies (see project `README.md`).
+- Optional: `chromadb` for semantic / hybrid search: install from the repo root with `pip install -r requirements-optional.txt` (version range pinned there; avoids surprise on-disk breaks across major Chroma releases).
 
 ## LME (LongMemEval-style)
 
-The **LME** runner (`benchmarks/lme_bench.py`) downloads the public Hugging Face cleaned JSON (cached under `benchmark.data_cache_dir`, default `~/.cache/llm-wiki-benchmarks/lme_s_cleaned.json`) and evaluates **one haystack per question** against wiki-llm indexing.
+The LME runner (`benchmarks/lme_bench.py`) downloads the public Hugging Face cleaned JSON (cached under `benchmark.data_cache_dir`, default `~/.cache/llm-wiki-benchmarks/lme_s_cleaned.json`) and evaluates one haystack per question against llm-wiki indexing.
 
 ### Retrieval pipeline (FTS5)
 
-1. **Safe MATCH queries** — Questions go through `prepare_fts5_match_query()` in `scripts/lib/search_text.py` so punctuation such as `?` does not break FTS5 `MATCH` (which previously returned **zero** hits for many questions).
-2. **Full shortlist** — `n_fetch` is at least the haystack size so the gold session is not truncated by `LIMIT`.
-3. **One token pass per question** — Each bench markdown file is read once into `docs_tokens` for PRF mining and haystack TF×IDF (fast path).
-4. **RRF fusion** — By default: duplicated OR BM25 list (`rrf_boost_or`, weights FTS), PRF-augmented search (16 terms from top-1 hit), haystack TF×IDF + question **bigram** bonus (weighted via `tfidf_rrf_weight`), optional **AND** query list (`and_rrf`), fused with reciprocal rank fusion. TF×IDF tokens use **head+tail** windows (`tfidf_head_tail`) so long sessions still contribute tail vocabulary. Optional **`or_late_rrf_weight`** re-fuses the merged list with a fresh OR BM25 ranking. Default in `config_loader` is **0.15** (helps late-BM25 recall without dropping TF×IDF entirely).
-5. **Heuristic limits** — Some misses are semantic or paraphrase gaps that lexical ranking does not fix; **`benchmark analyze`** lists them. **`rerank_enabled`**, **`lexical_rrf`** and **`refine_head_lexical`** can lower aggregate R@5, so measure on the full set before enabling them.
-6. **Optional LLM rerank** — Set `benchmark.search.rerank_llm.enabled` to true, **or** export `LLM_WIKI_BENCHMARK_LLM=1`. **`invoke`**: **`auto`** (default; picks a backend from the API keys and CLIs available), **`anthropic_api`** (`ANTHROPIC_API_KEY` / `api_key_env`), **`openai_api`** (`OPENAI_API_KEY`; set `model` to an OpenAI model id), **`claude_cli`**, **`codex_cli`**, **`custom_cli`**, or **`cross_encoder`** (local model, `pip install sentence-transformers`, model set by `cross_encoder_model`; no API key). Default **`model`** is **`claude-sonnet-4-6`**. Up to **80** documents per question, **head+tail** excerpts; up to **five** doc indices, best first. ~**500** LLM calls for a full 500-question run. **MCP:** `wiki_benchmark_run` runs the same suites from an editor session (`use_llm`: true toggles the env flag for that run).
-   - **Fusion (default on):** `fuse_original_rrf` (default **true**) blends the LLM’s ordering with the pre-LLM retrieval order via weighted RRF (`fuse_original_weight`, default **0.35**) so a bad rerank pass does not wipe out strong BM25/PRF hits. Set `fuse_original_rrf` to **false** to use the LLM order only.
-   - **Adaptive LLM calls:** `invoke_when`: **always** (default) or **adaptive** — cheap lexical scores on the top `adaptive_head` paths vs a `adaptive_lookback` tail window; skips the LLM when the head looks strong and the tail is not competitive (fewer API calls; intended to avoid regressions on easy questions). Summary includes **`llm_adaptive_skips`** and **`llm_adaptive_confidence_mean`** (mean of `compute_rerank_confidence` scores on adaptive runs). **`adaptive_confidence_threshold`** (default **0.5**) — skip LLM when confidence ≥ threshold (higher = more skips). Tune `adaptive_tail_margin`, `adaptive_min_head_lex`, `adaptive_max_chars`.
-   - **Parallel LLM rerank:** `parallel_workers` (default **1**) — when **> 1**, LME defers LLM rerank to a thread pool after retrieval (each question uses a separate vault under `.benchmark_run/q_<idx>/` so vaults stay concurrent-safe). Combine with **`rerank_llm.enabled`** / `LLM_WIKI_BENCHMARK_LLM=1`. Typical **4–8** workers for wall-clock speedup on CLI/API rerank.
-   - **Persistent Claude CLI pool:** `persistent_cli_pool` (default **false**), **`persistent_pool_size`** (default **4**) — keep a long-lived **`claude`** stream-json session per pool worker (Unix/macOS); falls back to one-shot `claude --print` on Windows or when the stream fails. Only applies to **`claude_cli`** / **`invoke: auto`** when Claude is selected.
+1. Safe MATCH queries: Questions go through `prepare_fts5_match_query()` in `scripts/lib/search_text.py` so punctuation such as `?` does not break FTS5 `MATCH`.
+2. Full shortlist: `n_fetch` is at least the haystack size so the gold session is not truncated by `LIMIT`.
+3. One token pass per question: Each bench markdown file is read once into `docs_tokens` for PRF mining and haystack TF×IDF (fast path).
+4. RRF fusion: By default: duplicated OR BM25 list (`rrf_boost_or`, weights FTS), PRF-augmented search (16 terms from top-1 hit), haystack TF×IDF + question bigram bonus (weighted via `tfidf_rrf_weight`), optional AND query list (`and_rrf`), fused with reciprocal rank fusion. TF×IDF tokens use head+tail windows (`tfidf_head_tail`) so long sessions still contribute tail vocabulary. Optional `or_late_rrf_weight` re-fuses the merged list with a fresh OR BM25 ranking. Default in `config_loader` is 0.15 (helps late-BM25 recall without dropping TF×IDF entirely).
+5. Heuristic limits: Some misses are semantic or paraphrase gaps that lexical ranking does not fix; `benchmark analyze` lists them. `rerank_enabled`, `lexical_rrf` and `refine_head_lexical` can lower aggregate R@5, so measure on the full set before enabling them.
+6. Optional LLM rerank: Set `benchmark.search.rerank_llm.enabled` to true, or export `LLM_WIKI_BENCHMARK_LLM=1`. `invoke`: `auto` (default; picks a backend from the API keys and CLIs available), `anthropic_api` (`ANTHROPIC_API_KEY` / `api_key_env`), `openai_api` (`OPENAI_API_KEY`; set `model` to an OpenAI model id), `claude_cli`, `codex_cli`, `custom_cli`, or `cross_encoder` (local model, `pip install sentence-transformers`, model set by `cross_encoder_model`; no API key). Default `model` is `claude-sonnet-4-6`. Up to 80 documents per question, head+tail excerpts; up to five doc indices, best first. ~500 LLM calls for a full 500-question run. MCP: `wiki_benchmark_run` runs the same suites from an editor session (`use_llm`: true toggles the env flag for that run).
+   - Fusion (default on): `fuse_original_rrf` (default true) blends the LLM’s ordering with the pre-LLM retrieval order via weighted RRF (`fuse_original_weight`, default 0.35) so a bad rerank pass does not wipe out strong BM25/PRF hits. Set `fuse_original_rrf` to false to use the LLM order only.
+   - Adaptive LLM calls: `invoke_when`: always (default) or adaptive. Adaptive uses cheap lexical scores on the top `adaptive_head` paths vs a `adaptive_lookback` tail window; skips the LLM when the head looks strong and the tail is not competitive (fewer API calls; intended to avoid regressions on easy questions). Summary includes `llm_adaptive_skips` and `llm_adaptive_confidence_mean` (mean of `compute_rerank_confidence` scores on adaptive runs). `adaptive_confidence_threshold` (default 0.5) skips the LLM when confidence is at or above the threshold; higher means more skips. Tune `adaptive_tail_margin`, `adaptive_min_head_lex`, `adaptive_max_chars`.
+   - Parallel LLM rerank: `parallel_workers` (default 1). When above 1, LME defers LLM rerank to a thread pool after retrieval (each question uses a separate vault under `.benchmark_run/q_<idx>/` so vaults stay concurrent-safe). Combine with `rerank_llm.enabled` / `LLM_WIKI_BENCHMARK_LLM=1`. Typical 4–8 workers for wall-clock speedup on CLI/API rerank.
+   - Persistent Claude CLI pool: `persistent_cli_pool` (default false), `persistent_pool_size` (default 4) keep a long-lived `claude` stream-json session per pool worker (Unix/macOS); falls back to one-shot `claude --print` on Windows or when the stream fails. Only applies to `claude_cli` / `invoke: auto` when Claude is selected.
 
 ### Comparing rerank settings
 
@@ -45,18 +45,18 @@ LLM_WIKI_BENCHMARK_LLM=1 python3 benchmarks/iterate_lme_rerank.py --iterations 2
 | `--limit` | Typical use |
 |-----------|-------------|
 | `10`–`50` | Quick sanity / CI-style smoke |
-| **`250`** | **Mid eval** — ~half the LME JSON cost of 500; still uses **prefix order** (first N questions), not random sampling |
-| `0` | **Full** LME set (**500** questions on the default HF cleaned JSON) — headline number |
+| `250` | Mid eval (about half the LME JSON cost of 500); still uses prefix order (first N questions), not random sampling |
+| `0` | Full LME set (500 questions on the default HF cleaned JSON), the headline number |
 
-A **250-slice** estimates the full score but has **higher variance** than 500. **Confirm** important claims on **`--limit 0`**. LoCoMo / ConvoMem: `--limit` caps the number of QA rows after conversion (`benchmark run locomo --limit 250`).
+A 250-slice estimates the full score but has higher variance than 500. Confirm important claims on `--limit 0`. LoCoMo / ConvoMem: `--limit` caps the number of QA rows after conversion (`benchmark run locomo --limit 250`).
 
-### List suites 
+### List suites
 
 ```bash
 python3 scripts/llm_wiki.py benchmark suites
 ```
 
-Prints a short table of **LongMemEval (LME)**, **LoCoMo**, and **ConvoMem** with CLI names, metric keys, and example commands. Same text lives in `benchmarks/suite_help.py`.
+Prints a short table of LongMemEval (LME), LoCoMo, and ConvoMem with CLI names, metric keys, and example commands. Same text lives in `benchmarks/suite_help.py`.
 
 ### CLI
 
@@ -74,15 +74,15 @@ python3 scripts/llm_wiki.py benchmark analyze --json
 
 `benchmark compare` diffs two recent `benchmark.lme.recall_at_5` snapshots (indices `--a` / `--b`, default last two).
 
-`benchmark analyze` (default `--suite lme`) prints bucket counts, **`question_id`** list, and one line per miss (from `<vault>/.benchmarks/lme_failures.jsonl`). Use **`--failures PATH`** to read a saved JSONL; **`--json`** for machine-readable output (includes full rows). Works even when `benchmark.enabled` is false (read-only).
+`benchmark analyze` (default `--suite lme`) prints bucket counts, `question_id` list, and one line per miss (from `<vault>/.benchmarks/lme_failures.jsonl`). Use `--failures PATH` to read a saved JSONL; `--json` for machine-readable output (includes full rows). Works even when `benchmark.enabled` is false (read-only).
 
-**After a missy run:** use the printed `question_id` values to spot-check retrieval order, then try **`benchmark.search.rerank_llm.model`** (e.g. a stronger Claude snapshot), **`fuse_original_weight`** (lower → trust LLM order more; raise if R@5 drops), or **`max_chars`** / **`excerpt_mode`** — re-measure full **500** after each change.
+After a missy run: use the printed `question_id` values to spot-check retrieval order, then try `benchmark.search.rerank_llm.model` (e.g. a stronger Claude snapshot), `fuse_original_weight` (lower → trust LLM order more; raise if R@5 drops), or `max_chars` / `excerpt_mode` and re-measure the full 500 after each change.
 
 Aliases: `lme` and `longmemeval` are the same suite.
 
 ### Peer LME (optional external memory stacks)
 
-Run the **same** LongMemEval JSON through pluggable peers. Only **mem0** has an adapter; for the other three you write a bridge script. No peer results are published here. Peer vector stores and scripts live under **`benchmark.peers.cache_dir`** (default `~/.cache/llm-wiki-benchmarks/peers`) — **not** committed to the plugin repo.
+Run the same LongMemEval JSON through pluggable peers. Only mem0 has an adapter; for the other three you write a bridge script. No peer results are published here. Peer vector stores and scripts live under `benchmark.peers.cache_dir` (default `~/.cache/llm-wiki-benchmarks/peers`) and are not committed to the plugin repo.
 
 ```bash
 python3 scripts/llm_wiki.py benchmark run lme --peer mem0 --limit 10
@@ -92,14 +92,14 @@ python3 scripts/llm_wiki.py benchmark run lme --peer mem0 --strict-peers --limit
 
 | Peer | How to run | Notes |
 |------|------------|--------|
-| **mem0** | `pip install mem0ai` (see `requirements-optional.txt`) | Usually needs **`OPENAI_API_KEY`** for default embeddings. |
-| **mempalace** | Set **`MEMPALACE_BENCH_CMD`** to an executable command | Arguments use shell-like quoting but are executed without a shell. stdin: JSON with `sessions`, `session_ids`, `dates`, `question`, `n_fetch`, `run_idx`. stdout: `{"ranked_session_ids":["S1",...]}`. |
-| **claude-mem** | Set **`CLAUDE_MEM_BENCH_CMD`** | Same JSON protocol as mempalace (headless bridge for Claude Code–oriented tools). |
-| **supermemory** | Set **`SUPERMEMORY_BENCH_CMD`** | Same JSON stdin/stdout bridge as mempalace; the bridge owns Supermemory API credentials and request mapping. |
+| mem0 | `pip install mem0ai` (see `requirements-optional.txt`) | Usually needs `OPENAI_API_KEY` for default embeddings. |
+| mempalace | Set `MEMPALACE_BENCH_CMD` to an executable command | Arguments use shell-like quoting but are executed without a shell. stdin: JSON with `sessions`, `session_ids`, `dates`, `question`, `n_fetch`, `run_idx`. stdout: `{"ranked_session_ids":["S1",...]}`. |
+| claude-mem | Set `CLAUDE_MEM_BENCH_CMD` | Same JSON protocol as mempalace (headless bridge for Claude Code–oriented tools). |
+| supermemory | Set `SUPERMEMORY_BENCH_CMD` | Same JSON stdin/stdout bridge as mempalace; the bridge owns Supermemory API credentials and request mapping. |
 
-**Metrics:** `benchmark.peer.<id>.recall_at_5`, `benchmark.peer.<id>.dimensions.<name>`, etc., in `.metrics.jsonl` when metrics are enabled. **Failures:** `<vault>/.benchmarks/peer_<id>_failures.jsonl`.
+Metrics: `benchmark.peer.<id>.recall_at_5`, `benchmark.peer.<id>.dimensions.<name>`, etc., in `.metrics.jsonl` when metrics are enabled. Failures: `<vault>/.benchmarks/peer_<id>_failures.jsonl`.
 
-**Methodology:** Different peers may chunk or embed differently; headline R@5 is comparable only when the same preprocessing and gold mapping apply. Treat third-party published percentages as reference unless reproduced with this harness.
+Methodology: Different peers may chunk or embed differently; headline R@5 is comparable only when the same preprocessing and gold mapping apply. Treat third-party published percentages as reference unless reproduced with this harness.
 
 ### Backends
 
@@ -117,19 +117,19 @@ python3 scripts/llm_wiki.py benchmark run lme --peer mem0 --strict-peers --limit
 
 ### Outputs
 
-- **Failures:** `<vault>/.benchmarks/lme_failures.jsonl` (last matrix cell overwrites when using `--backend all --compress all`). Each miss includes **`failure_bucket`**: `P` (pool), `R` (rank), `M` (multi-gold), `L` (LLM/env off when `LLM_WIKI_BENCHMARK_LLM=1`), plus `gold_in_pool_pre_llm`, `llm_invoked`, etc.
-- **Metrics:** keys like `benchmark.lme.recall_at_5` in `.metrics.jsonl` when `metrics.enabled` is true and `benchmark.auto_record_metrics` is true. Record **meta** includes `config_hash`, `limit`, `llm_flag`, `rerank_invoke`, `git_sha`, and `failure_bucket_counts` when present.
-- **Optional:** `benchmark.write_run_sidecar` (default true) writes JSON under `.benchmarks/runs/`. Set **`benchmark.append_repo_runs_jsonl`** true to append chart-friendly lines to `docs/memory/benchmarks/metrics/runs.jsonl` in the plugin repo.
-- **Debug rerank:** `benchmark.debug_rerank` in config or `LLM_WIKI_BENCHMARK_DEBUG_RERANK=1` logs one stderr line per question when LLM rerank runs.
+- Failures: `<vault>/.benchmarks/lme_failures.jsonl` (last matrix cell overwrites when using `--backend all --compress all`). Each miss includes `failure_bucket`: `P` (pool), `R` (rank), `M` (multi-gold), `L` (LLM/env off when `LLM_WIKI_BENCHMARK_LLM=1`), plus `gold_in_pool_pre_llm`, `llm_invoked`, etc.
+- Metrics: keys like `benchmark.lme.recall_at_5` in `.metrics.jsonl` when `metrics.enabled` is true and `benchmark.auto_record_metrics` is true. Record meta includes `config_hash`, `limit`, `llm_flag`, `rerank_invoke`, `git_sha`, and `failure_bucket_counts` when present.
+- Optional: `benchmark.write_run_sidecar` (default true) writes JSON under `.benchmarks/runs/`. Set `benchmark.append_repo_runs_jsonl` true to append chart-friendly lines to `docs/memory/benchmarks/metrics/runs.jsonl` in the plugin repo.
+- Debug rerank: `benchmark.debug_rerank` in config or `LLM_WIKI_BENCHMARK_DEBUG_RERANK=1` logs one stderr line per question when LLM rerank runs.
 
 ### Config
 
 See `benchmark` in `scripts/lib/config_defaults.py` `DEFAULTS` and your vault `config.json`. Important keys:
 
-- `benchmark.enabled` — gate the CLI.
-- `benchmark.search.backend` — default backend when `--backend` is omitted.
-- `benchmark.compress_method` — default compressor.
-- `benchmark.search.rerank_llm` — optional rerank (`invoke`: `auto` | `anthropic_api` | `claude_cli` | …).
+- `benchmark.enabled`: gate the CLI.
+- `benchmark.search.backend`: default backend when `--backend` is omitted.
+- `benchmark.compress_method`: default compressor.
+- `benchmark.search.rerank_llm`: optional rerank (`invoke`: `auto` | `anthropic_api` | `claude_cli` | …).
 
 ### Optional rerank smoke tests
 
@@ -143,7 +143,7 @@ API test needs `ANTHROPIC_API_KEY` (or `.env`); CLI test needs `claude` on `PATH
 
 ## LoCoMo
 
-Multi-hop conversational QA. The runner downloads **`locomo10.json`** from [snap-research/locomo](https://github.com/snap-research/locomo) (cache: `benchmark.data_cache_dir`) unless you pass **`--data`**. Conversations are converted to the same LME-shaped haystack as LongMemEval, with gold sessions derived from evidence ids (`D18:5` → session `S18`). Metrics are recorded under **`benchmark.locomo.*`**.
+Multi-hop conversational QA. The runner downloads `locomo10.json` from [snap-research/locomo](https://github.com/snap-research/locomo) (cache: `benchmark.data_cache_dir`) unless you pass `--data`. Conversations are converted to the same LME-shaped haystack as LongMemEval, with gold sessions derived from evidence ids (`D18:5` → session `S18`). Metrics are recorded under `benchmark.locomo.*`.
 
 ```bash
 python3 scripts/llm_wiki.py benchmark run locomo --limit 50
@@ -152,7 +152,7 @@ python3 scripts/llm_wiki.py benchmark run locomo --data /path/to/locomo10.json
 
 ## ConvoMem
 
-Large multi-category memory QA (Salesforce/HF). Pass a JSON **array of LME-shaped entries** (same keys as LME: `haystack_sessions`, `haystack_session_ids`, `haystack_dates`, `question`, `answer_session_ids`). Subset or convert from the official dataset offline. Metrics: **`benchmark.convomem.*`**.
+Large multi-category memory QA (Salesforce/HF). Pass a JSON array of LME-shaped entries (same keys as LME: `haystack_sessions`, `haystack_session_ids`, `haystack_dates`, `question`, `answer_session_ids`). Subset or convert from the official dataset offline. Metrics: `benchmark.convomem.*`.
 
 ```bash
 python3 scripts/llm_wiki.py benchmark run convomem --data /path/to/lme-shaped.json
@@ -164,8 +164,8 @@ python3 scripts/llm_wiki.py benchmark run convomem --data benchmarks/fixtures/co
 
 Shared math lives in `benchmarks/bench_harness.py`:
 
-- **Recall@K:** binary — 1 if any gold session index appears in the top-K ranked corpus indices, else 0.
-- **NDCG@K:** standard DCG with binary relevance vs ideal.
+- Recall@K: binary. It is 1 if any gold session index appears in the top-K ranked corpus indices, else 0.
+- NDCG@K: standard DCG with binary relevance vs ideal.
 
 Session order is derived from search result paths mapped back to `session_id` frontmatter.
 

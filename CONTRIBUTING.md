@@ -1,4 +1,4 @@
-# Contributing to wiki-llm
+# Contributing to llm-wiki
 
 Track bugs and follow-ups in GitHub issues. Keep a pull request to one change: a feature with its tests, or a docs fix. Split optional adapters or extract skills from core changes. Commit every file the change needs; the registry and contract tests only see committed files.
 

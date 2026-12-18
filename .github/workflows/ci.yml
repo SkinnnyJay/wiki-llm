@@ -134,7 +134,7 @@ jobs:
             exit "$rc"
           fi
           python3 benchmarks/compare_ci_baseline.py \
-            --baseline docs/memory/benchmarks/baselines/lme_ci_limit10.json \
+            --baseline benchmarks/baselines/lme_ci_limit10.json \
             --vault "$VAULT"
 
   web-typecheck:

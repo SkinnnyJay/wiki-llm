@@ -5,4 +5,4 @@
 *.ico binary
 
 apps/web/package-lock.json linguist-generated=true -diff
-docs/memory/benchmarks/baselines/*.json linguist-generated=true
+benchmarks/baselines/*.json linguist-generated=true

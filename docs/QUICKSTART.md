@@ -7,7 +7,7 @@ Compile one source into a wiki page, then query it. The steps are ingest, compil
 | Term | Meaning |
 |------|---------|
 | Vault | Your knowledge folder (usually `./llm-wiki/`): `wiki/`, `raw/`, `config.json`. |
-| Plugin repo | This wiki-llm repository: CLI, skills, commands, templates. |
+| Plugin repo | This repository: CLI, skills, commands, templates. |
 | Compile | Merge `raw/` evidence into curated `wiki/` (skills / pipeline), then run quality gates. |
 
 The primary install is the Claude Code marketplace ([INSTALL.md](./INSTALL.md)). You can also open a clone in Cursor or Codex (`AGENTS.md`). The wheel has only the CLI and MCP modules and cannot scaffold a vault.
