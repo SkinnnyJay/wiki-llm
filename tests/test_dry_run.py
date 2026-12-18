@@ -113,3 +113,19 @@ def test_lme_rerank_dry_run_creates_no_output_directory(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     assert not out_dir.exists()
+
+
+def test_purge_refuses_a_directory_that_is_not_a_vault(tmp_path: Path) -> None:
+    stray = tmp_path / "documents"
+    stray.mkdir()
+    (stray / "notes.txt").write_text("keep", encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(LLM_WIKI), "--vault", str(stray), "teardown", "--purge", "--yes"],
+        cwd=str(tmp_path),
+        env={**os.environ, "LLM_WIKI_SKIP_DOTENV": "1"},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1
+    assert "not a vault" in result.stderr
+    assert (stray / "notes.txt").read_text(encoding="utf-8") == "keep"

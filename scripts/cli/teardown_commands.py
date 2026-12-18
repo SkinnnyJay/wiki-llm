@@ -11,6 +11,7 @@ from typing import Any
 import lib.background_service as bgsvc
 from lib import config_keys
 from lib.config_loader import load_config, resolve_storage_path
+from lib.layout import CONFIG_FILE
 from lib.paths import resolve_vault
 
 from cli import defaults
@@ -71,10 +72,17 @@ def _purge(vault: Path, options: TeardownArgs) -> int:
     if not options.yes:
         print("Refusing --purge without --yes", file=sys.stderr)
         return 1
+    if not (vault / CONFIG_FILE).is_file() or vault in (Path.home().resolve(), Path(vault.anchor)):
+        print(f"Refusing --purge: {vault} is not a vault (no {CONFIG_FILE})", file=sys.stderr)
+        return 1
     if options.dry_run:
         print(f"Would remove vault directory: {vault}")
         return 0
-    shutil.rmtree(vault, ignore_errors=True)
+    try:
+        shutil.rmtree(vault)
+    except OSError as exc:
+        print(f"Could not remove {vault}: {exc}", file=sys.stderr)
+        return 1
     print("Removed vault directory.")
     return 0
 
