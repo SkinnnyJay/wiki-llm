@@ -70,6 +70,16 @@ def test_hackernews_parse_item_ref() -> None:
     assert _parse_item_ref("  https://news.ycombinator.com/item?id=47725583  ") == 47725583
     assert _parse_item_ref("http://news.ycombinator.com/item?id=1") == 1
     assert _parse_item_ref("not-a-url") is None
+    assert _parse_item_ref("\u00b2") is None
+    assert _parse_item_ref("9" * 5000) is None
+    assert _parse_item_ref("https://news.ycombinator.com/item?id=" + "9" * 5000) is None
+
+
+@pytest.mark.parametrize("ref", ["\u00b2", "9" * 5000])
+def test_hackernews_hostile_item_ref_exits_cleanly(ref: str, tmp_path: Path) -> None:
+    from ingest.adapters.hackernews import HackerNewsAdapter
+
+    _run_bad_args(HackerNewsAdapter, [ref], tmp_path)
 
 
 def test_hackernews_invalid_item_ref_exits(tmp_path: Path) -> None:

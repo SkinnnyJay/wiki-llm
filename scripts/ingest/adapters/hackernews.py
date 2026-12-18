@@ -19,7 +19,11 @@ from ingest.constants import OUT_FLAG
 from ingest.emit import RawEmission, emit_raw
 
 HN_API = "https://hacker-news.firebaseio.com/v0"
-_ITEM_URL = re.compile(r"https?://news\.ycombinator\.com/item\?id=(\d+)", re.IGNORECASE)
+_ITEM_URL = re.compile(
+    r"https?://news\.ycombinator\.com/item\?id=([0-9]{1,12})(?![0-9])", re.IGNORECASE
+)
+_ITEM_ID = re.compile(r"[0-9]{1,12}")
+_ID_PARAM = re.compile(r"[?&]id=([0-9]{1,12})(?![0-9])")
 _HN_REQUEST_GAP_S = 0.12
 _REQUEST_TIMEOUT_S = 20
 _DEPTH_STORIES = "stories"
@@ -31,12 +35,12 @@ def _parse_item_ref(raw: str) -> int | None:
     s = raw.strip()
     if not s:
         return None
-    if s.isdigit():
+    if _ITEM_ID.fullmatch(s):
         return int(s)
     m = _ITEM_URL.search(s)
     if m:
         return int(m.group(1))
-    m2 = re.search(r"[?&]id=(\d+)", s)
+    m2 = _ID_PARAM.search(s)
     if m2:
         return int(m2.group(1))
     return None
