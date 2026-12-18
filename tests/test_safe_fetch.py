@@ -313,3 +313,28 @@ class TestCredentialedAdaptersUseThePolicy:
         src = inspect.getsource(mod)
         assert "safe_request(" in src, f"{module} must route through the policy"
         assert "urlopen(" not in src, f"{module} still calls urlopen directly"
+
+
+def test_cross_origin_redirect_drops_credential_headers(monkeypatch: pytest.MonkeyPatch) -> None:
+    from lib import url_safety
+
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    class _Opener:
+        def open(self, req: Any, timeout: float = 0) -> _FakeResp:
+            seen.append((req.full_url, {k.lower(): v for k, v in req.header_items()}))
+            if len(seen) == 1:
+                return _FakeResp(status=302, headers={"Location": "https://other.example/x"})
+            if len(seen) == 2:
+                return _FakeResp(status=302, headers={"Location": "https://other.example/y"})
+            return _FakeResp(body=b"done")
+
+    monkeypatch.setattr(url_safety, "build_safe_opener", lambda: _Opener())
+    monkeypatch.setattr(url_safety, "_assert_peer_allowed", lambda *a, **k: None)
+    monkeypatch.setattr(url_safety, "validate_public_http_url", lambda u, context="URL": u)
+    creds = {"Authorization": "Bearer s", "Cookie": "a=b", "X-Api-Token": "t"}
+    safe_fetch("https://api.example/start", headers=creds, max_redirects=3)
+    assert seen[0][1]["authorization"] == "Bearer s"
+    for _, hdrs in seen[1:]:
+        assert not {"authorization", "cookie", "x-api-token"} & hdrs.keys()
+        assert "user-agent" in hdrs

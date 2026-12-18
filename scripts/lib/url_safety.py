@@ -207,6 +207,15 @@ def _read_capped(resp: _FetchResponse, max_bytes: int, context: str) -> bytes:
     return b"".join(chunks)
 
 
+#: Caller headers that may follow a redirect to another origin; the rest are credentials.
+_CROSS_ORIGIN_HEADERS = frozenset({"user-agent", "accept", "accept-language"})
+
+
+def _origin(url: str) -> tuple[str, str, int | None]:
+    parts = urlparse(url)
+    return (parts.scheme, (parts.hostname or "").lower(), parts.port)
+
+
 def safe_request(url: str, **options: Any) -> tuple[bytes, str, str]:
     """
     Send ``url`` under the outbound policy, with SSRF checks on every hop.
@@ -230,9 +239,12 @@ def safe_request(url: str, **options: Any) -> tuple[bytes, str, str]:
     opener = build_safe_opener()
     with total_deadline(opts.timeout, opts.context):
         for hop in range(max_redirects + 1):
+            previous = current
             current, result = _send_hop(opener, opts, current, hop, hdrs)
             if result is not None:
                 return result
+            if _origin(current) != _origin(previous):
+                hdrs = {k: v for k, v in hdrs.items() if k.lower() in _CROSS_ORIGIN_HEADERS}
     raise SystemExit(f"{opts.context}: too many redirects (max {max_redirects})")
 
 
