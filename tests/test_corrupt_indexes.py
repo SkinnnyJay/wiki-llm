@@ -79,3 +79,19 @@ def test_atomic_write_json_concurrent_writers(tmp_path: Path) -> None:
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(lambda n: atomic_write_json(target, {"n": n}), range(64)))
     assert target.is_file()
+
+
+def test_kg_instances_do_not_lose_triples(tmp_path: Path) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    vault = tmp_path / "v"
+    vault.mkdir()
+
+    def add(worker: int) -> None:
+        kg = JSONFileKG(vault, {})
+        for n in range(10):
+            kg.add_triple(f"s{worker}", "knows", f"o{n}")
+
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(add, range(6)))
+    assert len(JSONFileKG(vault, {}).all_triples()) == 60

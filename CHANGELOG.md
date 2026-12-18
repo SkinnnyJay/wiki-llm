@@ -39,6 +39,7 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Compiler harden** — empty `--raw` scope no longer full-vaults; harden `normalize_raw_rel`; `mcp.compile_enabled` gate; doctor lint/claims/KG checks; `compile --stubs` → `outputs/stubs/` only; atomic lint/claims writes.
 
 ### Fixed
+- The JSON knowledge graph takes a file lock around each update, so the CLI, hooks and MCP server no longer overwrite each other's triples. It creates `.kg.json.lock` beside the graph.
 - `setup` reports clearly when templates are absent from a wheel install.
 - `ingest youtube` works with `youtube-transcript-api` 1.x.
 - `apps/web` no longer streams model reasoning as answer text.

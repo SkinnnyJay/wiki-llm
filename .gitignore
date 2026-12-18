@@ -24,6 +24,7 @@ scratchpad/
 # MCP server sidecar files (created in user vaults)
 .search.sqlite3
 .kg.json
+.kg.json.lock
 .chromadb/
 .metrics.jsonl
 playwright-report/

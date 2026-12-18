@@ -10,6 +10,7 @@ from lib import config_keys
 from lib.choices import JSON_FORMAT, SQLITE
 from lib.config_keys import ENABLED, KNOWLEDGE_GRAPH
 from lib.fields import ENTITIES, SOURCE, TRIPLES, VALID_FROM, VALID_UNTIL
+from lib.json_index import FileLock
 from lib.kg_json_store import _fact_key_of, _kg_path, _load_kg, _save_kg, _today, _triple_id
 
 
@@ -55,13 +56,11 @@ def rebuild_knowledge_graph(
 
 class JSONFileKG:
     def __init__(self, vault: Path, cfg: dict[str, Any] | None = None):
-        import threading
-
         self._vault = vault
         self._cfg = cfg or {}
         self._path = _kg_path(vault, self._cfg)
         self._metrics: Any = None
-        self._lock = threading.RLock()
+        self._lock = FileLock(self._path.with_name(self._path.name + ".lock"))
 
     def add_triple(
         self,
