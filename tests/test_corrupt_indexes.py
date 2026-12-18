@@ -95,3 +95,19 @@ def test_kg_instances_do_not_lose_triples(tmp_path: Path) -> None:
     with ThreadPoolExecutor(6) as pool:
         list(pool.map(add, range(6)))
     assert len(JSONFileKG(vault, {}).all_triples()) == 60
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '{"entities":{},"triples":[1,"x",null]}',
+        '{"entities":{"a":5},"triples":[]}',
+    ],
+)
+def test_kg_non_dict_rows_quarantine(tmp_path: Path, body: str) -> None:
+    vault = tmp_path / "v"
+    vault.mkdir()
+    (vault / ".kg.json").write_text(body, encoding="utf-8")
+    with pytest.raises(CorruptIndexError):
+        JSONFileKG(vault).add_triple("a", "b", "c")
+    assert list(vault.glob(".kg.json.corrupt.*"))

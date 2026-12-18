@@ -34,7 +34,12 @@ def _load_kg(path: Path) -> dict[str, Any]:
         data[ENTITIES] = {}
     if TRIPLES not in data:
         data[TRIPLES] = []
-    if not isinstance(data[ENTITIES], dict) or not isinstance(data[TRIPLES], list):
+    if (
+        not isinstance(data[ENTITIES], dict)
+        or not isinstance(data[TRIPLES], list)
+        or not all(isinstance(e, dict) for e in data[ENTITIES].values())
+        or not all(isinstance(t, dict) for t in data[TRIPLES])
+    ):
         from lib.json_index import CorruptIndexError as CIE
         from lib.json_index import quarantine_corrupt
 
