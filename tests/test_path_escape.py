@@ -76,7 +76,7 @@ def test_mcp_check_duplicate_path_escape(
     vault: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """wiki_check_duplicate must not read files outside the vault."""
-    import mcp_server as ms
+    import mcp.tools_read as ms
 
     (tmp_path / "secret.txt").write_text("outside body\n", encoding="utf-8")
     _patch_mcp_vault(monkeypatch, vault, {"mcp": {}})
@@ -85,7 +85,7 @@ def test_mcp_check_duplicate_path_escape(
 
 
 def test_configure_denies_memory_dir_escape(vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import mcp_server as ms
+    import mcp.tools_write as ms
 
     _patch_mcp_vault(monkeypatch, vault, {"mcp": {"configure_allowlist": []}})
     out = ms.tool_wiki_configure("memory.dir", '"../../.ssh"')
@@ -94,7 +94,7 @@ def test_configure_denies_memory_dir_escape(vault: Path, monkeypatch: pytest.Mon
 
 
 def test_configure_denies_storage_keys(vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import mcp_server as ms
+    import mcp.tools_write as ms
 
     _patch_mcp_vault(monkeypatch, vault, {"mcp": {"configure_allowlist": []}})
     out = ms.tool_wiki_configure("storage.search_db", '"../evil.db"')
@@ -116,7 +116,7 @@ def test_resolve_storage_rejects_escape(vault: Path) -> None:
 
 
 def test_mcp_file_ingest_gated(vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import mcp_server as ms
+    import mcp.tools_write as ms
 
     _patch_mcp_vault(
         monkeypatch,
@@ -135,7 +135,7 @@ def test_mcp_file_ingest_gated(vault: Path, monkeypatch: pytest.MonkeyPatch) -> 
 def test_mcp_local_path_adapters_gated(
     vault: Path, monkeypatch: pytest.MonkeyPatch, adapter: str
 ) -> None:
-    import mcp_server as ms
+    import mcp.tools_write as ms
 
     _patch_mcp_vault(
         monkeypatch,
@@ -148,7 +148,7 @@ def test_mcp_local_path_adapters_gated(
 
 
 def test_configure_denies_hooks_sound(vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import mcp_server as ms
+    import mcp.tools_write as ms
 
     _patch_mcp_vault(monkeypatch, vault, {"mcp": {"configure_allowlist": []}})
     out = ms.tool_wiki_configure("hooks.sound.allow_arbitrary_command", "true")
@@ -157,7 +157,7 @@ def test_configure_denies_hooks_sound(vault: Path, monkeypatch: pytest.MonkeyPat
 
 
 def test_wiki_read_page_denies_config(vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import mcp_server as ms
+    import mcp.tools_read as ms
 
     _patch_mcp_vault(monkeypatch, vault, {"mcp": {}})
     (vault / "config.json").write_text('{"mcp":{"sse_token":"secret"}}\n', encoding="utf-8")

@@ -26,51 +26,7 @@ if str(SCRIPT_DIR) not in sys.path:
 from lib.mcp_cli import MCP_DISABLED_MESSAGE, mcp_enabled
 from lib.version import __version__
 from mcp import ctx as _ctx
-from mcp.tools_kg import (  # noqa: F401 - public compatibility aliases
-    tool_wiki_find_connections,
-    tool_wiki_kg_add,
-    tool_wiki_kg_invalidate,
-    tool_wiki_kg_query,
-    tool_wiki_kg_rebuild,
-    tool_wiki_kg_stats,
-    tool_wiki_kg_timeline,
-    tool_wiki_kg_traverse,
-)
-from mcp.tools_read import (  # noqa: F401 - public compatibility aliases
-    tool_memory_list,
-    tool_memory_recall,
-    tool_memory_show,
-    tool_wiki_agent_diary_read,
-    tool_wiki_benchmark_suites,
-    tool_wiki_check_duplicate,
-    tool_wiki_doctor,
-    tool_wiki_find_related,
-    tool_wiki_git_status,
-    tool_wiki_graph,
-    tool_wiki_list_topics,
-    tool_wiki_metrics_query,
-    tool_wiki_metrics_stats,
-    tool_wiki_raw_validate,
-    tool_wiki_read_page,
-    tool_wiki_search,
-    tool_wiki_search_index_status,
-    tool_wiki_status,
-    tool_wiki_validate,
-    tool_wiki_wake_up,
-)
 from mcp.tools_registry import READ_ONLY_TOOL_NAMES, TOOLS
-from mcp.tools_write import (  # noqa: F401 - public compatibility aliases
-    tool_memory_log,
-    tool_memory_prune,
-    tool_memory_save,
-    tool_wiki_agent_diary_append,
-    tool_wiki_benchmark_run,
-    tool_wiki_build_site,
-    tool_wiki_configure,
-    tool_wiki_graph_build,
-    tool_wiki_ingest,
-    tool_wiki_reindex,
-)
 from mcp_protocol.arguments import (
     _prepare_tool_arguments as _prepare_tool_arguments,
 )
@@ -85,12 +41,6 @@ from mcp_protocol.stdio import serve_stdio
 from mcp_protocol.tool_call import (
     TOOLS_CALL,
     call_tool,
-)
-from mcp_protocol.tool_call import (
-    _maybe_truncate_json_text as _maybe_truncate_json_text,
-)
-from mcp_protocol.tool_call import (
-    _sanitize_tool_error_message as _sanitize_tool_error_message,
 )
 from script_common import (
     DESCRIPTION_KEY,
