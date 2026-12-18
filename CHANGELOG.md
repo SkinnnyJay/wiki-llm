@@ -8,6 +8,7 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Security
+- `/api/chat` rejects bodies over 256 KiB and prompts over 64K characters with 413, and allows two chat turns in flight (429 beyond).
 - The web desk no longer trusts `X-Forwarded-Host` and rejects non-loopback `Origin` headers, closing a DNS-rebinding bypass of the loopback check.
 
 ### Removed

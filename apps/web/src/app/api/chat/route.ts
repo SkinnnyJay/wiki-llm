@@ -6,6 +6,11 @@ import {
   getWorkspaceDir,
   streamAcpxClaudePrompt,
 } from "@/lib/acpx";
+import {
+  MAX_PROMPT_CHARS,
+  readBodyText,
+  tryAcquireChatSlot,
+} from "@/lib/chat-limits";
 import { lastUserText } from "@/lib/chat-request";
 import { CHAT_BLOCKED } from "@/lib/constants/desk-status";
 import { JSON_CONTENT_TYPE } from "@/lib/constants/http";
@@ -23,6 +28,8 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const HTTP_BAD_REQUEST = 400;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
+const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_INTERNAL_ERROR = 500;
 const HTTP_SERVICE_UNAVAILABLE = 503;
 
@@ -60,9 +67,15 @@ type ChatTurn = {
 };
 
 async function parseChatTurn(req: Request): Promise<ChatTurn | Response> {
+  const read = await readBodyText(req);
+  if (!read.ok) {
+    return jsonResponse(HTTP_PAYLOAD_TOO_LARGE, {
+      error: "Request body too large",
+    });
+  }
   let body: unknown;
   try {
-    body = await req.json();
+    body = JSON.parse(read.text);
   } catch {
     return badRequest("Invalid JSON request body");
   }
@@ -80,6 +93,9 @@ async function parseChatTurn(req: Request): Promise<ChatTurn | Response> {
   const prompt = lastUserText(requestBody.messages);
   if (!prompt) {
     return badRequest("Missing user message");
+  }
+  if (prompt.length > MAX_PROMPT_CHARS) {
+    return jsonResponse(HTTP_PAYLOAD_TOO_LARGE, { error: "Prompt too long" });
   }
   return { messages: requestBody.messages, sessionName, prompt };
 }
@@ -109,6 +125,36 @@ function systemPromptError(): Response | null {
   }
 }
 
+type TurnWriter = Parameters<
+  Parameters<typeof createUIMessageStream>[0]["execute"]
+>[0]["writer"];
+
+async function runTurn(
+  writer: TurnWriter,
+  turn: {
+    workspace: string;
+    sessionName: string;
+    prompt: string;
+    preflight: ReturnType<typeof computeWikiPreflight>;
+  },
+): Promise<void> {
+  const id = crypto.randomUUID();
+  writer.write({ type: "text-start", id });
+  try {
+    ensureClaudeSession(turn.workspace, turn.sessionName);
+    for await (const delta of streamAcpxClaudePrompt(turn)) {
+      if (delta) {
+        writer.write({ type: "text-delta", id, delta });
+      }
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    writer.write({ type: "text-delta", id, delta: `\n\n[error] ${msg}\n` });
+  } finally {
+    writer.write({ type: "text-end", id });
+  }
+}
+
 export async function POST(req: Request) {
   const authError = requireWebToken(req);
   if (authError) return authError;
@@ -125,32 +171,20 @@ export async function POST(req: Request) {
   const gateError = preflightError(preflight);
   if (gateError) return gateError;
 
+  const release = tryAcquireChatSlot();
+  if (!release) {
+    return jsonResponse(HTTP_TOO_MANY_REQUESTS, {
+      error: "Too many chat requests in flight",
+    });
+  }
+
   const stream = createUIMessageStream({
     originalMessages: messages,
     execute: async ({ writer }) => {
-      const id = crypto.randomUUID();
-      writer.write({ type: "text-start", id });
       try {
-        ensureClaudeSession(workspace, sessionName);
-        for await (const delta of streamAcpxClaudePrompt({
-          workspace,
-          sessionName,
-          prompt,
-          preflight,
-        })) {
-          if (delta) {
-            writer.write({ type: "text-delta", id, delta });
-          }
-        }
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        writer.write({
-          type: "text-delta",
-          id,
-          delta: `\n\n[error] ${msg}\n`,
-        });
+        await runTurn(writer, { workspace, sessionName, prompt, preflight });
       } finally {
-        writer.write({ type: "text-end", id });
+        release();
       }
     },
   });
