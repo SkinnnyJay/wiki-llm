@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "llm-wiki"
 version = "0.3.0"
-description = "llm-wiki vault CLI and MCP Python modules (plugin assets require git clone or marketplace install)"
+description = "Cited Markdown wiki compiler: vault CLI and MCP server"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Jonathan", email = "SkinnnyJay@users.noreply.github.com"}]

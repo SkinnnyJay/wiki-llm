@@ -1,9 +1,9 @@
 {
   "name": "llm-wiki",
   "version": "0.3.0",
-  "description": "LLM Wiki vault pattern: raw + wiki + outputs, Python CLI, ingest adapters, static viewer, D3 graphs, optional vault Git, research loop, ingestion security.",
+  "description": "Compile source documents into a cited, linked Markdown wiki that coding agents can search.",
   "author": {
-    "name": "wiki-llm contributors",
+    "name": "Jonathan",
     "url": "https://github.com/SkinnnyJay"
   },
   "homepage": "https://github.com/SkinnnyJay/wiki-llm#readme",

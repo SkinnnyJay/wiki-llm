@@ -39,7 +39,7 @@ cd wiki-llm
 ./bin/llm-wiki setup --root . --defaults
 ```
 
-This creates a vault in `./llm-wiki/`. Other install paths are in [docs/INSTALL.md](docs/INSTALL.md).
+This creates a vault in `./llm-wiki/`. Other install paths are in [docs/INSTALL.md](docs/INSTALL.md). The pip package contains only the CLI and MCP server; the commands, skills and agents come from the plugin install or a clone.
 
 ## Commands
 
