@@ -192,7 +192,7 @@ MCP equivalents: `wiki_kg_query`, `wiki_kg_add` (use when agent has no shell).
 llm-wiki search "query" --limit 10 --scope wiki   # scope: all (default), wiki, raw, memory
 ```
 
-MCP equivalent: `wiki_search` tool. Use when agent has no shell access. Pass **`scope: "memory"`** to search only session memory files.
+MCP equivalent: `wiki_search` tool. Use when agent has no shell access. Unlike the CLI, its default scope is **`wiki`** (compiled pages), so a note that is only in `raw/` is not found until you pass **`scope: "all"`** or **`"raw"`**. Pass **`scope: "memory"`** to search only session memory files.
 
 **Benchmarks:** **`wiki_benchmark_run`** matches `llm-wiki benchmark run` (suite, limit, backend, compressor, **`top_k`**, optional **`data_path`** under vault or benchmark cache, **`no_metrics`**, **`use_llm`**). **`wiki_benchmark_suites`** returns the same help text as **`llm-wiki benchmark suites`**. Prefer the **CLI** for full matrix runs (`--backend all`, etc.).
 
