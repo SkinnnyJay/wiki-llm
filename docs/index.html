@@ -118,19 +118,19 @@ llm-wiki doctor                # diagnose vault health</code></pre>
             <dl class="commands-dl slash-commands-dl">
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/benchmark.md"><code>/llm-wiki:benchmark</code></a></dt>
-                <dd>Run retrieval benchmarks (LME / LoCoMo / ConvoMem) from the vault; optional LLM rerank via API or local CLI.</dd>
+                <dd>Run retrieval benchmarks (LME, LoCoMo, ConvoMem) from the vault, with optional LLM rerank through an API or a local CLI.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/build-og.md"><code>/llm-wiki:build-og</code></a></dt>
-                <dd>Build static graph viewer + wiki-data.json into llm-wiki/wiki/.og/</dd>
+                <dd>Build the static graph viewer and wiki-data.json into llm-wiki/wiki/.og/.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/compile.md"><code>/llm-wiki:compile</code></a></dt>
-                <dd>Run knowledge CI gates after wiki merge (lint, claims, KG conflicts).</dd>
+                <dd>Run the knowledge CI gates after a wiki merge: lint, claims and KG conflicts.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/configure.md"><code>/llm-wiki:configure</code></a></dt>
-                <dd>Change vault settings after setup — MCP wiki_configure, CLI configure -i, or wiki-setup sections.</dd>
+                <dd>Change vault settings after setup through MCP wiki_configure, the CLI configure -i, or the wiki-setup sections.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-diff.md"><code>/llm-wiki:git-diff</code></a></dt>
@@ -138,11 +138,11 @@ llm-wiki doctor                # diagnose vault health</code></pre>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-lifecycle.md"><code>/llm-wiki:git-lifecycle</code></a></dt>
-                <dd>Audit vault git history by lifecycle phase (ingest, wiki, build, …) for flow progression.</dd>
+                <dd>Audit vault git history by lifecycle phase (ingest, wiki, build and so on).</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-log.md"><code>/llm-wiki:git-log</code></a></dt>
-                <dd>Vault git log — history for the llm-wiki vault only.</dd>
+                <dd>Show the git log for the vault only.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-snapshot.md"><code>/llm-wiki:git-snapshot</code></a></dt>
@@ -150,39 +150,39 @@ llm-wiki doctor                # diagnose vault health</code></pre>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/git-status.md"><code>/llm-wiki:git-status</code></a></dt>
-                <dd>Vault-scoped git status (requires git.enabled in llm-wiki/config.json).</dd>
+                <dd>Show git status for the vault only. Requires git.enabled in llm-wiki/config.json.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/graph-knowledge.md"><code>/llm-wiki:graph-knowledge</code></a></dt>
-                <dd>Generate a knowledge/cluster graph — pages colored by undirected link component (relational clusters).</dd>
+                <dd>Generate a cluster graph with pages colored by connected link component.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/graph.md"><code>/llm-wiki:graph</code></a></dt>
-                <dd>Generate an on-demand D3 link graph of llm-wiki/wiki into .tmp/llm-wiki-graph (GitHub-dark styled).</dd>
+                <dd>Generate a D3 link graph of llm-wiki/wiki into .tmp/llm-wiki-graph with a dark theme.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/ingest.md"><code>/llm-wiki:ingest</code></a></dt>
-                <dd>Land sources in raw/ via llm-wiki ingest (any adapter), then merge via wiki-ingest.</dd>
+                <dd>Capture sources into raw/ with llm-wiki ingest (any adapter), then merge them with wiki-ingest.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/integrations.md"><code>/llm-wiki:integrations</code></a></dt>
-                <dd>Configure optional ingest integrations — Firecrawl, Playwright (headless browser), Brave Search, Perplexity, Twitter, PDF adapters, and more.</dd>
+                <dd>Configure optional ingest integrations: Firecrawl, Playwright, Brave Search, Perplexity, Twitter, PDF adapters and others.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/lint.md"><code>/llm-wiki:lint</code></a></dt>
-                <dd>Health-check the wiki — orphans, links, claims, compile gates.</dd>
+                <dd>Check wiki health: orphans, links, claims and compile gates.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/mcp.md"><code>/llm-wiki:mcp</code></a></dt>
-                <dd>MCP server + editor config — stdio JSON-RPC (default) or HTTP transport; search/KG backends per llm-wiki/config.json.</dd>
+                <dd>Run the MCP server and configure editors. Uses stdio by default or HTTP, with search and KG backends from llm-wiki/config.json.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/memory.md"><code>/llm-wiki:memory</code></a></dt>
-                <dd>List, search, save, or prune per-chat session memory under raw/memory/ (see wiki-session-memory).</dd>
+                <dd>List, search, save or prune per-chat session memory under raw/memory/ (see wiki-session-memory).</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/onboard.md"><code>/llm-wiki:onboard</code></a></dt>
-                <dd>First-run guide — choose setup, configuration, or vault diagnostics.</dd>
+                <dd>First-run guide that routes to setup, configuration or vault diagnostics.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/query.md"><code>/llm-wiki:query</code></a></dt>
@@ -190,23 +190,23 @@ llm-wiki doctor                # diagnose vault health</code></pre>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/raw-prepare.md"><code>/llm-wiki:raw-prepare</code></a></dt>
-                <dd>Validate and clean raw/ markdown; log preparation; optional vault git [prepare] commit.</dd>
+                <dd>Validate and clean raw/ markdown, log the preparation, and optionally commit it to vault git with a [prepare] tag.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/research-loop.md"><code>/llm-wiki:research-loop</code></a></dt>
-                <dd>Run recurring research tasks from research-tasks.json / research-tasks.yaml (wiki-research-loop skill).</dd>
+                <dd>Run recurring research tasks from research-tasks.json or research-tasks.yaml (wiki-research-loop skill).</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/research.md"><code>/llm-wiki:research</code></a></dt>
-                <dd>Ad-hoc research on a topic — discover sources, ingest into raw/, merge into wiki/, with stepped progress and logging (wiki-research skill).</dd>
+                <dd>Research a topic ad hoc: find sources, ingest them into raw/, merge into wiki/ and log each step (wiki-research skill).</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/setup.md"><code>/llm-wiki:setup</code></a></dt>
-                <dd>Root setup entry — vault (llm-wiki) and/or session memory.</dd>
+                <dd>Set up the vault, session memory or both.</dd>
               </div>
               <div>
                 <dt><a href="https://github.com/SkinnnyJay/wiki-llm/blob/main/commands/status.md"><code>/llm-wiki:status</code></a></dt>
-                <dd>Vault health — setup flag, integrations, tools, MCP search/KG; follow wiki-status skill.</dd>
+                <dd>Report vault health: setup flag, integrations, tools and MCP search and KG (wiki-status skill).</dd>
               </div>
             </dl>
           </details>
@@ -215,131 +215,131 @@ llm-wiki doctor                # diagnose vault health</code></pre>
             <dl class="commands-dl">
               <div>
                 <dt><code>llm-wiki configure</code></dt>
-                <dd>Write config.json</dd>
+                <dd>Write config.json.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki setup</code></dt>
-                <dd>Scaffold vault from templates</dd>
+                <dd>Create a vault from the templates.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki teardown</code></dt>
-                <dd>Remove generated artifacts (or --purge vault)</dd>
+                <dd>Remove generated artifacts, or the whole vault with --purge.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki build-site</code></dt>
-                <dd>Emit wiki-data.json + static viewer</dd>
+                <dd>Write wiki-data.json and the static viewer.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki build-og</code></dt>
-                <dd>Alias for build-site</dd>
+                <dd>Alias for build-site.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki validate</code></dt>
-                <dd>Check vault layout</dd>
+                <dd>Check the vault layout.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki lint</code></dt>
-                <dd>Deterministic wiki health (orphans, links, schema, stale)</dd>
+                <dd>Check wiki health: orphans, links, schema and stale pages.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki diff</code></dt>
-                <dd>Knowledge diff: wiki/.kg changes since a git ref</dd>
+                <dd>Show wiki and knowledge graph changes since a git ref.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki compile</code></dt>
-                <dd>Run knowledge CI gates (validate+lint+KG conflicts+optional site)</dd>
+                <dd>Run the knowledge CI gates: validate, lint, KG conflicts and an optional site build.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki knowledge-test</code></dt>
-                <dd>Run knowledge regression tests (wiki claim contains/absent)</dd>
+                <dd>Run knowledge regression tests that check claims against wiki pages.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki doctor</code></dt>
-                <dd>Diagnose vault health; --fix applies safe repairs only</dd>
+                <dd>Diagnose vault health. --fix applies safe repairs only.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki search</code></dt>
-                <dd>Search vault content</dd>
+                <dd>Search vault content.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki ingest</code></dt>
-                <dd>Ingest via adapter</dd>
+                <dd>Ingest a source through an adapter.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki deps</code></dt>
-                <dd>Check optional pip deps (e.g. PDF ingest)</dd>
+                <dd>Check optional pip dependencies, such as those for PDF ingest.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki integrations</code></dt>
-                <dd>integrations status|validate|wizard|set-key</dd>
+                <dd>Manage integrations: status, validate, wizard and set-key.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki git</code></dt>
-                <dd>Vault-scoped git</dd>
+                <dd>Run git commands scoped to the vault.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki research-loop</code></dt>
-                <dd>Run research tasks file (JSON default; YAML needs PyYAML; research_loop.enabled)</dd>
+                <dd>Run a research tasks file. JSON is the default, YAML needs PyYAML, and research_loop.enabled must be set.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki graph</code></dt>
-                <dd>Generate D3 wiki link graph into .tmp/llm-wiki-graph (serve with http.server)</dd>
+                <dd>Generate a D3 wiki link graph into .tmp/llm-wiki-graph, which you can serve with http.server.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki graph-knowledge</code></dt>
-                <dd>Alias for graph --mode knowledge (cluster pages that link into the same component)</dd>
+                <dd>Alias for graph --mode knowledge, which clusters pages in the same link component.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki wake-up</code></dt>
-                <dd>Print L0+L1 context blob</dd>
+                <dd>Print the L0 and L1 context blob.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki list-topics</code></dt>
-                <dd>Show tag index with wiki coverage</dd>
+                <dd>Show the tag index with wiki coverage.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki security</code></dt>
-                <dd>Security scan</dd>
+                <dd>Scan content for security problems.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki raw</code></dt>
-                <dd>Validate markdown under raw/ (deterministic) + append preparation audit log</dd>
+                <dd>Validate markdown under raw/ and append to the preparation audit log.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki check</code></dt>
-                <dd>Fast vault/plugin sanity checks (config, optional compileall); hints for smoke-test</dd>
+                <dd>Run quick vault and plugin sanity checks (config, optional compileall) and print hints for smoke-test.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki sync-agent-docs</code></dt>
-                <dd>Regenerate AGENTS.md, CLAUDE.md, rules from docs/AGENTS.shared.md (plugin repo)</dd>
+                <dd>Regenerate AGENTS.md, CLAUDE.md and the rules file from docs/AGENTS.shared.md (plugin repo).</dd>
               </div>
               <div>
                 <dt><code>llm-wiki smoke-test</code></dt>
-                <dd>Run full pytest suite (contracts, CLI help, vault flow, E2E, hooks, MCP stdio, golden replay, adapters) from plugin root</dd>
+                <dd>Run the full pytest suite from the plugin root: contracts, CLI help, vault flow, end-to-end, hooks, MCP stdio, golden replay and adapters.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki test-report</code></dt>
-                <dd>Run executable CLI/doc checks and print a PASS/FAIL table (skills: frontmatter only; no LLM)</dd>
+                <dd>Run the CLI and doc checks and print a PASS/FAIL table. Skills get a frontmatter check only, with no LLM.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki mcp</code></dt>
-                <dd>Start the MCP server (stdio JSON-RPC by default, or HTTP with --transport sse)</dd>
+                <dd>Start the MCP server over stdio, or over HTTP with --transport sse.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki kg</code></dt>
-                <dd>Knowledge graph: add/query/invalidate/timeline/stats/rebuild/conflicts</dd>
+                <dd>Manage the knowledge graph: add, query, invalidate, timeline, stats, rebuild and conflicts.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki metrics</code></dt>
-                <dd>Operational metrics: record/query/stats/clear/report/summary (.metrics.jsonl)</dd>
+                <dd>Manage operational metrics in .metrics.jsonl: record, query, stats, clear, report and summary.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki benchmark</code></dt>
-                <dd>Retrieval benchmarks (LME / LoCoMo / ConvoMem) and recorded metrics</dd>
+                <dd>Run retrieval benchmarks (LME, LoCoMo, ConvoMem) and record metrics.</dd>
               </div>
               <div>
                 <dt><code>llm-wiki memory</code></dt>
-                <dd>Session memory files under raw/memory/</dd>
+                <dd>Manage session memory files under raw/memory/.</dd>
               </div>
             </dl>
           </details>
