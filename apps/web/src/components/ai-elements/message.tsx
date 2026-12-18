@@ -24,8 +24,6 @@ import {
 } from "@/lib/constants/ui";
 import { cn } from "@/lib/utils";
 
-export * from "./message-branch";
-
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
 };

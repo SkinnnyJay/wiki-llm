@@ -11,6 +11,7 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The web desk no longer trusts `X-Forwarded-Host` and rejects non-loopback `Origin` headers, closing a DNS-rebinding bypass of the loopback check.
 
 ### Removed
+- Unused web desk components (reasoning, shimmer, message-branch, accordion, avatar, card, collapsible) and the `motion`, `@radix-ui/react-avatar` and `@radix-ui/react-use-controllable-state` dependencies.
 - Unused config defaults `benchmark.chunking`, `benchmark.search.hybrid_fusion`, `query_expansion`, `triple_fts_rrf` and `performance.chromadb.embedding_model`. Existing vaults that still set them load without error.
 
 ### Changed
