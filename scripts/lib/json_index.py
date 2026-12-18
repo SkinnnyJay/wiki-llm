@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -78,11 +79,28 @@ def load_json_object(
 
 
 def atomic_write_json(path: Path, data: Any) -> None:
-    """Write JSON atomically via a sibling .tmp file."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + TMP_DIR)
-    tmp.write_text(
-        json.dumps(data, indent=2, sort_keys=False, ensure_ascii=False) + "\n",
-        encoding=UTF8,
-    )
-    os.replace(tmp, path)
+    """Write JSON atomically via a unique sibling temp file.
+
+    Keeps the target's file mode and writes through a symlinked target.
+    """
+    target = path.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=TMP_DIR)
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding=UTF8) as handle:
+            handle.write(json.dumps(data, indent=2, sort_keys=False, ensure_ascii=False) + "\n")
+        if target.exists():
+            tmp.chmod(target.stat().st_mode & 0o777)
+        else:
+            tmp.chmod(0o666 & ~_current_umask())
+        os.replace(tmp, target)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def _current_umask() -> int:
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask

@@ -53,3 +53,29 @@ def test_layers_corrupt_tags_raises(tmp_path: Path) -> None:
     with pytest.raises(CorruptIndexError):
         _load_tags_index(vault)
     assert list((vault / "raw").glob(".tags.json.corrupt.*"))
+
+
+def test_atomic_write_json_keeps_mode_and_symlink(tmp_path: Path) -> None:
+    from lib.json_index import atomic_write_json
+
+    real = tmp_path / "real.json"
+    real.write_text("{}")
+    real.chmod(0o600)
+    link = tmp_path / "link.json"
+    link.symlink_to(real)
+    atomic_write_json(link, {"a": 1})
+    assert link.is_symlink()
+    assert real.stat().st_mode & 0o777 == 0o600
+    assert '"a": 1' in real.read_text()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["link.json", "real.json"]
+
+
+def test_atomic_write_json_concurrent_writers(tmp_path: Path) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    from lib.json_index import atomic_write_json
+
+    target = tmp_path / "x.json"
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda n: atomic_write_json(target, {"n": n}), range(64)))
+    assert target.is_file()
