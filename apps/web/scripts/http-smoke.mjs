@@ -7,6 +7,7 @@ import {
   CLOSE_EVENT,
   CONFIG_API_PATH,
   DATA_EVENT,
+  DESK_NONCE_HEADER,
   ERROR_EVENT,
   isString,
   JSON_CONTENT_TYPE,
@@ -14,6 +15,7 @@ import {
   PIPE_STDIO,
   POST_METHOD,
   SERVER_COMMAND,
+  SESSION_API_PATH,
   TEXT_KIND,
   USER_ROLE,
 } from "./constants.mjs";
@@ -150,14 +152,21 @@ try {
     HTTP_OK,
   );
   await assertRejectedHost();
-  const session = await fetch(`${baseUrl}/api/session`, {
+  await assertStatus(SESSION_API_PATH, { method: POST_METHOD }, HTTP_FORBIDDEN);
+  const page = await (await fetch(`${baseUrl}/`)).text();
+  const nonce = /nonce\\?":\\?"([0-9a-f]{64})/.exec(page)?.[1] ?? "";
+  if (!nonce) throw new Error("Desk page did not embed the session nonce.");
+  const session = await fetch(`${baseUrl}${SESSION_API_PATH}`, {
     method: POST_METHOD,
+    headers: { [DESK_NONCE_HEADER]: nonce },
   });
   const cookie = session.headers.get("set-cookie")?.split(";")[0] ?? "";
   if (session.status !== HTTP_OK || cookie.includes(token)) {
     throw new Error(`POST /api/session: unexpected ${session.status}`);
   }
-  await assertStatus(CONFIG_API_PATH, { headers: { cookie } }, HTTP_OK);
+  const sameOrigin = { cookie, "sec-fetch-site": "same-origin" };
+  await assertStatus(CONFIG_API_PATH, { headers: sameOrigin }, HTTP_OK);
+  await assertStatus(CONFIG_API_PATH, { headers: { cookie } }, HTTP_FORBIDDEN);
   await assertStatus(
     CHAT_API_PATH,
     {

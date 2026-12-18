@@ -31,6 +31,50 @@ export {
 
 const ACPX_STDERR_TAIL_CHARS = 32_768;
 
+const ENV_ALLOWED_NAMES = new Set([
+  "PATH",
+  "HOME",
+  "USER",
+  "LOGNAME",
+  "SHELL",
+  "LANG",
+  "TERM",
+  "TMPDIR",
+  "TMP",
+  "TEMP",
+  "SYSTEMROOT",
+  "USERPROFILE",
+  "APPDATA",
+  "LOCALAPPDATA",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "SSL_CERT_FILE",
+]);
+const ENV_ALLOWED_PREFIXES = [
+  "LC_",
+  "XDG_",
+  "ANTHROPIC_",
+  "OPENAI_",
+  "CLAUDE_",
+  "ACP_ACPX_",
+  "NPM_CONFIG_",
+];
+
+/** Child env for acpx: an allowlist, so ACP_WEB_TOKEN and other secrets stay behind. */
+export function acpxEnv(
+  source: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env,
+) {
+  const env = {} as NodeJS.ProcessEnv;
+  for (const [name, value] of Object.entries(source)) {
+    const allowed =
+      ENV_ALLOWED_NAMES.has(name) ||
+      ENV_ALLOWED_PREFIXES.some((prefix) => name.startsWith(prefix));
+    if (allowed && value !== undefined) env[name] = value;
+  }
+  return env;
+}
+
 function npxBinary(): string {
   return process.platform === "win32" ? "npx.cmd" : "npx";
 }
@@ -99,7 +143,7 @@ export function ensureClaudeSession(
       return;
     }
     const child = spawn(npxBinary(), args, {
-      env: process.env,
+      env: acpxEnv(),
       stdio: [IGNORE_STDIO, PIPE_STDIO, PIPE_STDIO],
     });
     let output = "";
@@ -194,7 +238,7 @@ export async function* streamAcpxClaudePrompt(options: {
     ];
 
     const proc = spawn(npxBinary(), args, {
-      env: process.env,
+      env: acpxEnv(),
       stdio: [IGNORE_STDIO, PIPE_STDIO, PIPE_STDIO],
     });
     child = proc;

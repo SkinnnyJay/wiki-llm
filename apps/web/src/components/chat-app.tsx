@@ -11,6 +11,7 @@ import {
 } from "@/lib/constants/desk-status";
 import {
   CONFIG_API_PATH,
+  DESK_NONCE_HEADER,
   SAME_ORIGIN,
   SESSION_API_PATH,
 } from "@/lib/constants/http";
@@ -33,10 +34,11 @@ function randomSessionName() {
     .slice(2, 2 + GENERATED_SESSION_ID_LENGTH)}`;
 }
 
-async function fetchDeskConfig() {
+async function fetchDeskConfig(nonce: string) {
   const session = await fetch(SESSION_API_PATH, {
     method: "POST",
     credentials: SAME_ORIGIN,
+    headers: { [DESK_NONCE_HEADER]: nonce },
   });
   if (!session.ok) {
     throw new Error(`/api/session responded ${session.status}`);
@@ -56,7 +58,7 @@ async function fetchDeskConfig() {
   return desk;
 }
 
-function useDeskState(): DeskState {
+function useDeskState(nonce: string): DeskState {
   const [deskState, setDeskState] = React.useState<DeskState>({
     status: STATUS_LOADING,
   });
@@ -65,7 +67,7 @@ function useDeskState(): DeskState {
     let cancelled = false;
     void (async () => {
       try {
-        const desk = await fetchDeskConfig();
+        const desk = await fetchDeskConfig(nonce);
         if (cancelled) return;
         setDeskState({ status: STATUS_READY, desk });
       } catch (e) {
@@ -79,13 +81,13 @@ function useDeskState(): DeskState {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [nonce]);
 
   return deskState;
 }
 
-export function ChatApp() {
-  const deskState = useDeskState();
+export function ChatApp({ nonce }: { nonce: string }) {
+  const deskState = useDeskState(nonce);
   const [sessionName, setSessionName] = React.useState(DEFAULT_SESSION_NAME);
   const [recentSessions, setRecentSessions] = React.useState<string[]>([
     DEFAULT_SESSION_NAME,

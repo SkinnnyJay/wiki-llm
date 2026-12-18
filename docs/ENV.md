@@ -49,7 +49,7 @@ Defaults use the names below; each integration in **`llm-wiki/config.json`** can
 
 ## Web app (`apps/web`)
 
-`ACP_WEB_TOKEN` is read only by the web app's server routes, from `apps/web/.env.local` (see `apps/web/.env.example`). Never expose it as a `NEXT_PUBLIC_` variable. The browser authenticates with an httpOnly `SameSite=Strict` cookie that `POST /api/session` issues to loopback, same-origin requests; scripts send `Authorization: Bearer <token>`. Details: [`../apps/web/README.md`](../apps/web/README.md).
+`ACP_WEB_TOKEN` is read only by the web app's server routes, from `apps/web/.env.local` (see `apps/web/.env.example`). Never expose it as a `NEXT_PUBLIC_` variable. The browser authenticates with an httpOnly `SameSite=Strict` cookie (`exp.HMAC(secret, exp)`, verified for expiry server-side) that `POST /api/session` issues only to loopback, same-origin requests that echo a per-process nonce (header `x-acp-desk-nonce`) embedded in the desk page; cookie-authenticated calls also need `Sec-Fetch-Site: same-origin` and an `Origin` whose host:port equals `Host`; scripts send `Authorization: Bearer <token>`. Details: [`../apps/web/README.md`](../apps/web/README.md).
 
 ---
 

@@ -13,6 +13,7 @@ function chat(body: string): Request {
     headers: {
       host: "127.0.0.1:3000",
       authorization: `Bearer ${TOKEN}`,
+      "content-type": "application/json",
     },
   });
 }
@@ -34,4 +35,20 @@ test("POST /api/chat answers 413 for an over-long prompt", async () => {
   });
   const res = await POST(chat(body));
   assert.equal(res.status, HTTP_TOO_LARGE);
+});
+
+test("POST /api/chat rejects a non-JSON content type (text/plain CSRF)", async () => {
+  process.env.ACP_WEB_TOKEN = TOKEN;
+  const { POST } = await import("@/app/api/chat/route");
+  const req = new Request("http://127.0.0.1:3000/api/chat", {
+    method: "POST",
+    body: "{}",
+    headers: {
+      host: "127.0.0.1:3000",
+      authorization: `Bearer ${TOKEN}`,
+      "content-type": "text/plain",
+    },
+  });
+  const res = await POST(req);
+  assert.equal(res.status, 415);
 });

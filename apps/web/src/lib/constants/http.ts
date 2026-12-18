@@ -7,3 +7,5 @@ export const SESSION_API_PATH = "/api/session";
 export const SESSION_COOKIE = "acp_web_session";
 export const SAME_ORIGIN = "same-origin";
 export const SHA256 = "sha256";
+export const DESK_NONCE_HEADER = "x-acp-desk-nonce";
+export const SAME_SITE_NONE = "none";

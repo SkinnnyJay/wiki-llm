@@ -29,6 +29,7 @@ export const maxDuration = 300;
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
+const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_INTERNAL_ERROR = 500;
 const HTTP_SERVICE_UNAVAILABLE = 503;
@@ -151,8 +152,13 @@ async function runTurn(
       }
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    writer.write({ type: "text-delta", id, delta: `\n\n[error] ${msg}\n` });
+    console.error("acpx turn failed:", e);
+    writer.write({
+      type: "text-delta",
+      id,
+      delta:
+        "\n\n[error] The agent run failed. See the server log for detail.\n",
+    });
   } finally {
     writer.write({ type: "text-end", id });
   }
@@ -161,6 +167,13 @@ async function runTurn(
 export async function POST(req: Request) {
   const authError = requireWebToken(req);
   if (authError) return authError;
+
+  const contentType = req.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().startsWith(JSON_CONTENT_TYPE)) {
+    return jsonResponse(HTTP_UNSUPPORTED_MEDIA_TYPE, {
+      error: "Content-Type must be application/json",
+    });
+  }
 
   const turn = await parseChatTurn(req);
   if (turn instanceof Response) return turn;

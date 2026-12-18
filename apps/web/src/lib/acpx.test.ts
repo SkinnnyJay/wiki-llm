@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  acpxEnv,
   classifyAcpxEvent,
   getAcpxPermissionMode,
   parseAcpxLine,
@@ -90,4 +91,22 @@ test("passes a non-JSON acpx line through as raw output", () => {
 
 test("ignores a blank acpx line", () => {
   assert.deepEqual(parseAcpxLine("   "), { kind: "ignored" });
+});
+
+test("acpxEnv passes provider and system vars but not web-desk secrets", () => {
+  const env = acpxEnv({
+    PATH: "/bin",
+    HOME: "/h",
+    ANTHROPIC_API_KEY: "a",
+    OPENAI_API_KEY: "o",
+    ACP_WEB_TOKEN: "secret",
+    ACP_WEB_SKIP_SKILL_CHECK: "1",
+    AWS_SECRET_ACCESS_KEY: "x",
+  });
+  assert.deepEqual(Object.keys(env).sort(), [
+    "ANTHROPIC_API_KEY",
+    "HOME",
+    "OPENAI_API_KEY",
+    "PATH",
+  ]);
 });
