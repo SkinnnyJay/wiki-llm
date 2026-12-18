@@ -9,9 +9,12 @@ from lib import choices
 from lib.text_formats import DECODE_REPLACE, UTC_SECONDS_FORMAT, UTF8
 
 
+def _safe_id(agent_id: str) -> str:
+    return "".join(c for c in agent_id if c.isalnum() or c in "-_")[:64] or choices.DEFAULT
+
+
 def _diary_path(vault: Path, agent_id: str) -> Path:
-    safe = "".join(c for c in agent_id if c.isalnum() or c in "-_")[:64] or choices.DEFAULT
-    return vault / "raw" / "agents" / safe / "diary.md"
+    return vault / "raw" / "agents" / _safe_id(agent_id) / "diary.md"
 
 
 def read_diary(vault: Path, agent_id: str, *, max_chars: int = 0) -> str:
@@ -33,12 +36,13 @@ def append_diary(vault: Path, agent_id: str, line: str, *, source: str | None = 
         prefix += f" ({source})"
     block = f"{prefix} {line.strip()}\n"
     if p.exists():
-        p.write_text(p.read_text(encoding=UTF8, errors=DECODE_REPLACE) + block, encoding=UTF8)
+        with p.open("a", encoding=UTF8) as handle:
+            handle.write(block)
     else:
         p.write_text(
             "---\n"
             "title: Agent diary\n"
-            f"llm_wiki_tags: [agent-diary, {agent_id}]\n"
+            f"llm_wiki_tags: [agent-diary, {_safe_id(agent_id)}]\n"
             "---\n\n"
             "# Diary\n\n" + block,
             encoding=UTF8,
