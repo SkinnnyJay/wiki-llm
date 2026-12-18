@@ -136,12 +136,15 @@ async function runTurn(
     sessionName: string;
     prompt: string;
     preflight: ReturnType<typeof computeWikiPreflight>;
+    signal: AbortSignal;
   },
 ): Promise<void> {
   const id = crypto.randomUUID();
   writer.write({ type: "text-start", id });
   try {
-    ensureClaudeSession(turn.workspace, turn.sessionName);
+    await ensureClaudeSession(turn.workspace, turn.sessionName, {
+      signal: turn.signal,
+    });
     for await (const delta of streamAcpxClaudePrompt(turn)) {
       if (delta) {
         writer.write({ type: "text-delta", id, delta });
@@ -182,7 +185,13 @@ export async function POST(req: Request) {
     originalMessages: messages,
     execute: async ({ writer }) => {
       try {
-        await runTurn(writer, { workspace, sessionName, prompt, preflight });
+        await runTurn(writer, {
+          workspace,
+          sessionName,
+          prompt,
+          preflight,
+          signal: req.signal,
+        });
       } finally {
         release();
       }

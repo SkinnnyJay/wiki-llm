@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,12 +8,14 @@ import {
   CLOSE_EVENT,
   DATA_EVENT,
   DENY_ALL_MODE,
+  IGNORE_STDIO,
   IGNORED_EVENT,
   PIPE_STDIO,
   TEXT_KIND,
   THINKING_EVENT,
   TOOL_CALL_EVENT,
 } from "@/lib/constants/agent-protocol";
+import { STATUS_ERROR } from "@/lib/constants/desk-status";
 import { UTF8_ENCODING } from "@/lib/constants/http";
 import {
   buildFullSystemPrompt,
@@ -64,13 +66,20 @@ export function getWorkspaceDir(): string {
   return process.cwd();
 }
 
+const ENSURE_SESSION_TIMEOUT_MS = 120_000;
+const KILL_SIGNAL = "SIGKILL";
+
 /**
  * Ensure a named Claude (ACP) session exists for the workspace.
+ * Async so a slow `npx` install never blocks the server; the child is killed
+ * on timeout or when `signal` aborts.
  */
 export function ensureClaudeSession(
   workspace: string,
   sessionName: string,
-): void {
+  options: { signal?: AbortSignal; timeoutMs?: number } = {},
+): Promise<void> {
+  const { signal, timeoutMs = ENSURE_SESSION_TIMEOUT_MS } = options;
   const args = [
     ...acpxArgs(),
     ...acpxPermissionFlags(),
@@ -82,17 +91,61 @@ export function ensureClaudeSession(
     "--name",
     sessionName,
   ];
-  const r = spawnSync(npxBinary(), args, {
-    encoding: UTF8_ENCODING,
-    env: process.env,
-  });
-  if (r.status !== 0) {
-    const err = (r.stderr || r.stdout || "").trim();
-    throw new Error(
-      err ||
-        `acpx claude sessions ensure failed (exit ${r.status ?? "unknown"})`,
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new Error("acpx claude sessions ensure aborted"));
+      return;
+    }
+    const child = spawn(npxBinary(), args, {
+      env: process.env,
+      stdio: [IGNORE_STDIO, PIPE_STDIO, PIPE_STDIO],
+    });
+    let output = "";
+    const collect = (chunk: Buffer) => {
+      output = `${output}${chunk.toString(UTF8_ENCODING)}`.slice(
+        -ACPX_STDERR_TAIL_CHARS,
+      );
+    };
+    child.stdout.on(DATA_EVENT, collect);
+    child.stderr.on(DATA_EVENT, collect);
+
+    let failure: Error | null = null;
+    const stop = (error: Error) => {
+      failure ??= error;
+      child.kill(KILL_SIGNAL);
+    };
+    const timer = setTimeout(
+      () => stop(new Error("acpx claude sessions ensure timed out")),
+      timeoutMs,
     );
-  }
+    const onAbort = () =>
+      stop(new Error("acpx claude sessions ensure aborted"));
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    };
+
+    child.on(STATUS_ERROR, (error) => {
+      cleanup();
+      reject(error);
+    });
+    child.on(CLOSE_EVENT, (code) => {
+      cleanup();
+      if (failure) {
+        reject(failure);
+      } else if (code === 0) {
+        resolve();
+      } else {
+        reject(
+          new Error(
+            output.trim() ||
+              `acpx claude sessions ensure failed (exit ${code ?? "unknown"})`,
+          ),
+        );
+      }
+    });
+  });
 }
 
 /** Text payload of a raw event, regardless of what the event means. */
@@ -228,7 +281,7 @@ export async function* streamAcpxClaudePrompt(options: {
 
   const child = spawn(npxBinary(), args, {
     env: process.env,
-    stdio: ["ignore", PIPE_STDIO, PIPE_STDIO],
+    stdio: [IGNORE_STDIO, PIPE_STDIO, PIPE_STDIO],
   });
 
   let stderrTail = "";

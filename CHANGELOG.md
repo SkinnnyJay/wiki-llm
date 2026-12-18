@@ -7,6 +7,9 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- The web desk starts Claude sessions with an async `spawn` that times out after two minutes and is killed on client abort, so a slow `npx` install no longer blocks every request.
+
 ### Security
 - `/api/chat` rejects bodies over 256 KiB and prompts over 64K characters with 413, and allows two chat turns in flight (429 beyond).
 - The web desk no longer trusts `X-Forwarded-Host` and rejects non-loopback `Origin` headers, closing a DNS-rebinding bypass of the loopback check.

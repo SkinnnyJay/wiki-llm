@@ -10,3 +10,4 @@ export const IGNORED_EVENT = "ignored";
 export const PIPE_STDIO = "pipe";
 export const DATA_EVENT = "data";
 export const CLOSE_EVENT = "close";
+export const IGNORE_STDIO = "ignore";
