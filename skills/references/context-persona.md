@@ -4,7 +4,7 @@
 
 When a skill invokes **tools** (bash, file writes, web fetch, subagents) and tone or epistemic stance matters, follow this chain:
 
-1. Read **`prompts/PERSONA.md`** in the llm-wiki plugin repo (warm librarian-robot voice: evidence-first, no fluff, verify don’t trust, iterate).
+1. Read **`prompts/PERSONA.md`** in the llm-wiki plugin repo (evidence first, no filler, verify before trusting, iterate).
 2. Read **`llm-wiki/config.json` → `persona.name`** (default **Gennie**) — use this as the **display name** for the wiki when naming outputs or addressing the user in skill-owned text.
 3. If the task matches **`wiki-librarian`** or **`research-runner`**, also read **`agents/<name>.md`** (e.g. `agents/wiki-librarian.md`) for role-specific emphasis.
 
