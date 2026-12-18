@@ -53,18 +53,36 @@ export function requireWebToken(req: Request): Response | null {
   return null;
 }
 
-/** Fail closed if the request Host / X-Forwarded-Host is not loopback. */
+const LOOPBACK_HOSTNAMES = new Set(["localhost", LOOPBACK_HOST, "::1"]);
+
+function hostnameOf(hostPort: string): string {
+  const trimmed = hostPort.trim().toLowerCase();
+  const bracketed = /^\[([^\]]+)\]/.exec(trimmed);
+  return bracketed?.[1] ?? trimmed.split(":")[0] ?? "";
+}
+
+/**
+ * Fail closed unless the request's own Host (and Origin, when sent) is
+ * loopback. X-Forwarded-Host is ignored: a rebound page can set it freely.
+ */
 export function requireLoopbackHost(req: Request): Response | null {
-  const forwarded =
-    req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ?? "";
-  const raw = (forwarded || req.headers.get("host") || "").trim().toLowerCase();
-  const host = raw.split(":")[0]?.replace(/^\[|\]$/g, "") ?? "";
-  const allowed = new Set(["localhost", LOOPBACK_HOST, "::1"]);
-  if (!host || !allowed.has(host)) {
+  const host = hostnameOf(req.headers.get("host") ?? "");
+  let originOk = true;
+  const origin = req.headers.get("origin");
+  if (origin) {
+    try {
+      originOk = LOOPBACK_HOSTNAMES.has(
+        new URL(origin).hostname.replace(/^\[|\]$/g, ""),
+      );
+    } catch {
+      originOk = false;
+    }
+  }
+  if (!host || !LOOPBACK_HOSTNAMES.has(host) || !originOk) {
     return jsonError(
       HTTP_STATUS.FORBIDDEN,
       "Forbidden",
-      "Agent desk APIs only accept localhost Host (bind Next to 127.0.0.1).",
+      "Agent desk APIs only accept localhost Host and Origin (bind Next to 127.0.0.1).",
     );
   }
   return null;

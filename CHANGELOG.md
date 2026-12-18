@@ -7,6 +7,9 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- The web desk no longer trusts `X-Forwarded-Host` and rejects non-loopback `Origin` headers, closing a DNS-rebinding bypass of the loopback check.
+
 ### Removed
 - Unused config defaults `benchmark.chunking`, `benchmark.search.hybrid_fusion`, `query_expansion`, `triple_fts_rrf` and `performance.chromadb.embedding_model`. Existing vaults that still set them load without error.
 
