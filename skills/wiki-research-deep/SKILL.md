@@ -61,25 +61,25 @@ outputs/research-<topic-slug>.md
 
 Run each sub-skill sequentially. Do not skip to synthesis before all passes are complete.
 
-**Pass 1 — Academic (if applicable):**
+Pass 1: Academic (if applicable):
 ```
 Invoke wiki-research-academic with the academic sub-question.
 Collect raw/ paths from output.
 ```
 
-**Pass 2 — Web:**
+Pass 2: Web:
 ```
 Invoke wiki-research-web with relevant URLs or discovered links.
 Collect raw/ paths from output.
 ```
 
-**Pass 3 — Social (if applicable):**
+Pass 3: Social (if applicable):
 ```
 Invoke wiki-research-social with HN/Twitter queries.
 Collect raw/ paths from output.
 ```
 
-**Pass 4 — News (if applicable):**
+Pass 4: News (if applicable):
 ```
 Invoke wiki-research-news with recency query.
 Collect raw/ paths from output.
@@ -87,7 +87,7 @@ Collect raw/ paths from output.
 
 After each pass, run [`source-eval.md`](../wiki-research/references/source-eval.md) on new files. Drop sources that fail the minimum quality bar before synthesis.
 
-**Stop if you have enough:** If 2 passes provide sufficient coverage (5+ high-quality sources), skip remaining passes and proceed to synthesis. More passes ≠ better synthesis.
+Stop if you have enough: If 2 passes provide sufficient coverage (5+ high-quality sources), skip remaining passes and proceed to synthesis. More passes ≠ better synthesis.
 
 ---
 
@@ -188,24 +188,24 @@ After the review gate passes:
 
 ## Step 7 — Return to orchestrator
 
-Return to **wiki-research** with the review status (`PASSED` or `PENDING USER REVIEW`), the `raw/` paths, the draft path, the pages promoted and any open questions. Its post-process step runs `wiki-ingest` and `wiki-maintainer` (held until the user has reviewed a pending draft), so do not call them here.
+Return to wiki-research with the review status (`PASSED` or `PENDING USER REVIEW`), the `raw/` paths, the draft path, the pages promoted and any open questions. Its post-process step runs `wiki-ingest` and `wiki-maintainer` (held until the user has reviewed a pending draft), so do not call them here.
 
 ---
 
 ## Scope Control
 
 Deep research can expand indefinitely. Enforce these limits:
-- **Max 3 passes** unless the request asked for more.
-- **Max 20 raw files total** across all passes.
-- **Max 2000 words** in the synthesis draft; split into hub+spokes if more is needed.
-- **Time budget**: if a pass is taking too long, skip it and note the gap.
+- Max 3 passes unless the request asked for more.
+- Max 20 raw files total across all passes.
+- Max 2000 words in the synthesis draft; split into hub+spokes if more is needed.
+- Time budget: if a pass is taking too long, skip it and note the gap.
 
 ---
 
 ## Done looks like
 
-- Research plan file under **`outputs/`** (when used); passes executed within scope limits; synthesis draft in **`outputs/`** with citations; review gate passed, or draft returned for user review.
-- Promotion to **`wiki/`** (if any) updates **`wiki/index.md`** and **`wiki/log.md`**; orchestrator post-process not duplicated.
+- Research plan file under `outputs/` (when used); passes executed within scope limits; synthesis draft in `outputs/` with citations; review gate passed, or draft returned for user review.
+- Promotion to `wiki/` (if any) updates `wiki/index.md` and `wiki/log.md`; orchestrator post-process not duplicated.
 
 ## Smoke check
 

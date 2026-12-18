@@ -1,4 +1,4 @@
-<!-- Full procedure for **wiki-extract-newsletter**. Thin skill: `skills/wiki-extract-newsletter/SKILL.md`. -->
+<!-- Full procedure for wiki-extract-newsletter. Thin skill: `skills/wiki-extract-newsletter/SKILL.md`. -->
 
 # Wiki extract — newsletter
 
@@ -8,8 +8,6 @@ Extracts newsletter issues from Substack, Beehiiv, Ghost, Buttondown, and simila
 - "Get this Substack post", "archive this newsletter", "add this issue to the wiki".
 
 This skill handles newsletter-specific patterns: archive pages, RSS feeds, and email-forwarded HTML. It fetches public content only; for subscriber-only posts, use the copy the user already receives.
-
-**Contents:** Step 1 — Identify the platform and URL type · Step 2 — Check adapter availability · Step 3 — Substack · Step 4 — Beehiiv · Step 5 — Ghost · Step 6 — Parse email HTML (forwarded newsletter) · Step 7 — Write to raw/ with frontmatter · Troubleshooting
 
 ---
 
@@ -212,7 +210,7 @@ fetched_date: YYYY-MM-DD
 | Substack post returns preview only | Paid post; ask the user to forward the email, or keep the preview |
 | Beehiiv post is empty | Check the subdomain, or use the publication's custom domain |
 | Ghost Content API returns 401 | Key is wrong or expired; regenerate at `<domain>/ghost/#/settings/integrations` |
-| Email HTML produces garbled text | Run through **wiki-raw-prepare** to clean markdown |
+| Email HTML produces garbled text | Run through wiki-raw-prepare to clean markdown |
 | RSS feed only shows excerpts | Platform restricts full content in feed; use direct fetch or email forward |
 
 ---
@@ -220,13 +218,13 @@ fetched_date: YYYY-MM-DD
 ## Done looks like
 
 - Files written straight into `raw/` (not by `llm-wiki ingest`) get no prompt-injection scan. Run `llm-wiki security scan <file>` on each before reading it into context or merging it; if it reports `suspected`, follow [`prompt-injection-review.md`](../wiki-ingest/references/prompt-injection-review.md).
-- Full issue or best-available excerpt in **`raw/`** with platform + issue metadata; subscriber-only gaps explicit.
+- Full issue or best-available excerpt in `raw/` with platform + issue metadata; subscriber-only gaps explicit.
 
 ## Related skills
 
-- **wiki-research-feeds** — for following newsletters as RSS feeds (headlines + excerpts only)
-- **wiki-research-web** — for general web article fetch when the newsletter links to external articles
-- **wiki-raw-prepare** — clean and restructure newsletter markdown before wiki ingestion
+- wiki-research-feeds: for following newsletters as RSS feeds (headlines + excerpts only)
+- wiki-research-web: for general web article fetch when the newsletter links to external articles
+- wiki-raw-prepare: clean and restructure newsletter markdown before wiki ingestion
 
 ## Smoke check
 

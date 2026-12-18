@@ -1,4 +1,4 @@
-<!-- Full procedure for **wiki-extract-linkedin**. Thin skill: `skills/wiki-extract-linkedin/SKILL.md`. -->
+<!-- Full procedure for wiki-extract-linkedin. Thin skill: `skills/wiki-extract-linkedin/SKILL.md`. -->
 
 # Wiki extract — LinkedIn
 
@@ -8,8 +8,6 @@ Brings LinkedIn company pages, job listings, and posts into `raw/`, from public 
 - "Get LinkedIn data for company X", "what does Y's LinkedIn say?", "capture this job listing".
 
 Use only pages that are readable without logging in, or content the user exported or copied from their own session. If a page shows a login wall or blocks the fetch, stop there; do not try cached copies, mirrors, or other ways around it.
-
-**Contents:** Step 1 — Identify the URL type · Step 2 — Fetch the public page · Step 3 — Job listings · Step 4 — The user's own export (highest fidelity) · Step 5 — Supplement with better sources · Step 6 — Write to raw/ with frontmatter · Troubleshooting
 
 ---
 
@@ -70,7 +68,7 @@ If the page is not public and the content matters:
    # User pastes content into:
    nano "${OUT_DIR}/company-manual.txt"
    ```
-3. Then run **wiki-raw-prepare** to clean and structure the pasted text.
+3. Then run wiki-raw-prepare to clean and structure the pasted text.
 
 For job listings: LinkedIn's "Save as PDF" or browser print-to-PDF also works well.
 
@@ -82,11 +80,11 @@ LinkedIn is often redundant with cleaner sources. Check these first:
 
 | If you need... | Better source |
 |----------------|---------------|
-| Employee count, funding, investors | **wiki-extract-crunchbase** |
-| Company description, products | Company website → **wiki-research-web** |
-| Recent company news | **wiki-research-news** |
-| Job role patterns / hiring trends | Direct career page scrape → **wiki-research-web** |
-| Founder background | Wikipedia → **wiki-extract-wikipedia** |
+| Employee count, funding, investors | wiki-extract-crunchbase |
+| Company description, products | Company website → wiki-research-web |
+| Recent company news | wiki-research-news |
+| Job role patterns / hiring trends | Direct career page scrape → wiki-research-web |
+| Founder background | Wikipedia → wiki-extract-wikipedia |
 
 Only use this skill if the user specifically needs LinkedIn-sourced data (e.g. current open roles, LinkedIn-specific post content).
 
@@ -141,16 +139,16 @@ fetched_date: YYYY-MM-DD
 
 ## Done looks like
 
-- **Public-only** content captured; private/profile gaps called out in frontmatter.
+- Public-only content captured; private/profile gaps called out in frontmatter.
 - User informed when their own export is required.
 
 ## Related skills
 
-- **wiki-extract-crunchbase** — almost always a better source for company facts; try this first
-- **wiki-extract-wikipedia** — for well-known companies with Wikipedia articles
-- **wiki-research-news** — for recent news about the company or person
-- **wiki-research-web** — for company website, blog, and career page
-- **wiki-raw-prepare** — clean and restructure scraped content before wiki ingestion
+- wiki-extract-crunchbase: almost always a better source for company facts; try this first
+- wiki-extract-wikipedia: for well-known companies with Wikipedia articles
+- wiki-research-news: for recent news about the company or person
+- wiki-research-web: for company website, blog, and career page
+- wiki-raw-prepare: clean and restructure scraped content before wiki ingestion
 
 ## Smoke check
 

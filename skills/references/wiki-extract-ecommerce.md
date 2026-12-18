@@ -1,4 +1,4 @@
-<!-- Full procedure for **wiki-extract-ecommerce**. Thin skill: `skills/wiki-extract-ecommerce/SKILL.md`. -->
+<!-- Full procedure for wiki-extract-ecommerce. Thin skill: `skills/wiki-extract-ecommerce/SKILL.md`. -->
 
 # Wiki extract — ecommerce & auctions
 
@@ -7,8 +7,6 @@ Extracts structured product and pricing data from ecommerce and auction platform
 - Researching pricing, sold comps, or market trends for a product category.
 - "What does this sell for?", "find sold listings for X", "add this product to the wiki", "track prices for X".
 - Auction research: lot descriptions, hammer prices, bidding history.
-
-**Contents:** Step 1 — Identify the platform and URL type · Step 2 — Check adapter availability · Step 3 — Amazon · Step 4 — eBay · Step 5 — Etsy · Step 6 — Shopify · Step 7 — Auction houses · Step 8 — Write to raw/ with frontmatter · Troubleshooting
 
 ---
 
@@ -135,7 +133,7 @@ llm-wiki ingest firecrawl "https://www.etsy.com/shop/${SHOP_NAME}" \
 
 ## Step 6 — Shopify
 
-Shopify storefronts expose a machine-readable JSON API at `/products/<handle>.json` and `/products.json` (product catalog) — no Firecrawl needed.
+Shopify storefronts expose a machine-readable JSON API at `/products/<handle>.json` and `/products.json` (product catalog). No Firecrawl needed.
 
 ```bash
 STORE="<store-domain>"   # e.g. example.myshopify.com or customdomain.com
@@ -238,13 +236,13 @@ fetched_date: YYYY-MM-DD
 
 ## Done looks like
 
-- **`raw/`** captures product or listing data with price/sold state when visible; bot-blocks and login walls are documented, not faked.
+- `raw/` captures product or listing data with price/sold state when visible; bot-blocks and login walls are documented, not faked.
 
 ## Related skills
 
-- **wiki-research-web** — for general product review articles or market analysis pages
-- **wiki-research-news** — for news coverage of product launches or market trends
-- **wiki-raw-prepare** — clean and restructure scraped product data before wiki ingestion
+- wiki-research-web: for general product review articles or market analysis pages
+- wiki-research-news: for news coverage of product launches or market trends
+- wiki-raw-prepare: clean and restructure scraped product data before wiki ingestion
 
 ## Smoke check
 
