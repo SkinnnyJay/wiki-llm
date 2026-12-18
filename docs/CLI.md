@@ -26,7 +26,7 @@ Adapter ids and options are in [ADAPTERS.md](./ADAPTERS.md). Task and test file 
 
 ## `doctor`
 
-`llm-wiki doctor` diagnoses vault health (layout, config, readiness). Pass `--fix` to apply **safe** repairs only: create missing vault/`raw`/`wiki` directories and fill safe blank config defaults. It does not delete vault content or replace secrets.
+`llm-wiki doctor` diagnoses vault health (layout, config, readiness). Pass `--fix` to apply safe repairs only: create missing vault/`raw`/`wiki` directories and fill safe blank config defaults. It does not delete vault content or replace secrets.
 
 Use `check` for a faster vault or plugin sanity pass (config + optional compileall) when you do not need the full doctor report.
 
@@ -34,15 +34,15 @@ Use `check` for a faster vault or plugin sanity pass (config + optional compilea
 
 Knowledge compiler CI:
 
-- **`lint`** — orphans, broken wikilinks, optional schema/stale/`review_required`; extracts claim IR to `outputs/claims.json` when `compile.extract_claims`; `--write-report` → `outputs/lint-report.json`
-- **`diff --since HEAD~1`** — wiki/.kg path changes since a git ref
-- **`compile`** — validate + lint + KG rebuild/conflicts + optional site (does **not** auto-write topic pages); **`compile --raw raw/foo.md`** limits lint/claims to pages citing that source; **`compile --stubs`** writes drafts under **`outputs/stubs/`** only
-- **`knowledge-test --file examples/knowledge-tests.json`** — claim regression tests against `wiki/`
-- **`kg conflicts`** — semantic (s,p) multi-object conflicts (skips multi-valued `mentions`/`links_to`)
-- **Entity merge** — set `knowledge_graph.aliases` (e.g. `{"OAuth2":"OAuth"}`) so add/query/rebuild canonicalize labels
-- **Ontology** — non-empty `knowledge_graph.allowed_predicates` rejects unknown predicates on `kg add` (builtins included unless `ontology_strict`; structural rebuild predicates always allowed)
-- **MCP** — `wiki_lint` / `wiki_compile` require `mcp.compile_enabled=true` (site also needs `mcp.compile_allow_site`)
-- **Doctor** — reports `compile.config`, `lint`, `claims`, `kg.conflicts` (diagnose only)
+- `lint`: orphans, broken wikilinks, optional schema/stale/`review_required`; extracts claim IR to `outputs/claims.json` when `compile.extract_claims`; `--write-report` → `outputs/lint-report.json`
+- `diff --since HEAD~1`: wiki/.kg path changes since a git ref
+- `compile`: validate + lint + KG rebuild/conflicts + optional site (does not auto-write topic pages); `compile --raw raw/foo.md` limits lint/claims to pages citing that source; `compile --stubs` writes drafts under `outputs/stubs/` only
+- `knowledge-test --file examples/knowledge-tests.json`: claim regression tests against `wiki/`
+- `kg conflicts`: semantic (s,p) multi-object conflicts (skips multi-valued `mentions`/`links_to`)
+- Entity merge: set `knowledge_graph.aliases` (e.g. `{"OAuth2":"OAuth"}`) so add/query/rebuild canonicalize labels
+- Ontology: non-empty `knowledge_graph.allowed_predicates` rejects unknown predicates on `kg add` (builtins included unless `ontology_strict`; structural rebuild predicates always allowed)
+- MCP: `wiki_lint` / `wiki_compile` require `mcp.compile_enabled=true` (site also needs `mcp.compile_allow_site`)
+- Doctor: reports `compile.config`, `lint`, `claims`, `kg.conflicts` (diagnose only)
 
 ## `search`
 
@@ -50,10 +50,10 @@ Knowledge compiler CI:
 
 ## Onboard (slash / skill only)
 
-There is **no** `llm-wiki onboard` CLI command. First-run routing is **`/llm-wiki:onboard`** (prompt [`commands/onboard.md`](../commands/onboard.md)) and the **wiki-onboard** skill. Those send new users to setup, configure, or `llm-wiki doctor` as appropriate.
+There is no `llm-wiki onboard` CLI command. First-run routing is `/llm-wiki:onboard` (prompt [`commands/onboard.md`](../commands/onboard.md)) and the wiki-onboard skill. Those send new users to setup, configure, or `llm-wiki doctor` as appropriate.
 
 ## Related docs
 
-- [`QUICKSTART.md`](./QUICKSTART.md) — first commands.
-- [`WORKFLOWS.md`](WORKFLOWS.md) — end-to-end flows and troubleshooting.
-- [`SLASH-COMMANDS.md`](./SLASH-COMMANDS.md) — Claude Code command mapping.
+- [`QUICKSTART.md`](./QUICKSTART.md): first commands.
+- [`WORKFLOWS.md`](WORKFLOWS.md): end-to-end flows and troubleshooting.
+- [`SLASH-COMMANDS.md`](./SLASH-COMMANDS.md): Claude Code command mapping.

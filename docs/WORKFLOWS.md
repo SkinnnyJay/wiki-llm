@@ -14,23 +14,23 @@ The optional wiki-pipeline skill chains the standard vault workflow with optiona
 
 Other skills that work on the vault:
 
-- wiki-retro — periodic activity/health report to `outputs/retro-YYYY-MM-DD.md`.
-- wiki-learn — cross-session notes in `llm-wiki/.agent-memory.md`.
-- wiki-session-memory — opt-in per-chat notes in `llm-wiki/raw/memory/` (`memory.enabled`); hooks + `llm-wiki memory …`.
-- wiki-upgrade — `git pull` + re-run `./setup` in the plugin repo.
+- wiki-retro: periodic activity/health report to `outputs/retro-YYYY-MM-DD.md`.
+- wiki-learn: cross-session notes in `llm-wiki/.agent-memory.md`.
+- wiki-session-memory: opt-in per-chat notes in `llm-wiki/raw/memory/` (`memory.enabled`); hooks + `llm-wiki memory …`.
+- wiki-upgrade: `git pull` + re-run `./setup` in the plugin repo.
 
 ## Retrieval benchmarks (plugin repo)
 
-CLI: `llm-wiki benchmark …` — see [`benchmarks/README.md`](../benchmarks/README.md). (“Memory” in `docs/memory/benchmarks/` means long-context retrieval evaluation, not `raw/memory/` session notes.)
+CLI: `llm-wiki benchmark …`; see [`benchmarks/README.md`](../benchmarks/README.md). (“Memory” in `docs/memory/benchmarks/` means long-context retrieval evaluation, not `raw/memory/` session notes.)
 
 ## Plugin development / testing
 
 From a clone of this repo:
 
 1. `pip install -r requirements-dev.txt` (pytest).
-2. `llm-wiki smoke-test` — same as pytest against the repo root (sets `PYTHONPATH` for you).
-3. Alternatively, `PYTHONPATH=scripts python3 -m pytest tests/` — contract tests for commands/skills, every subcommand `--help`, ingest registry parity, and a temp-vault ingest → build → graph flow.
-4. `llm-wiki check` — quick vault `config.json` read + next-step hints; `--plugin-repo` adds `compileall` on `scripts/`.
+2. `llm-wiki smoke-test`: same as pytest against the repo root (sets `PYTHONPATH` for you).
+3. Alternatively, `PYTHONPATH=scripts python3 -m pytest tests/`: contract tests for commands/skills, every subcommand `--help`, ingest registry parity, and a temp-vault ingest → build → graph flow.
+4. `llm-wiki check`: quick vault `config.json` read + next-step hints; `--plugin-repo` adds `compileall` on `scripts/`.
 5. Optional: `llm-wiki check --claude-validate` if the `claude` CLI is installed.
 6. Optional integration: `llm-wiki smoke-test --network` (HTTPS reachability) and `llm-wiki smoke-test --claude` (`claude plugin validate`). Same via env: `RUN_NETWORK_TESTS=1`, `RUN_CLAUDE_TESTS=1` with pytest. Full tier list (including `--codex`, `--browser`, `--rerank-smoke`): [`ENV.md`](ENV.md).
 7. Executable report (no LLM): `llm-wiki test-report` prints a table of subprocess checks (CLI `--help`, temp vault flow, safe `llm-wiki` lines from `commands/*.md`, skill frontmatter). `--json FILE` for CI artifacts. Not a substitute for trying slash commands in Claude Code.
@@ -75,13 +75,13 @@ Slash commands and skills document a per-surface `## Smoke check` (CLI + agent p
 
 | Symptom | Try |
 |--------|-----|
-| Plugin / skills / commands missing entirely | 1) There must be no `.claude/` folder inside the wiki-llm plugin repo — not even gitignored `settings.local.json` — or Claude Code will not load plugin `skills/` or `commands/` ([#44120](https://github.com/anthropics/claude-code/issues/44120)). Use `~/.claude/settings.json` or `~/.claude/settings.local.json` for env/keys. 2) Load the plugin: `claude --plugin-dir /path/to/wiki-llm` (one-off) or `/plugin marketplace add …`, `/plugin install llm-wiki@wiki-llm`, `/reload-plugins` (persistent). 3) If still broken: `rm -rf ~/.claude/plugins/cache`, restart, reinstall. 4) `/plugin` → Errors tab for load failures. |
+| Plugin / skills / commands missing entirely | 1) There must be no `.claude/` folder inside the llm-wiki plugin repo, not even one holding only a gitignored `settings.local.json`; otherwise Claude Code does not load plugin `skills/` or `commands/` ([#44120](https://github.com/anthropics/claude-code/issues/44120)). Use `~/.claude/settings.json` or `~/.claude/settings.local.json` for env/keys. 2) Load the plugin: `claude --plugin-dir /path/to/wiki-llm` (one-off) or `/plugin marketplace add …`, `/plugin install llm-wiki@wiki-llm`, `/reload-plugins` (persistent). 3) If still broken: `rm -rf ~/.claude/plugins/cache`, restart, reinstall. 4) `/plugin` → Errors tab for load failures. |
 | `ENOSPC` / no space on `plugin install` | A local install copies the full directory tree on disk (not just git-tracked files): `/.tmp/`, venvs (`.venv/`, `.venv-*`, …), `__pycache__`, etc. Run `scripts/plugin_dev_slim.sh` then `--apply`, free space on the volume that holds `~/.claude/`, clear `~/.claude/plugins/cache/` if needed, then retry. Prefer `claude --plugin-dir /path/to/wiki-llm` for daily dev so the cache does not duplicate the repo. |
 | `validate` fails (missing files) | Run `llm-wiki setup` or restore `llm-wiki/wiki/index.md`, `CLAUDE.md`, `config.json` from [`templates/llm-wiki/`](../templates/llm-wiki/). |
 | No `outputs/` (vault scaffolded before it existed) | `mkdir -p llm-wiki/outputs` and merge the `outputs/` section from [`templates/llm-wiki/CLAUDE.md`](../templates/llm-wiki/CLAUDE.md) into your vault `CLAUDE.md`. |
-| `validate --wikilinks` fails | Broken `[[links]]` to missing pages — create the target `.md` or remove the link. |
+| `validate --wikilinks` fails | Broken `[[links]]` to missing pages: create the target `.md` or remove the link. |
 | Viewer blank / no graph | Run `llm-wiki build-site --serve` (the page does not work from `file://`). |
-| On-demand graph empty | No `wiki//*.md` yet, or no valid edges — add pages and wikilinks. |
+| On-demand graph empty | No `wiki/**/*.md` yet, or no valid edges. Add pages and wikilinks. |
 | `ingest` says adapter disabled | `integrations.<id>.enabled` in config, or use `ingest --force`. |
 | `research-loop` can’t read tasks | Default is JSON; for `.yaml` tasks install PyYAML. |
 | Vault git refuses commands | Set `git.enabled: true` in `llm-wiki/config.json`. |
@@ -95,12 +95,12 @@ Slash commands and skills document a per-surface `## Smoke check` (CLI + agent p
 
 1. Dependencies: the default PDF adapter needs `pdf2image`, `anthropic`, poppler and `ANTHROPIC_API_KEY`; `pdf-marker` runs locally. See [`ADAPTERS.md`](ADAPTERS.md#pdf-adapters).
 2. Ingest a folder by looping over it with `llm-wiki ingest pdf …`. Each PDF may take a long time when it has many pages.
-3. Prepare: `llm-wiki raw validate … --autofix` / `raw finish` / wiki-raw-prepare (LLM) per file or in batches — see `skills/wiki-raw-prepare/SKILL.md`.
-4. Merge into `wiki/` with wiki-ingest (and cross-link topics with `[[wikilinks]]`). The link graph (`llm-wiki graph`) is built from `wiki/` only — more pages + more wikilinks ⇒ bigger graph. `raw/` alone does not add graph nodes.
+3. Prepare: `llm-wiki raw validate … --autofix` / `raw finish` / wiki-raw-prepare (LLM) per file or in batches. See `skills/wiki-raw-prepare/SKILL.md`.
+4. Merge into `wiki/` with wiki-ingest (and cross-link topics with `[[wikilinks]]`). The link graph (`llm-wiki graph`) is built from `wiki/` only. More pages + more wikilinks ⇒ bigger graph. `raw/` alone does not add graph nodes.
 5. `llm-wiki research-loop` is not a PDF-folder batch; it runs tasks from `research_loop.tasks_file` (URLs, HN, etc.). Enable `research_loop.enabled` for that path.
 
 ## Related
 
-- Slash commands (index + details): [`SLASH-COMMANDS.md`](SLASH-COMMANDS.md) — prompt files: [`commands/`](../commands/)
+- Slash commands (index + details): [`SLASH-COMMANDS.md`](SLASH-COMMANDS.md): prompt files: [`commands/`](../commands/)
 - CLI reference: [`CLI.md`](CLI.md)
 - Ingest adapters: [`ADAPTERS.md`](ADAPTERS.md)
