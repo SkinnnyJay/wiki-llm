@@ -61,7 +61,18 @@ A plugin install in Claude Code or Cursor registers the stdio server from the pl
 ./bin/llm-wiki mcp install --project . --force      # .cursor/mcp.json in another project
 ```
 
-Both forms also write `~/.claude/claude_desktop_config.json` when `~/.claude/` exists. Add `--vault PATH` before `mcp` to pin a vault. For Codex or any other MCP client, run `python3 /path/to/wiki-llm/scripts/mcp_server.py --vault /path/to/llm-wiki` as a stdio server.
+Both forms also write `~/.claude/claude_desktop_config.json` when `~/.claude/` exists. Add `--vault PATH` before `mcp` to pin a vault. For any other MCP client, run `python3 /path/to/wiki-llm/scripts/mcp_server.py --vault /path/to/llm-wiki` as a stdio server.
+
+### Use with Codex
+
+Register the stdio server with the Codex CLI. Everything after `--` is the launch command:
+
+```bash
+codex mcp add llm-wiki -- python3 /path/to/wiki-llm/scripts/mcp_server.py --vault /path/to/llm-wiki
+codex mcp list
+```
+
+This writes an `[mcp_servers.llm-wiki]` table to `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`). Remove it with `codex mcp remove llm-wiki`. Codex needs no API key for this server.
 
 By default, ingest, compile, lint and benchmark tools are off over MCP, and local-file ingest is refused. Other write tools (`wiki_configure`, `wiki_kg_add`, `memory_save` and so on) are on. Set `mcp.tools_mode` to `read_only` to turn all writes off. See [CONFIGURATION.md](./CONFIGURATION.md#mcp) and the [MCP reference](../skills/references/mcp-and-kg.md).
 

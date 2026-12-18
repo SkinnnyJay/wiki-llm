@@ -8,6 +8,7 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
+- `docs/INSTALL.md` has a "Use with Codex" section with the `codex mcp add` command.
 - The minimum Python version is now 3.12, the oldest version CI tests.
 - `ETHOS.md` and `WORKFLOWS.md` moved into `docs/`.
 - GitHub Actions are pinned to commit SHAs; workflows declare permissions, concurrency and timeouts; `tests.yml` is now `ci.yml`.
