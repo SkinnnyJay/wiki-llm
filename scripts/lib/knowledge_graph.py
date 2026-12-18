@@ -242,11 +242,6 @@ class JSONFileKG:
 
         return traverse_bfs_triples(self._all_triples(), start, max_depth=max_depth)
 
-    def find_tunnels(self, room: str) -> list[dict[str, Any]]:
-        from lib.kg_graph import find_tunnels_triples
-
-        return find_tunnels_triples(self._all_triples(), room)
-
     def find_connection_path(
         self, a: str, b: str, *, max_depth: int = 12
     ) -> list[dict[str, Any]] | None:

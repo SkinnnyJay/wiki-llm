@@ -48,15 +48,6 @@ def traverse_bfs_triples(
     return out
 
 
-def find_tunnels_triples(triples: list[dict[str, Any]], room: str) -> list[dict[str, Any]]:
-    """Return active triples that touch ``room`` as subject or object (palace tunnel / room
-    bridge)."""
-    r = room.strip()
-    if not r:
-        return []
-    return [t for t in _active_triples(triples) if t.get("s") == r or t.get("o") == r]
-
-
 def shortest_path_triples(
     triples: list[dict[str, Any]],
     a: str,

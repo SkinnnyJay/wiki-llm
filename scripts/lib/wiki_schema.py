@@ -6,7 +6,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from lib.fields import CONFIDENCE, LAST_VERIFIED, REVIEW_REQUIRED, SOURCES, TAGS, TITLE, UPDATED
+from lib.fields import CONFIDENCE, LAST_VERIFIED, REVIEW_REQUIRED, SOURCES, UPDATED
 from lib.layout import CLAUDE_MD, INDEX_FILE, LOG_FILE
 from lib.text_formats import FALSE_TEXT, TRUE_TEXT
 
@@ -24,19 +24,6 @@ SCHEMA_EXEMPT_NAMES = frozenset(
         "CRITICAL_FACTS.md",
         CLAUDE_MD,
     }
-)
-
-OPTIONAL_SCHEMA_KEYS = (
-    CONFIDENCE,
-    SOURCES,
-    LAST_VERIFIED,
-    "contradictions",
-    REVIEW_REQUIRED,
-    "stale_after",
-    "generated_by",
-    TITLE,
-    UPDATED,
-    TAGS,
 )
 
 

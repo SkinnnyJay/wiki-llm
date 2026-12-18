@@ -78,18 +78,6 @@ def configure_restart_required(key: str) -> bool:
     return any(_key_matches(r, key) or key.startswith(r) for r in _CONFIGURE_RESTART_RULES)
 
 
-CONFIGURE_RESTART_KEYS = frozenset(
-    {
-        config_keys.MCP_ENABLED,
-        "mcp.transport",
-        "mcp.port",
-        "mcp.host",
-        "mcp.sse_token",
-        "mcp.sse_require_loopback",
-        "mcp.sse_allow_empty_token",
-    }
-)
-
 _vault_md_count_cache: dict[str, Any] = {
     "t": 0.0,
     "raw_sig": None,

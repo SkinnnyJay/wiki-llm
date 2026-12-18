@@ -41,10 +41,6 @@ FETCH_PER_TOP_K = 4
 REPORTED_SESSIONS = 10
 
 
-def _avg(xs: list[float]) -> float:
-    return round(sum(xs) / max(len(xs), 1), 4)
-
-
 @dataclass
 class _PeerOptions:
     peer_ids: list[str]

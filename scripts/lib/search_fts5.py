@@ -48,7 +48,6 @@ from lib.search_types import SearchFilters, SearchResult
 _log = logging.getLogger("llm_wiki.search")
 
 _FTS_SCHEMA_VERSION = "2"
-_FTS5_DB_NAME = ".search.sqlite3"
 
 _MATCH_SQL = (
     "SELECT path, title, snippet(pages, 2, '»', '«', '…', 40) AS snip,"

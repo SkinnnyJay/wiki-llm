@@ -10,7 +10,6 @@ from typing import Any
 
 from lib.fields import CREATED, ROUNDS, SESSION_ID, TAGS, UPDATED
 from lib.session_memory_files import (
-    _FM_END,
     _ROUNDS_MARKER,
     _SECTION_AGENT,
     _SECTION_COMPACT,
@@ -40,7 +39,6 @@ __all__ = [
     "PruneOptions",
     "RecallOptions",
     "SaveOptions",
-    "_FM_END",
     "auto_prune_if_needed",
     "memory_dir",
     "memory_enabled",

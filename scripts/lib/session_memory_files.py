@@ -15,7 +15,6 @@ from lib.layout import MARKDOWN_GLOB, MEMORY_REL_DIR
 from lib.text_formats import DECODE_REPLACE, UNKNOWN, UTC_SECONDS_FORMAT, UTF8
 
 _ROUNDS_MARKER = "<!-- llm-wiki-memory:rounds -->"
-_FM_END = re.compile(r"^---\s*$", re.MULTILINE)
 _SECTION_COMPACT = "## Compact summary"
 _SECTION_AGENT = "## Agent notes"
 
