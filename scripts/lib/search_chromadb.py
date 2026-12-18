@@ -22,6 +22,7 @@ from lib.search import (
     _walk_vault_md,
     _wing_room_for_file,
 )
+from lib.search_settings import _mapping_or_empty
 
 DEFAULT_COLLECTION_NAME = "wiki_pages"
 DEFAULT_BATCH_SIZE = 100
@@ -32,12 +33,6 @@ ALLOWED_DISTANCE_FUNCTIONS = frozenset({COSINE, "l2", "ip"})
 MAX_INDEX_DOCUMENT_CHARS = 80_000
 MAX_QUERY_DOCUMENT_CHARS = 8_000
 MAX_SNIPPET_CHARS = 200
-
-
-def _mapping_or_empty(value: object) -> dict[str, object]:
-    if not isinstance(value, dict):
-        return {}
-    return {str(key): item for key, item in value.items()}
 
 
 def _positive_batch_size(value: object) -> int:

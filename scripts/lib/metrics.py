@@ -14,16 +14,11 @@ from lib.config_keys import ENABLED, METRICS_DB_KEY
 from lib.config_loader import resolve_storage_path
 from lib.fields import META, TAGS
 from lib.layout import TMP_DIR
+from lib.search_settings import _mapping_or_empty
 from lib.text_formats import UTF8
 
 DEFAULT_MAX_FILE_SIZE_MB = 50
 BYTES_PER_MEBIBYTE = 1_048_576
-
-
-def _mapping_or_empty(value: object) -> dict[str, object]:
-    if not isinstance(value, dict):
-        return {}
-    return {str(key): item for key, item in value.items()}
 
 
 def _max_file_size_bytes(value: object) -> int:
