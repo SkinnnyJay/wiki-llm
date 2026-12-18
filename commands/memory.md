@@ -1,5 +1,5 @@
 ---
-description: List, search, save, or prune per-chat session memory under raw/memory/ (see wiki-session-memory).
+description: List, search, save or prune per-chat session memory under raw/memory/ (see wiki-session-memory).
 ---
 
 # Session memory

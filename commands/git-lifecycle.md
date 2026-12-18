@@ -1,5 +1,5 @@
 ---
-description: Audit vault git history by lifecycle phase (ingest, wiki, build, …) for flow progression.
+description: Audit vault git history by lifecycle phase (ingest, wiki, build and so on).
 ---
 
 # Vault git lifecycle

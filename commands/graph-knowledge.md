@@ -1,5 +1,5 @@
 ---
-description: Generate a knowledge/cluster graph — pages colored by undirected link component (relational clusters).
+description: Generate a cluster graph with pages colored by connected link component.
 ---
 
 # Knowledge graph (wikilink clusters)

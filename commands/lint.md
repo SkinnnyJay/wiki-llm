@@ -1,5 +1,5 @@
 ---
-description: Health-check the wiki — orphans, links, claims, compile gates.
+description: Check wiki health (orphans, links, claims, compile gates).
 ---
 
 # Lint wiki

@@ -1,5 +1,5 @@
 ---
-description: Generate an on-demand D3 link graph of llm-wiki/wiki into .tmp/llm-wiki-graph (GitHub-dark styled).
+description: Generate a D3 link graph of llm-wiki/wiki into .tmp/llm-wiki-graph with a dark theme.
 ---
 
 # Link graph

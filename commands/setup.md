@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Root setup entry — vault (llm-wiki) and/or session memory. Wizard steps live in skills/wiki-setup.
+description: Set up the vault, session memory or both.
 ---
 
 # Setup — vault and/or session memory

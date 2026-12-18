@@ -1,5 +1,5 @@
 ---
-description: Validate and clean raw/ markdown; log preparation; optional vault git [prepare] commit.
+description: Validate and clean raw/ markdown, log the preparation, and optionally commit it to vault git with a [prepare] tag.
 ---
 
 # Raw prepare

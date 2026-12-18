@@ -1,5 +1,5 @@
 ---
-description: Change vault settings after setup — MCP wiki_configure, CLI configure -i, or wiki-setup sections.
+description: Change vault settings after setup through MCP wiki_configure, the CLI configure -i, or the wiki-setup sections.
 ---
 
 # Configure — vault settings (without full re-setup)

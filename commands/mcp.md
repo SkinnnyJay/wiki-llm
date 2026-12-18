@@ -1,5 +1,5 @@
 ---
-description: MCP server + editor config — stdio JSON-RPC (default) or HTTP transport; search/KG backends per llm-wiki/config.json.
+description: Run the MCP server and configure editors. Uses stdio by default or HTTP, with search and KG backends from llm-wiki/config.json.
 ---
 
 # MCP server

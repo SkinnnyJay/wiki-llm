@@ -1,5 +1,5 @@
 ---
-description: Vault-scoped git status (requires git.enabled in llm-wiki/config.json).
+description: Show git status for the vault only. Requires git.enabled in llm-wiki/config.json.
 ---
 
 # Vault git status

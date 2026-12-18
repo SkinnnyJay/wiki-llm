@@ -1,5 +1,5 @@
 ---
-description: Configure optional ingest integrations — Firecrawl, Playwright (headless browser), Brave Search, Perplexity, Twitter, PDF adapters, and more. Shows status, walks through setup, validates keys.
+description: Configure optional ingest integrations such as Firecrawl, Playwright, Brave Search, Perplexity, Twitter and PDF adapters.
 ---
 
 # Integrations wizard

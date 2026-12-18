@@ -1,5 +1,5 @@
 ---
-description: Build static graph viewer + wiki-data.json into llm-wiki/wiki/.og/
+description: Build the static graph viewer and wiki-data.json into llm-wiki/wiki/.og/.
 ---
 
 # Build static viewer

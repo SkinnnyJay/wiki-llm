@@ -1,5 +1,5 @@
 ---
-description: Vault git log — history for the llm-wiki vault only.
+description: Show the git log for the vault only.
 ---
 
 # Vault git log

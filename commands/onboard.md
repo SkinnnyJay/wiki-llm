@@ -1,5 +1,5 @@
 ---
-description: First-run guide — choose setup, configuration, or vault diagnostics.
+description: First-run guide that routes to setup, configuration or vault diagnostics.
 ---
 
 # Onboard — get a vault ready

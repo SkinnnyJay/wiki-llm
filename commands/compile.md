@@ -1,5 +1,5 @@
 ---
-description: Run knowledge CI gates after wiki merge (lint, claims, KG conflicts).
+description: Run the knowledge CI gates after a wiki merge (lint, claims, KG conflicts).
 ---
 
 # Compile knowledge

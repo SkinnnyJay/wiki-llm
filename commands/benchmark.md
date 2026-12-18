@@ -1,5 +1,5 @@
 ---
-description: Run retrieval benchmarks (LME / LoCoMo / ConvoMem) from the vault; optional LLM rerank via API or local CLI.
+description: Run retrieval benchmarks (LME, LoCoMo, ConvoMem) from the vault, with optional LLM rerank through an API or a local CLI.
 ---
 
 # Benchmark retrieval

@@ -1,6 +1,6 @@
 ---
 name: ingest
-description: Land sources in raw/ via llm-wiki ingest (any adapter), then merge via wiki-ingest. Generic web/source principles and phased playbook.
+description: Capture sources into raw/ with llm-wiki ingest (any adapter), then merge them with wiki-ingest.
 ---
 
 # Ingest — raw/ then wiki/

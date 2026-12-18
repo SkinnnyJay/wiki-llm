@@ -1,5 +1,5 @@
 ---
-description: Vault health — setup flag, integrations, tools, MCP search/KG; follow wiki-status skill.
+description: Report vault health, including the setup flag, integrations, tools and MCP search and KG (wiki-status skill).
 ---
 
 # Status — vault health check

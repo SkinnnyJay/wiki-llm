@@ -1,5 +1,5 @@
 ---
-description: Ad-hoc research on a topic — discover sources, ingest into raw/, merge into wiki/, with stepped progress and logging (wiki-research skill).
+description: Research a topic ad hoc by finding sources, ingesting them into raw/, merging into wiki/ and logging each step (wiki-research skill).
 ---
 
 # Research (ad-hoc)
