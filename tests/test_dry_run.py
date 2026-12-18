@@ -18,7 +18,11 @@ def _vault(root: Path) -> Path:
     vault = root / "llm-wiki"
     for rel, text in {
         "config.json": json.dumps(
-            {"research_loop": {"enabled": True}, "memory": {"enabled": True}}
+            {
+                "wiki_root": "llm-wiki",
+                "research_loop": {"enabled": True},
+                "memory": {"enabled": True},
+            }
         ),
         "research-tasks.json": json.dumps(
             {"tasks": [{"id": "t", "run": True, "source": "hackernews_top"}]}
@@ -157,6 +161,34 @@ def test_purge_refuses_a_config_that_is_not_a_vault_marker(tmp_path: Path) -> No
     stray.mkdir()
     (stray / "config.json").write_text('{"name": "my-app"}', encoding="utf-8")
     (stray / "src.py").write_text("keep", encoding="utf-8")
+    result = _purge(stray, cwd=tmp_path, home=tmp_path / "elsewhere")
+    assert result.returncode == 1 and "not a vault" in result.stderr
+    assert (stray / "src.py").is_file()
+
+
+def _lookalike(root: Path, config: dict[str, object], dirs: tuple[str, ...]) -> Path:
+    stray = root / "project"
+    stray.mkdir()
+    (stray / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    (stray / "src.py").write_text("keep", encoding="utf-8")
+    for name in dirs:
+        (stray / name).mkdir()
+    return stray
+
+
+@pytest.mark.parametrize(
+    ("config", "dirs"),
+    [
+        ({"wiki_root": "llm-wiki"}, ("wiki",)),
+        ({"wiki_root": "llm-wiki"}, ("raw",)),
+        ({"name": "my-app"}, ("wiki", "raw")),
+        ({"wiki_root": 7}, ("wiki", "raw")),
+    ],
+)
+def test_purge_needs_the_vault_marker_and_both_directories(
+    tmp_path: Path, config: dict[str, object], dirs: tuple[str, ...]
+) -> None:
+    stray = _lookalike(tmp_path, config, dirs)
     result = _purge(stray, cwd=tmp_path, home=tmp_path / "elsewhere")
     assert result.returncode == 1 and "not a vault" in result.stderr
     assert (stray / "src.py").is_file()

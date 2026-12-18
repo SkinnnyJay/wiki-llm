@@ -70,13 +70,20 @@ def _remove_index(path: Path, dry_run: bool) -> None:
         report_removed(path)
 
 
+VAULT_DIRS = ("wiki", "raw")
+
+
 def _looks_like_vault(vault: Path) -> bool:
-    """A JSON-object config.json next to a wiki/ or raw/ directory."""
+    """A config.json naming its wiki root, next to both wiki/ and raw/ directories."""
     try:
         config = json.loads((vault / CONFIG_FILE).read_text(encoding=UTF8))
     except (OSError, ValueError):
         return False
-    return isinstance(config, dict) and any((vault / d).is_dir() for d in ("wiki", "raw"))
+    return (
+        isinstance(config, dict)
+        and isinstance(config.get(config_keys.WIKI_ROOT), str)
+        and all((vault / name).is_dir() for name in VAULT_DIRS)
+    )
 
 
 def _purge(vault: Path, options: TeardownArgs) -> int:

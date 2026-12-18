@@ -92,7 +92,7 @@ llm-wiki teardown --artifacts --yes    # remove search, graph, hash, tag and met
 llm-wiki teardown --purge --yes        # delete the whole vault, including raw/ and wiki/
 ```
 
-Add `--dry-run` to any of the `teardown` commands to see what would be removed without changing anything. `--artifacts` and `--purge` still need `--yes`.
+Add `--dry-run` to any of the `teardown` commands to see what would be removed without changing anything. `--artifacts` and `--purge` still need `--yes`. `--purge` also refuses any directory that lacks a `config.json` with a `wiki_root` key next to both `wiki/` and `raw/`, and any vault that contains your home or current directory.
 
 Then:
 

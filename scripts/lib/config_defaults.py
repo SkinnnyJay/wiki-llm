@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from lib import choices, layout, text_formats
+from lib import choices, config_keys, layout, text_formats
 from lib.choices import BUILD_PHASE, COSINE, FILE, FTS5, FULL, INGEST_PHASE, JSON_FORMAT
 from lib.environment import ANTHROPIC_API_KEY_ENV
 from lib.layout import (
@@ -21,7 +21,7 @@ from lib.text_formats import DEFAULT_PERSONA_NAME
 
 DEFAULTS: dict[str, Any] = {
     "version": 1,
-    "wiki_root": PLUGIN_NAME,
+    config_keys.WIKI_ROOT: PLUGIN_NAME,
     "persona": {
         "name": DEFAULT_PERSONA_NAME,
     },

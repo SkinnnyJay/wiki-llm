@@ -8,6 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from lib import config_keys
 from lib import git as vgit
 from lib.config_loader import load_config, save_config
 from lib.paths import plugin_root, resolve_vault
@@ -34,7 +35,7 @@ def cmd_configure(args: argparse.Namespace) -> int:
     vault = resolve_vault(override=options.vault)
     cfg = load_config(vault)
     if options.wiki_root:
-        cfg["wiki_root"] = options.wiki_root
+        cfg[config_keys.WIKI_ROOT] = options.wiki_root
     if options.og_base_url is not None:
         cfg.setdefault(keys.VIEWER, {})[keys.OG_BASE_URL] = options.og_base_url
     if options.persona_name is not None:
