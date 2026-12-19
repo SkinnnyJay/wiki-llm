@@ -17,6 +17,7 @@ import {
   MUTED_VARIANT,
   OUTLINE_VARIANT,
 } from "@/lib/constants/ui";
+import { vaultSetupLabel } from "@/lib/desk-copy";
 import type { AcpxPermissionMode, DeskConfig, DeskState } from "@/types/desk";
 import { vaultExistsFor } from "@/types/desk";
 
@@ -96,7 +97,7 @@ function readyView(desk: DeskConfig): PanelView {
   ) : desk.vaultSetup !== STATUS_READY ? (
     <div className="mt-2">
       <Badge variant={OUTLINE_VARIANT} className="text-xs font-normal">
-        Vault setup: {desk.vaultSetup} — finish wiki-setup when ready
+        {vaultSetupLabel(desk.vaultSetup)} — finish wiki-setup when ready
       </Badge>
     </div>
   ) : null;

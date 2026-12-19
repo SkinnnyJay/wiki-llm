@@ -117,7 +117,7 @@ export function ChatApp({ nonce }: { nonce: string }) {
   }, [bumpRecent]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden lg:flex-row lg:gap-4 lg:p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto lg:flex-row lg:gap-4 lg:overflow-hidden lg:p-4">
       <WorkspaceExplorer
         deskState={deskState}
         sessionName={sessionName}

@@ -30,9 +30,14 @@ import {
   OUTLINE_VARIANT,
   TIGHT_STACK_CLASS,
 } from "@/lib/constants/ui";
+import {
+  skillCountLabel,
+  skillsSourceLabel,
+  vaultSetupLabel,
+} from "@/lib/desk-copy";
 import { normalizeSessionName, SESSION_NAME_HELP } from "@/lib/session-name";
 import { cn } from "@/lib/utils";
-import type { AcpxPermissionMode, DeskConfig, DeskState } from "@/types/desk";
+import type { DeskConfig, DeskState } from "@/types/desk";
 import { vaultExistsFor } from "@/types/desk";
 
 const SKILL_NAMES_SHOWN = 12;
@@ -60,6 +65,7 @@ function InfoCard({
 function DeskCards({ desk }: { desk: DeskConfig }) {
   const vaultExists = vaultExistsFor(desk.vaultSetup);
   const skills = desk.preflight.skills;
+  const skillsSource = skillsSourceLabel(desk.preflight.skillsResolvedFrom);
 
   return (
     <>
@@ -103,7 +109,7 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
               desk.vaultSetup === VAULT_INCOMPLETE && "border-amber-500/50",
             )}
           >
-            {desk.vaultSetup}
+            {vaultSetupLabel(desk.vaultSetup)}
           </Badge>
         </div>
       </InfoCard>
@@ -118,15 +124,9 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
               {skills.pluginRoot}
             </p>
             <p className="mt-1.5 text-muted-foreground">
-              <span className="font-semibold text-foreground">
-                {skills.names.length}
-              </span>{" "}
-              skills loaded
-              {desk.preflight.skillsResolvedFrom ? (
-                <span className={MUTED_TEXT_CLASS}>
-                  {" "}
-                  ({desk.preflight.skillsResolvedFrom})
-                </span>
+              {skillCountLabel(skills.names.length)}
+              {skillsSource ? (
+                <span className={MUTED_TEXT_CLASS}> ({skillsSource})</span>
               ) : null}
             </p>
             <p className="mt-1.5 line-clamp-4 text-[11px] leading-snug text-muted-foreground">
@@ -154,14 +154,12 @@ function DeskCards({ desk }: { desk: DeskConfig }) {
  */
 function deskSummary(state: DeskState): {
   label: string;
-  permissionMode: AcpxPermissionMode | null;
   cards: React.ReactNode;
 } {
   switch (state.status) {
     case STATUS_LOADING:
       return {
         label: "Loading…",
-        permissionMode: null,
         cards: (
           <InfoCard
             title="Desk"
@@ -174,7 +172,6 @@ function deskSummary(state: DeskState): {
     case STATUS_ERROR:
       return {
         label: "(unavailable)",
-        permissionMode: null,
         cards: (
           <InfoCard
             title="Desk unavailable"
@@ -192,7 +189,6 @@ function deskSummary(state: DeskState): {
     case STATUS_READY:
       return {
         label: state.desk.displayName,
-        permissionMode: state.desk.acpxPermissionMode,
         cards: <DeskCards desk={state.desk} />,
       };
   }
@@ -214,7 +210,7 @@ export function WorkspaceExplorer({
   className?: string;
 }) {
   const [query, setQuery] = React.useState("");
-  const { label, permissionMode, cards } = deskSummary(deskState);
+  const { label, cards } = deskSummary(deskState);
 
   const filtered = recentSessions.filter((s) => {
     const q = query.trim().toLowerCase();
@@ -225,7 +221,7 @@ export function WorkspaceExplorer({
   return (
     <aside
       className={cn(
-        "flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-none border-b bg-card/85 shadow-sm backdrop-blur-md lg:h-auto lg:w-[min(100%,22rem)] lg:rounded-2xl lg:border lg:border-border/80",
+        "flex max-h-[30dvh] min-h-0 w-full shrink-0 flex-col overflow-y-auto rounded-none border-b bg-card/85 shadow-sm backdrop-blur-md lg:h-auto lg:max-h-none lg:w-[min(100%,22rem)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border/80",
         className,
       )}
     >
@@ -239,9 +235,6 @@ export function WorkspaceExplorer({
           </div>
           <div className="truncate text-xs text-muted-foreground">{label}</div>
         </div>
-        <Badge variant="secondary" className="shrink-0 font-mono text-[10px]">
-          acpx
-        </Badge>
       </div>
 
       <div className="space-y-2 px-4 py-3">
@@ -285,20 +278,6 @@ export function WorkspaceExplorer({
             aria-label="Search threads"
           />
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-          <span>
-            Session:{" "}
-            <span className="font-mono text-foreground">{sessionName}</span>
-          </span>
-          {permissionMode ? (
-            <Badge
-              variant={OUTLINE_VARIANT}
-              className="font-mono text-[10px] font-normal"
-            >
-              {permissionMode}
-            </Badge>
-          ) : null}
-        </div>
       </div>
 
       <Separator />
@@ -325,9 +304,6 @@ export function WorkspaceExplorer({
                   onClick={() => onSessionNameChange(s)}
                 >
                   <div className={MEDIUM_WEIGHT_CLASS}>{s}</div>
-                  <div className="text-xs text-muted-foreground">
-                    Claude Code via acpx
-                  </div>
                 </button>
               ))
             )}
@@ -346,8 +322,7 @@ export function WorkspaceExplorer({
           acpx
         </a>
         . Set <span className={MONOSPACE_CLASS}>ACP_WORKSPACE</span> to your
-        repo;
-        <span className={MONOSPACE_CLASS}>LLM_WIKI_VAULT</span>,{" "}
+        repo, <span className={MONOSPACE_CLASS}>LLM_WIKI_VAULT</span>,{" "}
         <span className={MONOSPACE_CLASS}>LLM_WIKI_PLUGIN_ROOT</span>.
       </div>
     </aside>

@@ -87,7 +87,7 @@ export function AgentChatPanel({
   return (
     <section
       className={cn(
-        "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-card/90 shadow-none backdrop-blur-sm lg:rounded-2xl lg:border lg:border-border/80 lg:shadow-sm",
+        "flex min-h-[70dvh] min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-card/90 shadow-none backdrop-blur-sm lg:min-h-0 lg:rounded-2xl lg:border lg:border-border/80 lg:shadow-sm",
         className,
       )}
     >
