@@ -103,3 +103,6 @@ First public release. It adds application security, `doctor` and onboarding, ins
 - **Ingest** — **`hackernews`** single-item fetch, pacing, clearer HTTP errors.
 - **Plugin MCP** — args use **`${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.py`**.
 - **Claude Code plugin skills** — do not sync **`.claude/`** into the plugin root ([anthropics/claude-code#44120](https://github.com/anthropics/claude-code/issues/44120)).
+
+[Unreleased]: https://github.com/SkinnnyJay/wiki-llm/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/SkinnnyJay/wiki-llm/releases/tag/v0.3.0

@@ -13,7 +13,7 @@ Use `bin/llm-wiki` or `python3 scripts/llm_wiki.py` to run the CLI. Both set up 
 
 ## Checks
 
-CI ([`ci.yml`](.github/workflows/ci.yml)) runs these on Python 3.12 and 3.14. Run them from the repository root:
+GitHub Actions is off on this repository for now, so run these checks locally from the repository root. [`ci.yml`](.github/workflows/ci.yml) holds the same steps for Python 3.12 and 3.14:
 
 ```bash
 python3 scripts/llm_wiki.py check --plugin-repo   # agent docs in sync, scripts/ compiles
@@ -28,7 +28,7 @@ Ruff caps function complexity at 15 and limits branches, returns, arguments, sta
 
 `./bin/llm-wiki smoke-test` runs the pytest suite and sets the path for you. `--only-contracts` runs the contract tests only, and `--replay` runs the golden replay tests only.
 
-CI also compiles a temporary vault, runs a 10-question retrieval benchmark against a stored baseline, smoke-tests a wheel install and a Windows install, and checks `apps/web`. For `apps/web` changes:
+The workflow also compiles a temporary vault, runs a 10-question retrieval benchmark against a stored baseline, smoke-tests a wheel install and a Windows install, and checks `apps/web`. For `apps/web` changes:
 
 ```bash
 cd apps/web
@@ -79,7 +79,7 @@ Tests enforce most of these rows.
 
 1. Set the version in `scripts/lib/version.py`, `pyproject.toml`, `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json`. A test checks that they match.
 2. Move the `Unreleased` entries in [CHANGELOG.md](CHANGELOG.md) under the new version.
-3. Run the checks above, then push a `v*` tag. [`release.yml`](.github/workflows/release.yml) runs the plugin checks and pytest on it.
+3. Run the checks above, then push a `v*` tag and publish the GitHub release.
 4. On a clean machine, install from the marketplace ([docs/INSTALL.md](docs/INSTALL.md)), run `/reload-plugins` and one `/llm-wiki:` command.
 
 The website is GitHub Pages from `/docs` on `main`; see [docs/README.md](docs/README.md).
