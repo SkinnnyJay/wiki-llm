@@ -94,7 +94,7 @@ These guidelines are working if there are fewer unnecessary changes in diffs, fe
 
 ## Validation and evidence
 
-CI runs these from the repository root (install tools with `pip install -r requirements-dev.txt` in a venv):
+Run these from the repository root (install tools with `pip install -r requirements-dev.txt` in a venv):
 
 ```bash
 python3 scripts/llm_wiki.py check --plugin-repo   # generated agent docs match the source; scripts/ compiles
