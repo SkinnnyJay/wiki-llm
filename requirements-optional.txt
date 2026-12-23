@@ -2,7 +2,7 @@
 #
 # Playwright (viewer browser smoke: tests/test_viewer_playwright.py, RUN_BROWSER_TESTS=1):
 #   pip install playwright && playwright install chromium
-playwright>=1.49,<2
+playwright>=1.66.1,<2
 # Format-specific deps are lazy — only install what you need.
 # Each format has a reference file under skills/references/ingest-<format>.md
 #
