@@ -124,6 +124,9 @@ function run(command, args, { dryRun = false, input, mutates = false } = {}) {
 
 const git = (args, options) => run("git", args, options);
 const currentBranch = () => git(["rev-parse", "--abbrev-ref", HEAD]);
+const tagExists = (tag) =>
+  Boolean(git(["tag", "--list", tag])) ||
+  Boolean(git(["ls-remote", "--tags", REMOTE, `refs/tags/${tag}`]));
 const revision = (ref) => git(["rev-parse", ref]);
 
 function requireCleanMain() {
@@ -158,8 +161,7 @@ function prepare(request, dryRun) {
   requireCleanMain();
   const current = readVersion();
   const next = nextVersion(current, request);
-  if (git(["tag", "--list", `v${next}`]))
-    throw new Error(`Tag v${next} already exists`);
+  if (tagExists(`v${next}`)) throw new Error(`Tag v${next} already exists`);
   const changelog = readFileSync(CHANGELOG, ENCODING);
   const rolled = rollChangelog(
     changelog,
@@ -207,7 +209,7 @@ function prepare(request, dryRun) {
 }
 
 function publish(dryRun) {
-  git(["fetch", REMOTE, MAIN_BRANCH, "--tags"]);
+  git(["fetch", REMOTE, MAIN_BRANCH]);
   const branch = currentBranch();
   if (branch !== MAIN_BRANCH)
     throw new Error(`Run from ${MAIN_BRANCH}; this is ${branch}`);
@@ -222,7 +224,7 @@ function publish(dryRun) {
       `HEAD is "${subject}", not the merged release commit for ${tag}`,
     );
   }
-  if (git(["tag", "--list", tag])) throw new Error(`Tag ${tag} already exists`);
+  if (tagExists(tag)) throw new Error(`Tag ${tag} already exists`);
   const notes = releaseNotes(readFileSync(CHANGELOG, ENCODING), version);
   git(["tag", "-a", tag, "-m", tag], { dryRun, mutates: true });
   git(["push", REMOTE, tag], { dryRun, mutates: true });
