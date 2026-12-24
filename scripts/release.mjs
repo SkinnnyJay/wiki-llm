@@ -218,15 +218,19 @@ function publish(dryRun) {
     throw new Error("The working tree has uncommitted changes");
   const version = readVersion();
   const tag = `v${version}`;
-  const subject = git(["log", "-1", "--format=%s"]);
-  if (!subject.startsWith(`chore(release): ${tag}`)) {
-    throw new Error(
-      `HEAD is "${subject}", not the merged release commit for ${tag}`,
-    );
+  const releaseCommit = git([
+    "log",
+    "-1",
+    "--format=%H",
+    "--fixed-strings",
+    `--grep=chore(release): ${tag}`,
+  ]);
+  if (!releaseCommit) {
+    throw new Error(`No merged "chore(release): ${tag}" commit on ${MAIN_BRANCH}`);
   }
   if (tagExists(tag)) throw new Error(`Tag ${tag} already exists`);
   const notes = releaseNotes(readFileSync(CHANGELOG, ENCODING), version);
-  git(["tag", "-a", tag, "-m", tag], { dryRun, mutates: true });
+  git(["tag", "-a", tag, "-m", tag, releaseCommit], { dryRun, mutates: true });
   git(["push", REMOTE, tag], { dryRun, mutates: true });
   run("gh", ["release", "create", tag, "--title", tag, "--notes-file", "-"], {
     dryRun,
