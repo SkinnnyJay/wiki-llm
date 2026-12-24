@@ -7,6 +7,8 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
 ### Added
 - `node scripts/release.mjs` bumps the version files, rolls this changelog and opens the release pull request; `--publish` tags and creates the GitHub release.
 - Vault template defaults are safer: MCP ingest and benchmark tools, and optional integrations, are off, and `ingestion_security.block_on_suspected` is true.
@@ -105,5 +107,6 @@ First public release. It adds application security, `doctor` and onboarding, ins
 - **Plugin MCP** — args use **`${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.py`**.
 - **Claude Code plugin skills** — do not sync **`.claude/`** into the plugin root ([anthropics/claude-code#44120](https://github.com/anthropics/claude-code/issues/44120)).
 
-[Unreleased]: https://github.com/SkinnnyJay/wiki-llm/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/SkinnnyJay/wiki-llm/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SkinnnyJay/wiki-llm/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SkinnnyJay/wiki-llm/releases/tag/v0.3.0

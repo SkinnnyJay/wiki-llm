@@ -1,7 +1,7 @@
 {
   "name": "llm-wiki",
   "displayName": "LLM Wiki",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Compile source documents into a cited, linked Markdown wiki that coding agents can search. Same repo as the Claude Code plugin.",
   "author": {
     "name": "Jonathan"
