@@ -1,6 +1,6 @@
 {
   "name": "llm-wiki",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Compile source documents into a cited, linked Markdown wiki that coding agents can search.",
   "author": {
     "name": "Jonathan",
