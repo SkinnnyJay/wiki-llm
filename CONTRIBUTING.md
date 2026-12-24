@@ -77,10 +77,11 @@ Tests enforce most of these rows.
 
 ## Releasing (maintainers)
 
-1. Set the version in `scripts/lib/version.py`, `pyproject.toml`, `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json`. A test checks that they match.
-2. Move the `Unreleased` entries in [CHANGELOG.md](CHANGELOG.md) under the new version.
-3. Run the checks above, then push a `v*` tag and publish the GitHub release.
-4. On a clean machine, install from the marketplace ([docs/INSTALL.md](docs/INSTALL.md)), run `/reload-plugins` and one `/llm-wiki:` command.
+1. Describe the changes under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+2. Run `node scripts/release.mjs <patch|minor|major>`. It sets the version in `scripts/lib/version.py`, `pyproject.toml`, `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json`, moves the `Unreleased` entries under the new version, and opens a `release/vX.Y.Z` pull request. A test checks that the version files match.
+3. Run the checks above, then squash-merge the pull request.
+4. Run `node scripts/release.mjs --publish` to tag the merged commit and create the GitHub release. Add `--dry-run` to either step to print what it would do.
+5. On a clean machine, install from the marketplace ([docs/INSTALL.md](docs/INSTALL.md)), run `/reload-plugins` and one `/llm-wiki:` command.
 
 The website is GitHub Pages from `/docs` on `main`; see [docs/README.md](docs/README.md).
 

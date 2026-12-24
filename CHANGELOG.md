@@ -8,6 +8,7 @@ versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- `node scripts/release.mjs` bumps the version files, rolls this changelog and opens the release pull request; `--publish` tags and creates the GitHub release.
 - Vault template defaults are safer: MCP ingest and benchmark tools, and optional integrations, are off, and `ingestion_security.block_on_suspected` is true.
 - CI runs a retrieval smoke test against a stored baseline R@5. Skill evals skip when the secret is absent.
 - Knowledge compiler commands: `lint`, `diff`, `compile` and `knowledge-test`, plus `validate --schema` and `kg conflicts`. Wiki pages can carry provenance fields (`sources`, `confidence`, `stale_after`).
