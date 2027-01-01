@@ -27,8 +27,8 @@
     "test:http": "node scripts/check-client-bundle.mjs && node scripts/http-smoke.mjs"
   },
   "dependencies": {
-    "@ai-sdk/react": "^4.0.212",
-    "@streamdown/cjk": "^1.0.7",
+    "@ai-sdk/react": "^4.0.218",
+    "@streamdown/cjk": "^1.0.8",
     "@streamdown/code": "^1.1.1",
     "@streamdown/math": "^1.0.2",
     "@streamdown/mermaid": "^1.0.2",
@@ -38,10 +38,10 @@
     "lucide-react": "^0.577.0",
     "nanoid": "^5.1.16",
     "next": "16.5.3",
-    "radix-ui": "^1.9.1",
+    "radix-ui": "^1.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "streamdown": "^2.5.0",
+    "streamdown": "^2.8.4",
     "tailwind-merge": "^3.4.0",
     "use-stick-to-bottom": "^1.1.6"
   },
@@ -52,7 +52,7 @@
     "katex": "^0.19.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
